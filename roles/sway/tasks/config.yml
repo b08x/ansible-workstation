@@ -14,9 +14,13 @@
   ansible.builtin.include_tasks: config_apps.yml
   tags: ["sway", "config", "apps"]
 
+- name: Include toolkit and notification configuration tasks
+  ansible.builtin.include_tasks: config_toolkits.yml
+  tags: ["sway", "config", "apps"]
+
 - name: Deploy WirePlumber volume helper script
   ansible.builtin.copy:
-    src: scripts/volume-helper
+    src: home/.config/sway/scripts/volume-helper
     dest: "{{ sway_volume_helper_path }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -25,11 +29,10 @@
 
 - name: Deploy user WirePlumber volume bindings override
   ansible.builtin.template:
-    src: 60-bindings-volume.conf.j2
+    src: home/.config/sway/config.d/60-bindings-volume.conf.j2
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/config.d/60-bindings-volume.conf"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0644"
-    backup: true
   notify: Reload sway
   tags: ["sway", "config"]

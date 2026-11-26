@@ -1,0 +1,2 @@
+(defvar lock_color "{{ _sway_theme_palette.background | regex_replace('^#', '') }}")
+(defvar colors "[{% for i in range(16) %}\"{{ _sway_theme_palette['x' ~ i] }}\"{% if not loop.last %}, {% endif %}{% endfor %}]")

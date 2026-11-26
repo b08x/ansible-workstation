@@ -19,7 +19,7 @@
 
 - name: Deploy Sway session environment files
   ansible.builtin.template:
-    src: environment.j2
+    src: home/.config/sway/environment.j2
     dest: "{{ item.dest }}"
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"

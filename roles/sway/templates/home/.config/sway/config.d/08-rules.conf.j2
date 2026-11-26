@@ -1,0 +1,25 @@
+# 08-rules.conf - Window rules and floating assignments
+for_window {
+    [app_id="pavucontrol"] floating enable, resize set 800 500, move position center
+    [app_id="org.pulseaudio.pavucontrol"] floating enable, resize set 800 500, move position center
+    [app_id="zenity"] floating enable
+    [app_id="floating"] floating enable
+    [app_id="^scratchpad$"] floating enable, resize set 1100 650, move position center
+    [title="Picture-in-Picture"] floating enable, sticky enable
+    [title="Firefox — Sharing Indicator"] floating enable
+}
+
+# Per-app max render time for responsive input
+for_window [app_id="^foot$"] max_render_time 2
+for_window [app_id="^kitty$"] max_render_time 2
+for_window [app_id="^rofi$"] max_render_time 2
+
+# Inhibit idle during fullscreen browser playback (distro /usr/share/sway/config.d/*.conf is excluded)
+for_window {
+    [app_id="firefox"] inhibit_idle fullscreen
+    [app_id="Chromium-browser"] inhibit_idle fullscreen
+    [app_id="brave-browser"] inhibit_idle fullscreen
+    [class="Chromium-browser"] inhibit_idle fullscreen
+    [class="Brave-browser"] inhibit_idle fullscreen
+    [class="firefox"] inhibit_idle fullscreen
+}

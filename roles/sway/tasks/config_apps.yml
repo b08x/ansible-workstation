@@ -15,8 +15,8 @@
   tags: ["sway", "config", "apps"]
 
 - name: Deploy Foot terminal configuration
-  ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/terminals/foot.ini"
+  ansible.builtin.template:
+    src: "home/.config/foot/foot.ini.j2"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/foot/foot.ini"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -25,8 +25,8 @@
   tags: ["sway", "config", "apps", "foot"]
 
 - name: Deploy Kitty terminal configuration
-  ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/terminals/{{ item }}"
+  ansible.builtin.template:
+    src: "home/.config/kitty/{{ item }}.j2"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/kitty/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -38,8 +38,8 @@
   tags: ["sway", "config", "apps", "kitty"]
 
 - name: Deploy Rofi launcher configuration
-  ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/rofi/{{ item }}"
+  ansible.builtin.template:
+    src: "home/.config/rofi/{{ item }}.j2"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/rofi/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -61,8 +61,8 @@
   tags: ["sway", "config", "apps", "waybar"]
 
 - name: Deploy Waybar configuration
-  ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/waybar/{{ item }}"
+  ansible.builtin.template:
+    src: "home/.config/waybar/{{ item }}.j2"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/waybar/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"

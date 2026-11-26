@@ -1,0 +1,20 @@
+# 10-autostart.conf - Session autostart and bar engine dispatch
+# Fallback env export when sway-systemd session.sh is absent (avoids racing /etc/sway/config.d/10-systemd-session.conf)
+exec {
+    [ ! -x /usr/libexec/sway-systemd/session.sh ] && \
+        hash dbus-update-activation-environment 2>/dev/null && \
+        dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP
+}
+
+{% if (sway_bar_engine | default('waybar')) == 'eww' %}
+# Autostart Eww daemon and bar widgets
+exec_always {
+    $eww/init
+}
+{% endif %}
+
+exec_always gsettings set org.gnome.desktop.interface gtk-theme {{ _sway_theme_palette.gtk_theme | quote }}
+exec_always gsettings set org.gnome.desktop.interface icon-theme {{ _sway_theme_palette.icon_theme | quote }}
+exec_always gsettings set org.gnome.desktop.interface cursor-theme {{ _sway_theme_palette.cursor_theme | quote }}
+exec_always gsettings set org.gnome.desktop.interface font-name {{ _sway_theme_palette.gui_font | quote }}
+exec_always gsettings set org.gnome.desktop.interface color-scheme {{ _sway_theme_palette.color_scheme | quote }}

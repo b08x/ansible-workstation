@@ -40,6 +40,18 @@
     - _sway_seat_sessions.stdout | default('') | trim | length > 0
   listen: "Restart greetd"
 
+- name: Validate sway configuration before reload
+  ansible.builtin.command: "sway -C -c {{ user.home | default('/home/' ~ user.name) }}/.config/sway/config"
+  become: true
+  become_user: "{{ user.name }}"
+  environment:
+    WLR_BACKENDS: headless
+  changed_when: false
+  when:
+    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - not ansible_check_mode
+  listen: "Reload sway"
+
 - name: Reload sway
   ansible.builtin.command: swaymsg reload
   become: true
@@ -49,3 +61,4 @@
   when:
     - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
+  listen: "Reload sway"

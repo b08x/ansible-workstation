@@ -1,0 +1,30 @@
+---
+- name: Create toolkit and notification configuration directories
+  ansible.builtin.file:
+    path: "{{ user.home }}/.config/{{ item }}"
+    state: directory
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0755"
+  loop:
+    - gtk-3.0
+    - gtk-4.0
+    - Kvantum
+    - mako
+  tags: ["sway", "config", "apps"]
+
+- name: Render toolkit settings and Mako notifications
+  ansible.builtin.template:
+    src: "home/{{ item }}.j2"
+    dest: "{{ user.home }}/{{ item }}"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+    backup: true
+  loop:
+    - .gtkrc-2.0
+    - .config/gtk-3.0/settings.ini
+    - .config/gtk-4.0/settings.ini
+    - .config/Kvantum/kvantum.kvconfig
+    - .config/mako/config
+  tags: ["sway", "config", "apps"]

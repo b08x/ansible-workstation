@@ -53,7 +53,7 @@ The `sway` role establishes an opinionated, high-performance Wayland environment
 ### Design Patterns Implemented
 
 1. **Task Dispatcher Pattern**: `tasks/main.yml` acts as dispatcher routing to subtask files (`assert.yml`, `packages.yml`, `greetd.yml`, `environment.yml`, `config.yml`, `systemd.yml`).
-2. **Pre-flight Assertion Pattern**: `tasks/assert.yml` validates OS family (RedHat), platform versions, DNF package manager, effective root UID (`_sway_effective_uid`), required user facts (`user.name`, `user.home`), valid `sway_compositor` (`swayfx`, `sway`), valid `sway_bar_engine` (`waybar`, `eww`), EL platform constraints, and non-empty `sway_theme`.
+2. **Pre-flight Assertion Pattern**: `tasks/assert.yml` validates OS family (RedHat), platform versions, DNF package manager, effective root UID (`_sway_effective_uid`), required user facts (`user.name`, `user.home`), valid `sway_compositor` (`swayfx`, `sway`), valid `sway_bar_engine` (`waybar`, `eww`), EL platform constraints, and a bundled `sway_theme`.
 3. **Backup-on-Write Pattern**: All configuration files (`/etc/greetd/config.toml`, `/etc/sway/environment`, `~/.config/sway/config`, `~/.config/sway/config.d/*.conf`, `~/.config/eww/*`, `~/.config/systemd/user/*.service`) set `backup: true`.
 4. **Tag-as-Select Pattern**: Role tasks carry `sway` and granular tags (`packages`, `greetd`, `environment`, `config`, `eww`, `apps`, `systemd`, `assert`).
 5. **Idempotency Overrides**: Supports `sway_force_install` override variable.
@@ -68,7 +68,7 @@ User Sway configurations are split into modular files under `~/.config/sway/conf
 | File | Purpose |
 |---|---|
 | `00-globals.conf` | Modifiers, default applications (`$term`, `$menu`), and workspace definitions. |
-| `01-colors.conf` | Aphelion color palette (`$xbg`, `$xfg`, `$x0`–`$x15`) and window decoration borders. |
+| `01-colors.conf` | Selected color palette (`$xbg`, `$xfg`, `$x0`–`$x15`) and window decoration borders. |
 | `02-appearance.conf` | Gaps (`inner 8`, `outer 4`), pixel borders (2px), and SwayFX effects (corner radius, blur, shadows). |
 | `03-output.conf` | Wallpaper solid background and per-app max render times for responsive input. |
 | `04-input.conf` | Keyboard options (`ctrl:nocaps`, repeat rates), touchpad tap/scroll, and pointer sensitivity. |
@@ -98,12 +98,22 @@ When `sway_bar_engine: "eww"`, the role installs and configures an Eww widget sy
 
 ## Theming & Application Integration
 
-The Aphelion color palette (`#101319` background, `#f4f3ee` foreground, `#5294e2` blue accent, `#62c073` green, `#ea515d` red, `#ebcb8b` yellow) is applied consistently across:
+Set `sway_theme` in inventory to select a palette from `vars/themes/`. The default is
+`aphelion`. Other choices are `catppuccin-frappe`, `catppuccin-latte`, `catppuccin-macchiato`,
+`catppuccin-mocha`, `dracula`, `matcha-blue`, `matcha-green`, `matcha-leaf`, `matcha-red`,
+and `nordic-bluish-accent`.
 
-- **Foot Terminal (`foot.ini`)**: Configured with JetBrains Mono, Font Awesome 6 Free, and Aphelion palette.
-- **Kitty Terminal (`kitty.conf`, `colors.conf`)**: Configured with background opacity `0.95`, padding `8`, and Aphelion color table.
-- **Rofi Launcher (`config.rasi`, `colors.rasi`)**: Fuzzy application launcher, run dialog, and window switcher.
-- **Waybar Fallback (`config`, `style.css`)**: Aphelion-styled fallback bar for environments where Eww is disabled or on Enterprise Linux.
+Provisioning renders Sway borders, wallpaper and lock colors, the selected bar, Foot, Kitty,
+Rofi, Mako, GTK 2/3/4 and Kvantum from the same palette. Inventory overrides take precedence
+over the toolkit and font settings in the palette. Sway applies the GTK, icon, cursor, font
+and color-scheme settings through `gsettings` at session startup and reload. Custom toolkit
+themes and fonts must be available on the workstation.
+
+```yaml
+sway_theme: catppuccin-latte
+sway_gui_font: "Cantarell 11"
+sway_term_font_size: 12
+```
 
 ---
 
@@ -149,7 +159,14 @@ Units cleanly start when Sway initializes and terminate automatically upon sessi
 | `sway_font` | `"pango:monospace 10"` | Font specification for window borders and UI. |
 | `sway_compositor` | `"swayfx"` (Fedora) / `"sway"` (EL) | Active compositor (`swayfx` or `sway`). |
 | `sway_bar_engine` | `"waybar"` | Active bar engine (`waybar` or `eww`). |
-| `sway_theme` | `"aphelion"` | Active desktop theme directory under `files/theme/`. |
+| `sway_theme` | `"aphelion"` | Palette name under `vars/themes/`. |
+| `sway_gtk_theme` | `""` | GTK theme override. |
+| `sway_icon_theme` | `""` | Icon theme override. |
+| `sway_cursor_theme` | `""` | Cursor theme override. |
+| `sway_kvantum_theme` | `""` | Kvantum theme override. |
+| `sway_gui_font` | `""` | GUI font description including size. |
+| `sway_term_font` | `""` | Terminal and launcher font family. |
+| `sway_term_font_size` | `10` | Terminal and launcher size in points. |
 | `sway_fx_blur` | `false` | Enable SwayFX background blur effect. |
 | `sway_fx_shadows` | `true` | Enable SwayFX drop shadows on windows and UI popups. |
 | `sway_fx_corner_radius` | `10` | Corner radius in pixels for rounded window corners. |

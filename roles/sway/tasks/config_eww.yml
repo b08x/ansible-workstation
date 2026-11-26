@@ -17,7 +17,7 @@
 
 - name: Deploy Eww configuration files
   ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/eww/{{ item }}"
+    src: "home/.config/eww/{{ item }}"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -25,6 +25,17 @@
     backup: true
   loop:
     - eww.yuck
+  tags: ["sway", "config", "eww"]
+
+- name: Render Eww stylesheet and widget colors
+  ansible.builtin.template:
+    src: "home/.config/eww/{{ item }}.j2"
+    dest: "{{ user.home }}/.config/eww/{{ item }}"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+    backup: true
+  loop:
     - eww.scss
     - colors.scss
     - colors.yuck
@@ -32,7 +43,7 @@
 
 - name: Deploy Eww window templates
   ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/eww/windows/{{ item }}"
+    src: "home/.config/eww/windows/{{ item }}"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/windows/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -47,7 +58,7 @@
 
 - name: Deploy Eww management and lifecycle scripts
   ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/eww/scripts/{{ item }}"
+    src: "home/.config/eww/scripts/{{ item }}"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/scripts/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -61,7 +72,7 @@
 
 - name: Deploy Eww telemetry daemon scripts
   ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/eww/scripts/daemons/{{ item }}"
+    src: "home/.config/eww/scripts/daemons/{{ item }}"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/scripts/daemons/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"

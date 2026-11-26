@@ -12,7 +12,7 @@
 
 - name: Deploy greetd configuration
   ansible.builtin.template:
-    src: greetd-config.toml.j2
+    src: etc/greetd/greetd-config.toml.j2
     dest: /etc/greetd/config.toml
     owner: root
     group: root

@@ -14,6 +14,9 @@ _sway_distro_packages:
     - rofi-wayland
     - mako
     - kitty
+    - papirus-icon-theme
+    - kvantum
+    - gsettings-desktop-schemas
   tools:
     - grim
     - slurp

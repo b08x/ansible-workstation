@@ -17,6 +17,9 @@ _sway_distro_packages:
     - mako
     - eww
     - kitty
+    - papirus-icon-theme
+    - kvantum
+    - gsettings-desktop-schemas
   tools:
     - grim
     - slurp

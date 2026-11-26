@@ -17,7 +17,7 @@
 
 - name: Deploy layered-include fallback helper script
   ansible.builtin.copy:
-    src: baseline/scripts/sway/layered-include
+    src: home/.config/sway/scripts/layered-include
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin/layered-include"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -26,7 +26,7 @@
 
 - name: Deploy Sway helper scripts
   ansible.builtin.copy:
-    src: "theme/{{ sway_theme }}/sway/scripts/{{ item }}"
+    src: "home/.config/sway/scripts/{{ item }}"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/scripts/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
@@ -42,23 +42,21 @@
 
 - name: Deploy user Sway root configuration
   ansible.builtin.template:
-    src: config.j2
+    src: home/.config/sway/config.j2
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/config"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0644"
-    backup: true
   notify: Reload sway
   tags: ["sway", "config"]
 
 - name: Deploy modular Sway configuration components
   ansible.builtin.template:
-    src: "sway/{{ item }}.j2"
+    src: "home/.config/sway/config.d/{{ item }}.j2"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/config.d/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0644"
-    backup: true
   loop:
     - 00-globals.conf
     - 01-colors.conf

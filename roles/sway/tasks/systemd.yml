@@ -12,12 +12,11 @@
 
 - name: Deploy Sway user session systemd services
   ansible.builtin.template:
-    src: "systemd/{{ item }}.j2"
+    src: "home/.config/systemd/user/{{ item }}.j2"
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/systemd/user/{{ item }}"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0644"
-    backup: true
   loop:
     - eww.service
     - sway-telemetry.service

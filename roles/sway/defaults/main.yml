@@ -15,6 +15,13 @@ sway_font: "pango:monospace 10"
 sway_compositor: "{{ 'swayfx' if ansible_distribution == 'Fedora' else 'sway' }}"
 sway_bar_engine: "waybar"
 sway_theme: "aphelion"
+sway_gtk_theme: ""
+sway_icon_theme: ""
+sway_cursor_theme: ""
+sway_kvantum_theme: ""
+sway_gui_font: ""
+sway_term_font: ""
+sway_term_font_size: 10
 sway_fx_blur: false
 sway_fx_shadows: true
 sway_fx_corner_radius: 10

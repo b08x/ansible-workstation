@@ -33,6 +33,7 @@ argument_specs:
         description: Font definition string used by Sway window titlebars and UI.
       sway_compositor:
         type: str
+        default: "{{ 'swayfx' if ansible_distribution == 'Fedora' else 'sway' }}"
         choices:
           - "swayfx"
           - "sway"
@@ -47,7 +48,47 @@ argument_specs:
       sway_theme:
         type: str
         default: "aphelion"
+        choices:
+          - aphelion
+          - catppuccin-frappe
+          - catppuccin-latte
+          - catppuccin-macchiato
+          - catppuccin-mocha
+          - dracula
+          - matcha-blue
+          - matcha-green
+          - matcha-leaf
+          - matcha-red
+          - nordic-bluish-accent
         description: Theme name applied across Sway, terminals, Rofi, Waybar, and Eww.
+      sway_gtk_theme:
+        type: str
+        default: ""
+        description: Override the selected palette gtk theme.
+      sway_icon_theme:
+        type: str
+        default: ""
+        description: Override the selected palette icon theme.
+      sway_cursor_theme:
+        type: str
+        default: ""
+        description: Override the selected palette cursor theme.
+      sway_kvantum_theme:
+        type: str
+        default: ""
+        description: Override the selected palette kvantum theme.
+      sway_gui_font:
+        type: str
+        default: ""
+        description: Override the selected palette gui font.
+      sway_term_font:
+        type: str
+        default: ""
+        description: Override the selected palette term font.
+      sway_term_font_size:
+        type: int
+        default: 10
+        description: Override the selected palette term font size.
       sway_fx_blur:
         type: bool
         default: false
@@ -83,6 +124,11 @@ argument_specs:
       sway_conflicting_display_managers:
         type: list
         elements: str
+        default:
+          - gdm
+          - cosmic-greeter
+          - sddm
+          - lightdm
         description: List of display manager service names to stop and disable when greetd is enabled.
       sway_greetd_command:
         type: str
@@ -98,6 +144,14 @@ argument_specs:
         description: Virtual terminal on which greetd displays the greeter.
       sway_environment_vars:
         type: dict
+        default:
+          XDG_CURRENT_DESKTOP: "sway"
+          XDG_SESSION_TYPE: "wayland"
+          XDG_SESSION_DESKTOP: "sway"
+          MOZ_ENABLE_WAYLAND: "1"
+          QT_QPA_PLATFORM: "wayland;xcb"
+          SDL_VIDEODRIVER: "wayland"
+          _JAVA_AWT_WM_NONREPARENTING: "1"
         description: Key-value map of Wayland and desktop session environment variables.
       sway_volume_step:
         type: int
@@ -109,6 +163,7 @@ argument_specs:
         description: Maximum volume limit passed to WirePlumber volume helper.
       sway_volume_helper_path:
         type: str
+        default: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin/volume-helper"
         description: Destination path for the WirePlumber volume helper script.
       sway_config_custom_includes:
         type: list

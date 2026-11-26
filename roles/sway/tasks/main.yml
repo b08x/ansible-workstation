@@ -1,11 +1,6 @@
 ---
 # tasks file for sway role (Task Dispatcher Pattern)
 
-- name: Announce Sway role execution
-  ansible.builtin.debug:
-    msg: "Starting Sway window manager provisioning on {{ inventory_hostname }}"
-  tags: ["sway", "always"]
-
 - name: Pre-flight role assertions (Fail-Fast Pattern)
   ansible.builtin.include_tasks: assert.yml
   when: sway_assert_enabled | default(true) | bool
@@ -21,6 +16,26 @@
                 paths=role_path ~ '/vars',
                 errors='ignore') }}
   when: _sway_distro_vars is defined and _sway_distro_vars | length > 0
+  tags: ["sway", "always"]
+
+- name: Load selected theme palette
+  ansible.builtin.include_vars: "themes/{{ sway_theme }}.yml"
+  tags: ["sway", "always"]
+
+- name: Apply toolkit and font overrides
+  ansible.builtin.set_fact:
+    _sway_theme_palette: >-
+      {{ _sway_distro_theme_palette | combine(_sway_overrides | dict2items
+         | rejectattr('value', 'equalto', '') | items2dict) }}
+  vars:
+    _sway_overrides:
+      gtk_theme: "{{ sway_gtk_theme }}"
+      icon_theme: "{{ sway_icon_theme }}"
+      cursor_theme: "{{ sway_cursor_theme }}"
+      kvantum_theme: "{{ sway_kvantum_theme }}"
+      gui_font: "{{ sway_gui_font }}"
+      term_font: "{{ sway_term_font }}"
+      term_font_size: "{{ sway_term_font_size }}"
   tags: ["sway", "always"]
 
 - name: Install Sway compositor and companion packages

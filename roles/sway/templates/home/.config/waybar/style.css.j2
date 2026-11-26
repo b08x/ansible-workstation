@@ -1,0 +1,83 @@
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "{{ _sway_theme_palette.term_font }}", monospace;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background: {{ _sway_theme_palette.background }};
+    color: {{ _sway_theme_palette.foreground }};
+    border-top: 1px solid {{ _sway_theme_palette.background_alt }};
+}
+
+#workspaces button {
+    padding: 0 8px;
+    background: transparent;
+    color: {{ _sway_theme_palette.x7 }};
+    border-radius: 4px;
+}
+
+#workspaces button:hover {
+    background: {{ _sway_theme_palette.background_alt }};
+    color: {{ _sway_theme_palette.foreground }};
+}
+
+#workspaces button.focused {
+    background: {{ _sway_theme_palette.accent }};
+    color: {{ _sway_theme_palette.background }};
+    font-weight: bold;
+}
+
+#workspaces button.urgent {
+    background: {{ _sway_theme_palette.urgent }};
+    color: {{ _sway_theme_palette.foreground }};
+}
+
+#mode {
+    background: {{ _sway_theme_palette.warning }};
+    color: {{ _sway_theme_palette.background }};
+    padding: 0 10px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+#window {
+    color: {{ _sway_theme_palette.foreground }};
+    font-weight: bold;
+}
+
+#pulseaudio,
+#network,
+#cpu,
+#memory,
+#clock,
+#tray {
+    padding: 2px 10px;
+    margin: 3px 2px;
+    background: {{ _sway_theme_palette.background_alt }};
+    color: {{ _sway_theme_palette.foreground }};
+    border-radius: 12px;
+}
+
+#pulseaudio {
+    color: {{ _sway_theme_palette.x2 }};
+}
+
+#network {
+    color: {{ _sway_theme_palette.accent }};
+}
+
+#cpu {
+    color: {{ _sway_theme_palette.x5 }};
+}
+
+#memory {
+    color: {{ _sway_theme_palette.x6 }};
+}
+
+#clock {
+    color: {{ _sway_theme_palette.foreground }};
+    font-weight: bold;
+}

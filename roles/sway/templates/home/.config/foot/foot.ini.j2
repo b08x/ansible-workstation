@@ -1,0 +1,31 @@
+[main]
+font={{ _sway_theme_palette.term_font }}:size={{ _sway_theme_palette.term_font_size }},Font Awesome 6 Free:size={{ _sway_theme_palette.term_font_size }}
+pad=8x8
+
+[cursor]
+color={{ _sway_theme_palette.background | regex_replace('^#', '') }} {{ _sway_theme_palette.foreground | regex_replace('^#', '') }}
+style=block
+
+[colors]
+alpha=0.95
+background={{ _sway_theme_palette.background | regex_replace('^#', '') }}
+foreground={{ _sway_theme_palette.foreground | regex_replace('^#', '') }}
+regular0={{ _sway_theme_palette.x0 | regex_replace('^#', '') }}
+regular1={{ _sway_theme_palette.x1 | regex_replace('^#', '') }}
+regular2={{ _sway_theme_palette.x2 | regex_replace('^#', '') }}
+regular3={{ _sway_theme_palette.x3 | regex_replace('^#', '') }}
+regular4={{ _sway_theme_palette.x4 | regex_replace('^#', '') }}
+regular5={{ _sway_theme_palette.x5 | regex_replace('^#', '') }}
+regular6={{ _sway_theme_palette.x6 | regex_replace('^#', '') }}
+regular7={{ _sway_theme_palette.x7 | regex_replace('^#', '') }}
+bright0={{ _sway_theme_palette.x8 | regex_replace('^#', '') }}
+bright1={{ _sway_theme_palette.x9 | regex_replace('^#', '') }}
+bright2={{ _sway_theme_palette.x10 | regex_replace('^#', '') }}
+bright3={{ _sway_theme_palette.x11 | regex_replace('^#', '') }}
+bright4={{ _sway_theme_palette.x12 | regex_replace('^#', '') }}
+bright5={{ _sway_theme_palette.x13 | regex_replace('^#', '') }}
+bright6={{ _sway_theme_palette.x14 | regex_replace('^#', '') }}
+bright7={{ _sway_theme_palette.x15 | regex_replace('^#', '') }}
+
+[scrollback]
+lines=10000
