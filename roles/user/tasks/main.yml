@@ -1,11 +1,6 @@
 ---
 # tasks file for b08x.devworkstation.user
 
-- name: Starting user tasks
-  ansible.builtin.debug:
-    msg: "Starting user tasks"
-  tags: ["user", "always"]
-
 - name: Pre-flight role assertions (Fail-Fast Pattern)
   ansible.builtin.include_tasks:
     file: assert.yml
@@ -18,6 +13,15 @@
 - name: Include distribution variables
   ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
   tags: ["user", "distro"]
+
+- name: Include sudoers configuration tasks
+  ansible.builtin.include_tasks:
+    file: sudoers.yml
+    apply:
+      become: true
+      become_user: root
+  when: user_sudoers_enabled | default(true) | bool
+  tags: ["sudoers", "user"]
 
 - name: Include uv configuration tasks
   ansible.builtin.include_tasks:

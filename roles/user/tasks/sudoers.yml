@@ -1,0 +1,29 @@
+---
+
+- name: Ensure /etc/sudoers.d exists
+  ansible.builtin.file:
+    path: /etc/sudoers.d
+    state: directory
+    mode: "0750"
+
+- name: Set user sudoers permissions
+  ansible.builtin.lineinfile:
+    path: /etc/sudoers.d/99-user
+    line: '{{ user.name }} ALL=(ALL:ALL) NOPASSWD: ALL'
+    validate: '/usr/sbin/visudo -cf %s'
+    mode: "0440"
+    create: true
+    backup: true
+
+- name: Ensure polkit is installed
+  ansible.builtin.dnf:
+    name: polkit
+    state: present
+  tags: ['packages']
+
+- name: Set user polkit rules
+  ansible.builtin.template:
+    src: etc/polkit-1/rules.d/49-nopasswd_global.rules.j2
+    dest: /etc/polkit-1/rules.d/49-nopasswd_global.rules
+    mode: "0644"
+    backup: false
