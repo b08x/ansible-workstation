@@ -334,6 +334,20 @@
           changed_when: false
           failed_when: false
 
+        - name: Assert valid Tier 1 desktop_environments list
+          ansible.builtin.assert:
+            that:
+              - desktop_environments is sequence
+              - desktop_environments is not string
+              - desktop_environments is not mapping
+              - desktop_environments | difference(['gnome', 'cosmic', 'sway']) | length == 0
+            fail_msg: >-
+              Invalid desktop_environments '{{ desktop_environments }}'.
+              Must be a list containing only: gnome, cosmic, sway.
+            quiet: true
+          when: desktop_environments is defined
+          tags: ["always", "assert", "desktop"]
+
         - name: Assert valid Tier 1 desktop_environment value
           ansible.builtin.assert:
             that:
@@ -342,6 +356,7 @@
               Invalid desktop_environment '{{ desktop_environment | default('') }}'.
               Allowed values: none, gnome, cosmic, sway.
             quiet: true
+          when: desktop_environments is not defined
           tags: ["always", "assert", "desktop"]
 
         - name: Set auto-detected subsystem facts
@@ -351,7 +366,11 @@
             auto_enable_desktop: >-
               {{
                 pull_enable_desktop
-                | default((desktop_environment | default('none')) != 'none')
+                | default(
+                    (desktop_environments | length > 0)
+                    if (desktop_environments is defined)
+                    else ((desktop_environment | default('none')) != 'none')
+                  )
                 | bool
               }}
             auto_enable_containerd: "{{ pull_enable_containerd | default(true) | bool }}"
@@ -433,36 +452,23 @@
       when: auto_enable_libvirt | default(false) | bool
       tags: ["libvirt", "virt", "system", "assert"]
 
-    - name: Execute theme role
-      ansible.builtin.include_role:
-        name: theme
-      when: auto_enable_desktop | default(false) | bool
-      tags: ["theme", "desktop", "system", "assert"]
+# ==============================================================================
+# Play 2: Desktop Environments and Login Manager
+# ==============================================================================
+- name: Desktop Environments and Login Manager
+  ansible.builtin.import_playbook: playbooks/desktop.yml
+  vars:
+    desktop_target_hosts: "{{ target_hosts | default('all') }}"
 
-    - name: Execute gnome role
-      ansible.builtin.include_role:
-        name: gnome
-      when:
-        - auto_enable_desktop | default(false) | bool
-        - (desktop_environment | default('none')) == 'gnome'
-      tags: ["gnome", "desktop", "system", "assert"]
+# ==============================================================================
+# Play 3: Host Tools & Post-flight Assessment (Root Privileged)
+# ==============================================================================
+- name: Host Tools & Post-flight
+  hosts: "{{ target_hosts | default('all') }}"
+  become: true
+  gather_facts: false
 
-    - name: Execute cosmic role
-      ansible.builtin.include_role:
-        name: cosmic
-      when:
-        - auto_enable_desktop | default(false) | bool
-        - (desktop_environment | default('none')) == 'cosmic'
-      tags: ["cosmic", "desktop", "system", "assert"]
-
-    - name: Execute sway role
-      ansible.builtin.include_role:
-        name: sway
-      when:
-        - auto_enable_desktop | default(false) | bool
-        - (desktop_environment | default('none')) == 'sway'
-      tags: ["sway", "desktop", "system", "assert"]
-
+  tasks:
     - name: Execute tools role
       ansible.builtin.include_role:
         name: tools
@@ -529,7 +535,7 @@
               - "============================================================"
 
 # ==============================================================================
-# Play 2: Syncopated Workstation User Provisioning (Unprivileged User Space)
+# Play 4: Syncopated Workstation User Provisioning (Unprivileged User Space)
 # ==============================================================================
 - name: Syncopated Workstation User Provisioning
   hosts: "{{ target_hosts | default('all') }}"

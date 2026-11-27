@@ -11,8 +11,16 @@ argument_specs:
         default: true
       tools_install_gui_apps:
         type: bool
-        description: Master gate for graphical desktop applications; derives from auto_enable_desktop or desktop_environment != 'none'.
-        default: "{{ auto_enable_desktop | default((desktop_environment | default('none')) != 'none') | bool }}"
+        description: >-
+          Master gate for graphical desktop applications; derives from
+          auto_enable_desktop or whether the effective desktop selection
+          (_desktop_selected, desktop_environments, or desktop_environment)
+          is non-empty.
+        default: >-
+          {{ auto_enable_desktop | default((_desktop_selected
+          | default(desktop_environments | default([] if (desktop_environment
+          | default('none')) == 'none' else [desktop_environment])))
+          | length > 0) | bool }}
       tools_vscode_install_method:
         type: str
         description: Visual Studio Code installation method (real opt-in - 'none' by default; extensions live in roles/user).

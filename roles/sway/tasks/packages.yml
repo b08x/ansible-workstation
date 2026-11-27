@@ -8,7 +8,11 @@
         ((_sway_distro_packages | default({})).core | default([]))
         + (((_sway_distro_packages | default({})).companions | default([])) if (sway_install_companions | default(true) | bool) else [])
         + (((_sway_distro_packages | default({})).tools | default([])) if (sway_install_tools | default(true) | bool) else [])
-        + (((_sway_distro_packages | default({})).greetd | default([])) if (sway_install_greetd | default(true) | bool) else [])
+        + (
+            ((_sway_distro_packages | default({})).greetd | default([]))
+            if ((sway_install_greetd | default(true) | bool) and (sway_manage_display_manager | default(true) | bool))
+            else []
+          )
       }}
   tags: ["sway", "packages"]
 

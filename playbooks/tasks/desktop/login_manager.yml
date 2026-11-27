@@ -1,0 +1,19 @@
+---
+# Consolidated login manager configuration and activation
+
+- name: Stop and disable competing or unwanted login managers
+  ansible.builtin.include_tasks:
+    file: dm_disable_competing.yml
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Install and configure selected login manager
+  ansible.builtin.include_tasks:
+    file: dm_configure.yml
+  when: _desktop_login_manager != 'none'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Activate selected login manager and graphical target
+  ansible.builtin.include_tasks:
+    file: dm_activate.yml
+  when: _desktop_login_manager != 'none'
+  tags: ["desktop", "system", "login_manager"]

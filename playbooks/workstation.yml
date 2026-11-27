@@ -36,16 +36,6 @@
         src: /etc/os-release
         dest: /etc/system-release
         state: link
-
-    - name: Assert valid Tier 1 desktop_environment value
-      ansible.builtin.assert:
-        that:
-          - (desktop_environment | default('none')) in ['none', 'gnome', 'cosmic', 'sway']
-        fail_msg: >-
-          Invalid desktop_environment '{{ desktop_environment | default('') }}'.
-          Allowed values: none, gnome, cosmic, sway.
-        quiet: true
-      tags: ["always", "assert", "desktop"]
   roles:
     - role: common
       tags: ["common", "system"]
@@ -70,19 +60,11 @@
       tags: ["containerd", "virt"]
     - role: libvirt
       tags: ["libvirt", "virt"]
-    - role: theme
-      when: (desktop_environment | default('none')) != 'none'
-      tags: ["theme", "desktop", "system"]
-    - role: gnome
-      when: (desktop_environment | default('none')) == 'gnome'
-      tags: ["gnome", "desktop", "system"]
-    - role: cosmic
-      when: (desktop_environment | default('none')) == 'cosmic'
-      tags: ["cosmic", "desktop", "system"]
-    - role: sway
-      when: (desktop_environment | default('none')) == 'sway'
-      tags: ["sway", "desktop", "system"]
 
+- name: Desktop Environments and Login Manager
+  ansible.builtin.import_playbook: desktop.yml
+  vars:
+    desktop_target_hosts: "workstations"
 
 - name: Host Tools
   hosts: workstations

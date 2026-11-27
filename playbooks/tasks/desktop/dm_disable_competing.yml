@@ -1,0 +1,44 @@
+---
+# Stop and disable competing display managers only when enabled or active
+
+- name: Compute competing display managers to disable
+  ansible.builtin.set_fact:
+    _desktop_competing_dms: "{{ ['gdm', 'cosmic-greeter', 'greetd'] | difference([_desktop_login_manager]) }}"
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Check enabled state of competing display managers
+  ansible.builtin.command:
+    argv: ["systemctl", "is-enabled", "{{ item }}.service"]
+  loop: "{{ _desktop_competing_dms }}"
+  register: _desktop_dm_enabled
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_service_mgr | default('') == 'systemd'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Check active state of competing display managers
+  ansible.builtin.command:
+    argv: ["systemctl", "is-active", "{{ item }}.service"]
+  loop: "{{ _desktop_competing_dms }}"
+  register: _desktop_dm_active_competing
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_service_mgr | default('') == 'systemd'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Stop and disable competing display managers when enabled or active
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop: "{{ _desktop_competing_dms }}"
+  loop_control:
+    index_var: _desktop_dm_idx
+  when:
+    - ansible_service_mgr | default('') == 'systemd'
+    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - (_desktop_dm_enabled.results[_desktop_dm_idx].rc | default(1) == 0) or
+      (_desktop_dm_active_competing.results[_desktop_dm_idx].rc | default(1) == 0)
+  tags: ["desktop", "system", "login_manager"]

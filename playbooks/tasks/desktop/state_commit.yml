@@ -1,0 +1,20 @@
+---
+# Commit final desktop state atomically
+
+- name: Build desired desktop state payload
+  ansible.builtin.set_fact:
+    _desktop_desired_state:
+      managed_desktops: "{{ _desktop_selected }}"
+      login_manager: "{{ _desktop_login_manager }}"
+      in_progress: null
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Write reconciled desktop state atomically
+  ansible.builtin.copy:
+    content: "{{ _desktop_desired_state | to_nice_json(indent=2) ~ '\n' }}"
+    dest: /var/lib/syncopated/desktop-state.json
+    mode: "0644"
+  when: >-
+    (not (_desktop_state_stat.stat.exists | default(false)) and not ansible_check_mode) or
+    ((_desktop_state_stat.stat.exists | default(false)) and (_desktop_state_existing != _desktop_desired_state))
+  tags: ["desktop", "system", "reconcile"]

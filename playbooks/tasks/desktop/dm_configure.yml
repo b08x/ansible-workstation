@@ -1,0 +1,58 @@
+---
+# Install and configure the selected login manager
+
+- name: Ensure selected login manager packages are installed
+  ansible.builtin.dnf:
+    name: "{{ _desktop_dm_pkg_map[_desktop_login_manager] }}"
+    state: present
+  vars:
+    _desktop_dm_pkg_map:
+      gdm: ["gdm"]
+      cosmic-greeter: ["cosmic-greeter"]
+      greetd: ["greetd", "tuigreet"]
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Ensure GDM configuration directory exists
+  ansible.builtin.file:
+    path: /etc/gdm
+    state: directory
+    mode: "0755"
+  when: _desktop_login_manager == 'gdm'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Configure GDM to use Wayland in /etc/gdm/custom.conf
+  community.general.ini_file:
+    path: /etc/gdm/custom.conf
+    section: daemon
+    option: WaylandEnable
+    value: "true"
+    mode: "0644"
+    backup: true
+  when: _desktop_login_manager == 'gdm'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Ensure greetd configuration directory exists
+  ansible.builtin.file:
+    path: /etc/greetd
+    state: directory
+    mode: "0755"
+  when: _desktop_login_manager == 'greetd'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Deploy greetd configuration
+  ansible.builtin.copy:
+    content: |
+      # greetd configuration managed by Ansible (playbooks/desktop.yml)
+      # Changes will be overwritten.
+
+      [terminal]
+      vt = {{ sway_greetd_vt | default(1) }}
+
+      [default_session]
+      command = "{{ sway_greetd_command | default('tuigreet --time --remember --remember-user-session --cmd sway') }}"
+      user = "{{ sway_greetd_user | default('greetd') }}"
+    dest: /etc/greetd/config.toml
+    mode: "0644"
+    backup: true
+  when: _desktop_login_manager == 'greetd'
+  tags: ["desktop", "system", "login_manager"]

@@ -1,0 +1,57 @@
+---
+# Reconcile removed desktop environments and persist desktop state
+
+- name: Ensure syncopated state directory exists
+  ansible.builtin.file:
+    path: /var/lib/syncopated
+    state: directory
+    mode: "0755"
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Check for existing desktop state file
+  ansible.builtin.stat:
+    path: /var/lib/syncopated/desktop-state.json
+  register: _desktop_state_stat
+  check_mode: false
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Read existing desktop state file
+  ansible.builtin.slurp:
+    src: /var/lib/syncopated/desktop-state.json
+  register: _desktop_state_raw
+  check_mode: false
+  when: _desktop_state_stat.stat.exists | default(false)
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Parse existing desktop state and compute removals
+  ansible.builtin.set_fact:
+    _desktop_state_existing: >-
+      {{
+        (_desktop_state_raw.content | b64decode | from_json)
+        if (_desktop_state_stat.stat.exists | default(false)) else {}
+      }}
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Compute desktops pending removal
+  ansible.builtin.set_fact:
+    _desktop_to_remove: >-
+      {{
+        ((_desktop_state_existing.managed_desktops | default([])) +
+         (_desktop_state_existing.in_progress.removing | default([])
+          if (_desktop_state_existing.in_progress is mapping) else []))
+        | unique | difference(_desktop_selected)
+      }}
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Execute safe removal for de-selected desktops
+  ansible.builtin.include_tasks:
+    file: remove_desktops.yml
+  when:
+    - _desktop_state_stat.stat.exists | default(false)
+    - _desktop_to_remove | length > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Commit final desktop state
+  ansible.builtin.include_tasks:
+    file: state_commit.yml
+  tags: ["desktop", "system", "reconcile"]

@@ -24,6 +24,12 @@
 # Target desktop environment; choices: none | gnome | cosmic | sway
 # desktop_environment: none
 
+# Optional multi-desktop list (takes precedence over desktop_environment when defined)
+# Examples: [gnome, cosmic, sway] or [] for headless
+# desktop_environments:
+#   - gnome
+#   - sway
+
 # Enable third-party package repositories (RPM Fusion, COPR, etc.)
 # enable_third_party_repos: true
 
@@ -353,7 +359,7 @@
 # Install Qt5/Qt6 and GTK3/GTK4 runtime toolkit packages
 # theme_install_toolkits: true
 # System desktop theme to install; choices: yaru | none
-# theme_name: "{{ 'yaru' if (desktop_environment | default('none')) == 'gnome' else 'none' }}"
+# theme_name: "{{ 'yaru' if ('gnome' in (_desktop_selected | default(desktop_environments | default([] if (desktop_environment | default('none')) == 'none' else [desktop_environment])))) else 'none' }}"
 # Force Yaru theme reinstallation/rebuild even when present
 # theme_force_install: false
 
@@ -629,7 +635,7 @@
 # Enable pre-flight environment, platform, and privilege assertions
 # tools_assert_enabled: true
 # Master gate for graphical desktop applications
-# tools_install_gui_apps: "{{ auto_enable_desktop | default((desktop_environment | default('none')) != 'none') | bool }}"
+# tools_install_gui_apps: "{{ auto_enable_desktop | default((_desktop_selected | default(desktop_environments | default([] if (desktop_environment | default('none')) == 'none' else [desktop_environment]))) | length > 0) | bool }}"
 # Visual Studio Code installation method; choices: none | rpm | flatpak
 # tools_vscode_install_method: "none"
 # Force install VS Code even if the code binary exists
@@ -728,8 +734,8 @@
 #   dua-cli: dua-cli
 #   gitui: gitui
 #   eza: eza
-# Manage GNOME Shell user extensions (derived from desktop_environment == 'gnome')
-# user_install_gnome_extensions: "{{ (desktop_environment | default('none')) == 'gnome' }}"
+# Manage GNOME Shell user extensions (derived from GNOME being in the effective desktop selection)
+# user_install_gnome_extensions: "{{ 'gnome' in (_desktop_selected | default(desktop_environments | default([] if (desktop_environment | default('none')) == 'none' else [desktop_environment]))) }}"
 # Force reinstallation of every configured GNOME extension
 # user_gnome_extensions_force_install: false
 # extensions.gnome.org base URL for metadata queries and bundle downloads

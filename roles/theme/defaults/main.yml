@@ -8,7 +8,10 @@ theme_assert_enabled: true
 theme_install_toolkits: true
 
 # System desktop theme to install ('yaru' or 'none')
-theme_name: "{{ 'yaru' if (desktop_environment | default('none')) == 'gnome' else 'none' }}"
+theme_name: >-
+  {{ 'yaru' if ('gnome' in (_desktop_selected | default(desktop_environments
+  | default([] if (desktop_environment | default('none')) == 'none'
+  else [desktop_environment])))) else 'none' }}
 
 # Force Yaru reinstallation/rebuild even when /usr/share/themes/Yaru exists
 theme_force_install: false

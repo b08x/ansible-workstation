@@ -44,7 +44,7 @@
 
 - name: Configure greetd display manager
   ansible.builtin.include_tasks: greetd.yml
-  when: sway_install_greetd | default(true) | bool
+  when: (sway_install_greetd | default(true) | bool) and (sway_manage_display_manager | default(true) | bool)
   tags: ["sway", "greetd"]
 
 - name: Configure session environment

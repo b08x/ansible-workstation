@@ -4,8 +4,14 @@
 # Control pre-flight assertions (Fail-Fast Pattern)
 cosmic_assert_enabled: true
 
+# Manage display manager (cosmic-greeter or gdm) configuration and service state
+cosmic_manage_display_manager: true
+
 # Target display manager for COSMIC desktop ('cosmic-greeter' or 'gdm')
 cosmic_display_manager: "cosmic-greeter"
+
+# Write global /etc/environment.d/10-cosmic-qt.conf drop-in (false scopes Qt env to COSMIC sessions only)
+cosmic_global_qt_env: false
 
 # Enable ryanabx/cosmic-epoch COPR repository on Fedora
 cosmic_use_copr: false

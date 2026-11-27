@@ -4,6 +4,9 @@
 # Control pre-flight assertions (Fail-Fast Pattern)
 gnome_assert_enabled: true
 
+# Manage display manager (GDM) configuration and service state
+gnome_manage_display_manager: true
+
 # System Flatpaks for GNOME management
 gnome_flatpaks:
   - com.mattjakeman.ExtensionManager

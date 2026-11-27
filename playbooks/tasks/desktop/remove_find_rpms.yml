@@ -1,0 +1,94 @@
+---
+# Map removed and retained desktop sessions to supplying RPMs
+
+- name: Compute session patterns and unneeded DM packages
+  ansible.builtin.set_fact:
+    _desktop_remove_patterns: "{{ _desktop_to_remove | map('extract', _desktop_pmap) | flatten | unique }}"
+    _desktop_retained_patterns: "{{ _desktop_selected | map('extract', _desktop_pmap) | flatten | unique }}"
+    _desktop_retained_dms: "{{ _desktop_selected | map('extract', _desktop_dm_map) | unique | list }}"
+    _desktop_unneeded_dms: >-
+      {{
+        (_desktop_to_remove | map('extract', _desktop_dm_map) | list)
+        | difference((_desktop_selected | map('extract', _desktop_dm_map) | list) + [_desktop_login_manager])
+        | unique | list
+      }}
+  vars:
+    _desktop_pmap:
+      gnome: ["gnome*.desktop"]
+      cosmic: ["cosmic*.desktop"]
+      sway: ["sway*.desktop", "swayfx*.desktop"]
+    _desktop_dm_map:
+      gnome: gdm
+      cosmic: cosmic-greeter
+      sway: greetd
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Find Wayland session files for desktops being removed
+  ansible.builtin.find:
+    paths: /usr/share/wayland-sessions
+    patterns: "{{ _desktop_remove_patterns }}"
+    file_type: file
+  register: _desktop_remove_files
+  check_mode: false
+  when: _desktop_remove_patterns | length > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Find Wayland session files for retained desktops
+  ansible.builtin.find:
+    paths: /usr/share/wayland-sessions
+    patterns: "{{ _desktop_retained_patterns }}"
+    file_type: file
+  register: _desktop_retained_files
+  check_mode: false
+  when: _desktop_retained_patterns | length > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Query supplying RPMs for removed desktop session files
+  ansible.builtin.command:
+    argv: "{{ ['rpm', '-qf', '--queryformat', '%{NAME}\n'] + (_desktop_remove_files.files | default([]) | map(attribute='path') | list) }}"
+  register: _desktop_remove_rpm_query
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: (_desktop_remove_files.files | default([]) | length) > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Query supplying RPMs for retained desktop session files
+  ansible.builtin.command:
+    argv: "{{ ['rpm', '-qf', '--queryformat', '%{NAME}\n'] + (_desktop_retained_files.files | default([]) | map(attribute='path') | list) }}"
+  register: _desktop_retained_rpm_query
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: (_desktop_retained_files.files | default([]) | length) > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Query installed status of unneeded DM packages
+  ansible.builtin.command:
+    argv: "{{ ['rpm', '-q', '--queryformat', '%{NAME}\n'] + _desktop_unneeded_dms }}"
+  register: _desktop_unneeded_dm_query
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: _desktop_unneeded_dms | length > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Build list of protected RPMs
+  ansible.builtin.set_fact:
+    _desktop_protected_rpms: >-
+      {{ ((_desktop_retained_rpm_query.stdout_lines | default([])
+           | reject('search', 'is not owned by any package') | reject('equalto', ''))
+          + (_desktop_retained_dms | default([]))
+          + ([_desktop_login_manager] if _desktop_login_manager != 'none' else []))
+         | unique | list }}
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Build list of RPMs to remove
+  ansible.builtin.set_fact:
+    _desktop_remove_rpms: >-
+      {{ ((_desktop_remove_rpm_query.stdout_lines | default([])
+           | reject('search', 'is not owned by any package') | reject('equalto', ''))
+          + (_desktop_unneeded_dm_query.stdout_lines | default([])
+             | reject('search', 'is not installed') | reject('equalto', '')))
+         | unique | difference(_desktop_protected_rpms) | list }}
+  tags: ["desktop", "system", "reconcile"]

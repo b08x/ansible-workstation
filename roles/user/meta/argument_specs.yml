@@ -115,9 +115,14 @@ argument_specs:
       user_install_gnome_extensions:
         type: bool
         description: >-
-          Manage GNOME Shell user extensions. Derived from Tier 1
-          desktop_environment == 'gnome'; resolves to false when unset or non-GNOME.
-        default: "{{ (desktop_environment | default('none')) == 'gnome' }}"
+          Manage GNOME Shell user extensions. Derived from Tier 1 effective
+          desktop selection (_desktop_selected, desktop_environments, or
+          desktop_environment) containing 'gnome'; resolves to false when unset
+          or non-GNOME.
+        default: >-
+          {{ 'gnome' in (_desktop_selected | default(desktop_environments
+          | default([] if (desktop_environment | default('none')) == 'none'
+          else [desktop_environment]))) }}
       user_gnome_extensions:
         type: list
         elements: str

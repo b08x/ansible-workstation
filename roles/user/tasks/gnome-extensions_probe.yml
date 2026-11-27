@@ -32,9 +32,16 @@
 - name: Resolve GNOME desktop environment status
   ansible.builtin.set_fact:
     _user_gnome_is_set: >-
-      {{ (desktop_environment | default('none')) == 'gnome' }}
+      {{ 'gnome' in (_desktop_selected | default(desktop_environments
+      | default([] if (desktop_environment | default('none')) == 'none'
+      else [desktop_environment]))) }}
     _user_de_is_other: >-
-      {{ (desktop_environment | default('none')) not in ['none', 'gnome'] }}
+      {{ (_desktop_selected | default(desktop_environments
+      | default([] if (desktop_environment | default('none')) == 'none'
+      else [desktop_environment]))) | length > 0 and
+      'gnome' not in (_desktop_selected | default(desktop_environments
+      | default([] if (desktop_environment | default('none')) == 'none'
+      else [desktop_environment]))) }}
     _user_gnome_is_detected: >-
       {{ (_user_gnome_proc_probe.rc | default(1)) == 0 or
          ((ansible_facts.services['gdm.service'].state | default('')) == 'running') }}
@@ -47,7 +54,10 @@
       {% if (_user_gnome_shell_version_raw.rc | default(1)) != 0 or (_user_gnome_cli_probe.rc | default(1)) != 0 %}
       gnome-shell or gnome-extensions CLI binary is not installed.
       {% elif _user_de_is_other %}
-      desktop environment is configured as '{{ desktop_environment | default('none') }}' (not gnome).
+      desktop environment is configured as '{{ (_desktop_selected
+      | default(desktop_environments | default([] if (desktop_environment
+      | default('none')) == 'none' else [desktop_environment])))
+      | join(', ') }}' (gnome not selected).
       {% else %}
       GNOME is not set or detected as the active desktop environment.
       {% endif %}
@@ -55,8 +65,7 @@
     (_user_gnome_shell_version_raw.rc | default(1)) != 0 or
     (_user_gnome_cli_probe.rc | default(1)) != 0 or
     _user_de_is_other or
-    not (_user_gnome_is_set or _user_gnome_is_detected or
-         (desktop_environment | default('none')) == 'gnome')
+    not (_user_gnome_is_set or _user_gnome_is_detected)
   tags: ["gnome-extensions", "user"]
 
 - name: Resolve GNOME extension management availability
@@ -65,6 +74,5 @@
       {{ (_user_gnome_shell_version_raw.rc | default(1)) == 0
          and (_user_gnome_cli_probe.rc | default(1)) == 0
          and not _user_de_is_other
-         and (_user_gnome_is_set or _user_gnome_is_detected or
-              (desktop_environment | default('none')) == 'gnome') }}
+         and (_user_gnome_is_set or _user_gnome_is_detected) }}
   tags: ["gnome-extensions", "user"]

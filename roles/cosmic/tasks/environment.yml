@@ -24,6 +24,14 @@
     group: root
     mode: "0644"
     backup: true
+  when: cosmic_global_qt_env | default(false) | bool
+  tags: ["cosmic", "desktop", "environment"]
+
+- name: Remove global cutecosmic Qt6 environment drop-in when scoped to COSMIC sessions
+  ansible.builtin.file:
+    path: /etc/environment.d/10-cosmic-qt.conf
+    state: absent
+  when: not (cosmic_global_qt_env | default(false) | bool)
   tags: ["cosmic", "desktop", "environment"]
 
 - name: Configure cutecosmic Qt6 environment script in /etc/profile.d/cosmic-qt.sh

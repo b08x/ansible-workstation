@@ -91,8 +91,11 @@ user_cargo_crate_dnf_map:
 
 # -- GNOME Shell user extensions (migrated from yadm bootstrap.d/40-gnome-extensions.sh) --
 
-# Lazy Tier 1 consumption: only managed when GNOME is the target desktop environment
-user_install_gnome_extensions: "{{ (desktop_environment | default('none')) == 'gnome' }}"
+# Lazy Tier 1 consumption: only managed when GNOME is in the effective desktop selection
+user_install_gnome_extensions: >-
+  {{ 'gnome' in (_desktop_selected | default(desktop_environments
+  | default([] if (desktop_environment | default('none')) == 'none'
+  else [desktop_environment]))) }}
 
 # Force re-installation of every configured extension (skip-if-present override).
 user_gnome_extensions_force_install: false

@@ -1,0 +1,69 @@
+---
+- name: Assert desktop_environments is a valid list of desktop names
+  ansible.builtin.assert:
+    that:
+      - desktop_environments is sequence
+      - desktop_environments is not string
+      - desktop_environments is not mapping
+      - desktop_environments | difference(['gnome', 'cosmic', 'sway']) | length == 0
+    fail_msg: >-
+      Invalid desktop_environments '{{ desktop_environments }}'.
+      Must be a list containing only: gnome, cosmic, sway.
+    quiet: true
+  when: desktop_environments is defined
+  tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+
+- name: Assert desktop_environment is a valid Tier 1 selection
+  ansible.builtin.assert:
+    that:
+      - (desktop_environment | default('none')) in ['none', 'gnome', 'cosmic', 'sway']
+    fail_msg: >-
+      Invalid desktop_environment '{{ desktop_environment | default('') }}'.
+      Allowed values: none, gnome, cosmic, sway.
+    quiet: true
+  when: desktop_environments is not defined
+  tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+
+- name: Assert cosmic_display_manager is valid
+  ansible.builtin.assert:
+    that:
+      - (cosmic_display_manager | default('cosmic-greeter')) in ['cosmic-greeter', 'gdm']
+    fail_msg: >-
+      Invalid cosmic_display_manager '{{ cosmic_display_manager | default('') }}'.
+      Allowed values: cosmic-greeter, gdm.
+    quiet: true
+  tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+
+- name: Normalize _desktop_selected from desktop_environments list
+  ansible.builtin.set_fact:
+    _desktop_selected: "{{ desktop_environments | unique | list }}"
+  when: desktop_environments is defined
+  tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+
+- name: Normalize _desktop_selected from desktop_environment scalar
+  ansible.builtin.set_fact:
+    _desktop_selected: "{{ [] if (desktop_environment | default('none')) == 'none' else [desktop_environment] }}"
+  when: desktop_environments is not defined
+  tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+
+- name: Compute desktop pull and removal reconciliation flags
+  ansible.builtin.set_fact:
+    _desktop_pull_enabled: "{{ pull_enable_desktop | default(true) | bool }}"
+    _desktop_reconcile_removals: >-
+      {{
+        (pull_enable_desktop | default(true) | bool) and
+        (('desktop' in ansible_run_tags) or ('all' in ansible_run_tags) or (ansible_run_tags | length == 0))
+      }}
+  tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+
+- name: Resolve _desktop_login_manager from selected desktops
+  ansible.builtin.set_fact:
+    _desktop_login_manager: >-
+      {{
+        'gdm' if ('gnome' in _desktop_selected)
+        else 'cosmic-greeter' if ((_desktop_selected | sort) == ['cosmic', 'sway'])
+        else (cosmic_display_manager | default('cosmic-greeter')) if (_desktop_selected == ['cosmic'])
+        else 'greetd' if (_desktop_selected == ['sway'])
+        else 'none'
+      }}
+  tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]

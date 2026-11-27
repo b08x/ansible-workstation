@@ -9,6 +9,10 @@ argument_specs:
         type: bool
         default: true
         description: Enable pre-flight environment, platform, and privilege assertions.
+      gnome_manage_display_manager:
+        type: bool
+        default: true
+        description: Manage GDM display manager configuration, graphical target, and service state.
       gnome_flatpaks:
         type: list
         elements: str

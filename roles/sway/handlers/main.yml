@@ -14,6 +14,7 @@
   register: _sway_seat_sessions
   changed_when: false
   check_mode: false
+  when: sway_manage_display_manager | default(true) | bool
   listen: "Restart greetd"
 
 - name: Restart greetd
@@ -21,6 +22,7 @@
     name: greetd
     state: restarted
   when:
+    - sway_manage_display_manager | default(true) | bool
     - ansible_service_mgr == 'systemd'
     - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
@@ -37,6 +39,7 @@
   loop_control:
     label: "{{ item.split(' ')[0] }}"
   when:
+    - sway_manage_display_manager | default(true) | bool
     - _sway_seat_sessions.stdout | default('') | trim | length > 0
   listen: "Restart greetd"
 

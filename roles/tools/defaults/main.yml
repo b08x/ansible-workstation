@@ -10,7 +10,11 @@ tools_assert_enabled: true
 
 # -- Graphical Desktop Tools & Applications --
 
-tools_install_gui_apps: "{{ auto_enable_desktop | default((desktop_environment | default('none')) != 'none') | bool }}"
+tools_install_gui_apps: >-
+  {{ auto_enable_desktop | default((_desktop_selected
+  | default(desktop_environments | default([] if (desktop_environment
+  | default('none')) == 'none' else [desktop_environment]))) | length > 0)
+  | bool }}
 
 # Visual Studio Code (REAL opt-in: set to 'rpm' or 'flatpak' to install;
 # the extension list lives in roles/user as user_vscode_extensions)

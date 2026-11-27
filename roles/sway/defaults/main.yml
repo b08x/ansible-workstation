@@ -7,7 +7,7 @@ sway_force_install: false
 
 # User Interface Preferences
 sway_mod: "Mod4"
-sway_terminal: "foot"
+sway_terminal: "kitty"
 sway_menu: "rofi -show drun"
 sway_font: "pango:monospace 10"
 

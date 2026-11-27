@@ -1,0 +1,76 @@
+---
+# Safely remove de-selected desktop session packages after DNF conflict check
+
+- name: Build in-progress desktop state payload
+  ansible.builtin.set_fact:
+    _desktop_in_progress_state:
+      managed_desktops: "{{ _desktop_state_existing.managed_desktops | default([]) }}"
+      login_manager: "{{ _desktop_state_existing.login_manager | default(_desktop_login_manager) }}"
+      in_progress:
+        target_desktops: "{{ _desktop_selected }}"
+        removing: "{{ _desktop_to_remove }}"
+        started_at: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Record in-progress removal state atomically
+  ansible.builtin.copy:
+    content: "{{ _desktop_in_progress_state | to_nice_json(indent=2) ~ '\n' }}"
+    dest: /var/lib/syncopated/desktop-state.json
+    mode: "0644"
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Resolve session RPMs and protected packages
+  ansible.builtin.include_tasks:
+    file: remove_find_rpms.yml
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Dry-run DNF removal transaction for de-selected desktops
+  ansible.builtin.command:
+    argv: "{{ ['dnf', 'remove', '--assumeno'] + _desktop_remove_rpms }}"
+  register: _desktop_dnf_dryrun
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: _desktop_remove_rpms | length > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Fail fast on DNF dry-run depsolve error
+  ansible.builtin.fail:
+    msg: >-
+      DNF dry-run removal failed with dependency resolution error:
+      {{ _desktop_dnf_dryrun.stderr | default('') }}
+  when:
+    - _desktop_remove_rpms | length > 0
+    - (_desktop_dnf_dryrun.stderr | default('')) is search('Problem:|Depsolve Error')
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Extract package names from DNF dry-run transaction
+  ansible.builtin.set_fact:
+    _desktop_erase_candidates: >-
+      {{
+        _desktop_dnf_dryrun.stdout_lines | default([])
+        | select('match', '^\s+\S+\s+(x86_64|noarch|aarch64|i686)\s+')
+        | map('trim') | map('split') | map('first') | unique | list
+      }}
+  when: _desktop_remove_rpms | length > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Compute conflicts with retained desktops or login manager
+  ansible.builtin.set_fact:
+    _desktop_erase_conflicts: "{{ _desktop_protected_rpms | intersect(_desktop_erase_candidates | default([])) }}"
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Abort removal if protected RPMs would be erased
+  ansible.builtin.fail:
+    msg: >-
+      Refusing desktop removal: DNF transaction would erase protected RPMs:
+      {{ _desktop_erase_conflicts | join(', ') }}
+  when: _desktop_erase_conflicts | length > 0
+  tags: ["desktop", "system", "reconcile"]
+
+- name: Remove non-conflicting desktop session RPMs
+  ansible.builtin.command:
+    argv: "{{ ['dnf', 'remove', '-y'] + _desktop_remove_rpms }}"
+  changed_when: true
+  when: (_desktop_remove_rpms | length > 0) and (not ansible_check_mode)
+  tags: ["desktop", "system", "reconcile"]

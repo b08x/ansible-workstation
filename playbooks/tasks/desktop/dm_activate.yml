@@ -1,0 +1,62 @@
+---
+# Activate selected login manager without restarting if already active and linked
+
+- name: Check current display-manager.service symlink target
+  ansible.builtin.command:
+    argv: ["readlink", "-f", "/etc/systemd/system/display-manager.service"]
+  register: _desktop_dm_symlink_target
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_service_mgr | default('') == 'systemd'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Check if selected login manager service is active
+  ansible.builtin.command:
+    argv: ["systemctl", "is-active", "{{ _desktop_login_manager }}.service"]
+  register: _desktop_dm_active
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_service_mgr | default('') == 'systemd'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Enable and force-link display-manager.service to selected login manager
+  ansible.builtin.command:
+    argv: ["systemctl", "enable", "--force", "{{ _desktop_login_manager }}.service"]
+  register: _desktop_dm_enable_result
+  changed_when: _desktop_dm_enable_result.rc == 0
+  when:
+    - ansible_service_mgr | default('') == 'systemd'
+    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - (_desktop_dm_symlink_target.stdout | default('') | trim) != ('/usr/lib/systemd/system/' ~ _desktop_login_manager ~ '.service')
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Start selected login manager if not already active
+  ansible.builtin.service:
+    name: "{{ _desktop_login_manager }}"
+    state: started
+  when:
+    - ansible_service_mgr | default('') == 'systemd'
+    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - (_desktop_dm_active.rc | default(1)) != 0
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Get current default systemd target
+  ansible.builtin.command:
+    argv: ["systemctl", "get-default"]
+  register: _desktop_default_target
+  changed_when: false
+  check_mode: false
+  when: ansible_service_mgr | default('') == 'systemd'
+  tags: ["desktop", "system", "login_manager"]
+
+- name: Set default systemd target to graphical.target
+  ansible.builtin.command:
+    argv: ["systemctl", "set-default", "graphical.target"]
+  register: _desktop_set_target_result
+  changed_when: _desktop_set_target_result.rc == 0
+  when:
+    - ansible_service_mgr | default('') == 'systemd'
+    - (_desktop_default_target.stdout | default('') | trim) != 'graphical.target'
+  tags: ["desktop", "system", "login_manager"]

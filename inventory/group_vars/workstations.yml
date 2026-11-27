@@ -1,2 +1,2 @@
 ---
-# Workstation group variables (desktop_environment is set per-host in inventory/host_vars/)
+# Workstation group variables (desktop_environment / desktop_environments is set per-host in inventory/host_vars/)

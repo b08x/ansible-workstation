@@ -21,6 +21,7 @@
 
 - name: Include GDM and graphical target configuration tasks
   ansible.builtin.include_tasks: gdm.yml
+  when: gnome_manage_display_manager | default(true) | bool
   tags: ["gnome", "desktop", "gdm"]
 
 - name: Include GNOME Shell extensions tasks

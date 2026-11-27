@@ -1,0 +1,95 @@
+---
+# Play 1: Desktop Selection Normalization, Validation, and Fact Resolution
+- name: Desktop selection normalization and validation
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Gather facts when not already populated
+      ansible.builtin.setup:
+      when: ansible_distribution is not defined
+      tags: ["always", "desktop", "assert"]
+
+    - name: Probe for global group variables
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+      register: _desktop_group_vars_stat
+      check_mode: false
+      tags: ["always", "desktop", "assert"]
+
+    - name: Load global group variables when user is not defined
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+      when: (_desktop_group_vars_stat.stat.exists | default(false)) and (user is not defined)
+      tags: ["always", "desktop", "assert"]
+
+    - name: Resolve and validate Tier 1 desktop selection
+      ansible.builtin.include_tasks:
+        file: tasks/desktop/resolve_selection.yml
+      tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+
+# Play 2: Shared Theme Provisioning
+- name: Theme
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  become: true
+  gather_facts: false
+  roles:
+    - role: theme
+      when: (_desktop_selected | length > 0) and (_desktop_pull_enabled | bool)
+      tags: ["theme", "desktop", "system"]
+
+# Play 3: GNOME Desktop Provisioning
+- name: GNOME
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  become: true
+  gather_facts: false
+  roles:
+    - role: gnome
+      vars:
+        gnome_manage_display_manager: false
+      when: ('gnome' in _desktop_selected) and (_desktop_pull_enabled | bool)
+      tags: ["gnome", "desktop", "system"]
+
+# Play 4: COSMIC Desktop Provisioning
+- name: COSMIC
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  become: true
+  gather_facts: false
+  roles:
+    - role: cosmic
+      vars:
+        cosmic_manage_display_manager: false
+      when: ('cosmic' in _desktop_selected) and (_desktop_pull_enabled | bool)
+      tags: ["cosmic", "desktop", "system"]
+
+# Play 5: Sway Desktop Provisioning
+- name: Sway
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  become: true
+  gather_facts: false
+  roles:
+    - role: sway
+      vars:
+        sway_manage_display_manager: false
+      when: ('sway' in _desktop_selected) and (_desktop_pull_enabled | bool)
+      tags: ["sway", "desktop", "system"]
+
+# Play 6: Reconcile Desktop Removals & Login Manager
+- name: Reconcile Desktop Removals & Login Manager
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  become: true
+  gather_facts: false
+  tags: ["desktop", "system"]
+  tasks:
+    - name: Configure and activate selected login manager
+      ansible.builtin.include_tasks:
+        file: tasks/desktop/login_manager.yml
+      when: _desktop_pull_enabled | bool
+      tags: ["desktop", "system"]
+
+    - name: Reconcile removed desktop environments
+      ansible.builtin.include_tasks:
+        file: tasks/desktop/reconcile_removals.yml
+      when: _desktop_reconcile_removals | bool
+      tags: ["desktop", "system"]

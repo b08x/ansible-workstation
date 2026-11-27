@@ -25,12 +25,16 @@
 
 - name: Include cosmic-greeter display manager tasks
   ansible.builtin.include_tasks: greeter_cosmic.yml
-  when: cosmic_display_manager == 'cosmic-greeter'
+  when:
+    - cosmic_manage_display_manager | default(true) | bool
+    - cosmic_display_manager == 'cosmic-greeter'
   tags: ["cosmic", "desktop", "greeter"]
 
 - name: Include GDM display manager tasks for COSMIC
   ansible.builtin.include_tasks: greeter_gdm.yml
-  when: cosmic_display_manager == 'gdm'
+  when:
+    - cosmic_manage_display_manager | default(true) | bool
+    - cosmic_display_manager == 'gdm'
   tags: ["cosmic", "desktop", "greeter"]
 
 - name: Flush pending handlers

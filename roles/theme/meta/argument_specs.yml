@@ -15,13 +15,18 @@ argument_specs:
         description: Install Qt5/Qt6 and GTK3/GTK4 runtime toolkit packages.
       theme_name:
         type: str
-        default: "{{ 'yaru' if (desktop_environment | default('none')) == 'gnome' else 'none' }}"
+        default: >-
+          {{ 'yaru' if ('gnome' in (_desktop_selected
+          | default(desktop_environments | default([] if (desktop_environment
+          | default('none')) == 'none' else [desktop_environment]))))
+          else 'none' }}
         choices:
           - "yaru"
           - "none"
         description: >-
           System desktop theme to install (yaru or none). Defaults to yaru when
-          desktop_environment is gnome, otherwise none.
+          gnome is in the effective desktop selection (_desktop_selected,
+          desktop_environments, or desktop_environment), otherwise none.
       theme_force_install:
         type: bool
         default: false

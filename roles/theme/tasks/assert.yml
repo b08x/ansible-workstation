@@ -53,12 +53,26 @@
 - name: Assert valid desktop_environment and theme_name values
   ansible.builtin.assert:
     that:
-      - (desktop_environment | default('none')) in ['none', 'gnome', 'cosmic', 'sway']
+      - desktop_environments is defined or (desktop_environment | default('none')) in ['none', 'gnome', 'cosmic', 'sway']
       - theme_name in ['yaru', 'none']
     fail_msg: >-
       Invalid theme configuration: desktop_environment='{{ desktop_environment | default('none') }}',
       theme_name='{{ theme_name | default('') }}'.
     quiet: true
+  tags: ["theme", "assert", "always"]
+
+- name: Assert valid desktop_environments list when defined
+  ansible.builtin.assert:
+    that:
+      - desktop_environments is sequence
+      - desktop_environments is not string
+      - desktop_environments is not mapping
+      - desktop_environments | difference(['gnome', 'cosmic', 'sway']) | length == 0
+    fail_msg: >-
+      Invalid desktop_environments='{{ desktop_environments }}'.
+      Must be a list with items in ['gnome', 'cosmic', 'sway'].
+    quiet: true
+  when: desktop_environments is defined
   tags: ["theme", "assert", "always"]
 
 - name: Assert theme boolean flags are valid
