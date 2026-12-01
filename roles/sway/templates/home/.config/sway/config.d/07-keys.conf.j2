@@ -3,7 +3,7 @@ floating_modifier $mod normal
 
 bindsym $mod exec "rofi -show drun -show-icons -theme ~/.config/rofi/app-grid.rasi"
 
-bindsym $mod+Shift+Mod2+$KP_Enter exec "google-chrome-stable"
+bindcode $mod+Shift+Mod2+$KP_Enter exec "google-chrome-stable"
 # Basic applications and system controls
 bindsym $mod+Return exec $term
 bindsym $mod+q kill
@@ -58,16 +58,16 @@ bindsym $mod+8 workspace $ws8; $post_workspace_switch
 bindsym $mod+9 workspace $ws9; $post_workspace_switch
 bindsym $mod+0 workspace $ws10; $post_workspace_switch
 
-bindsym $mod+Mod2+$KP1 workspace $ws1; $post_workspace_switch
-bindsym $mod+Mod2+$KP2 workspace $ws2; $post_workspace_switch
-bindsym $mod+Mod2+$KP3 workspace $ws3; $post_workspace_switch
-bindsym $mod+Mod2+$KP4 workspace $ws4; $post_workspace_switch
-bindsym $mod+Mod2+$KP5 workspace $ws5; $post_workspace_switch
-bindsym $mod+Mod2+$KP6 workspace $ws6; $post_workspace_switch
-bindsym $mod+Mod2+$KP7 workspace $ws7; $post_workspace_switch
-bindsym $mod+Mod2+$KP8 workspace $ws8; $post_workspace_switch
-bindsym $mod+Mod2+$KP9 workspace $ws9; $post_workspace_switch
-bindsym $mod+Mod2+$KP0 workspace $ws10; $post_workspace_switch
+bindcode $mod+Mod2+$KP_1 workspace $ws1; $post_workspace_switch
+bindcode $mod+Mod2+$KP_2 workspace $ws2; $post_workspace_switch
+bindcode $mod+Mod2+$KP_3 workspace $ws3; $post_workspace_switch
+bindcode $mod+Mod2+$KP_4 workspace $ws4; $post_workspace_switch
+bindcode $mod+Mod2+$KP_5 workspace $ws5; $post_workspace_switch
+bindcode $mod+Mod2+$KP_6 workspace $ws6; $post_workspace_switch
+bindcode $mod+Mod2+$KP_7 workspace $ws7; $post_workspace_switch
+bindcode $mod+Mod2+$KP_8 workspace $ws8; $post_workspace_switch
+bindcode $mod+Mod2+$KP_9 workspace $ws9; $post_workspace_switch
+bindcode $mod+Mod2+$KP_0 workspace $ws10; $post_workspace_switch
 
 # Move to workspace
 bindsym $mod+Shift+1 move container to workspace $ws1
@@ -81,16 +81,16 @@ bindsym $mod+Shift+8 move container to workspace $ws8
 bindsym $mod+Shift+9 move container to workspace $ws9
 bindsym $mod+Shift+0 move container to workspace $ws10
 
-bindsym $mod+Shift+Mod2+$KP1 move container to workspace $ws1
-bindsym $mod+Shift+Mod2+$KP2 move container to workspace $ws2
-bindsym $mod+Shift+Mod2+$KP3 move container to workspace $ws3
-bindsym $mod+Shift+Mod2+$KP4 move container to workspace $ws4
-bindsym $mod+Shift+Mod2+$KP5 move container to workspace $ws5
-bindsym $mod+Shift+Mod2+$KP6 move container to workspace $ws6
-bindsym $mod+Shift+Mod2+$KP7 move container to workspace $ws7
-bindsym $mod+Shift+Mod2+$KP8 move container to workspace $ws8
-bindsym $mod+Shift+Mod2+$KP9 move container to workspace $ws9
-bindsym $mod+Shift+Mod2+$KP0 move container to workspace $ws10
+bindcode $mod+Shift+Mod2+$KP_1 move container to workspace $ws1
+bindcode $mod+Shift+Mod2+$KP_2 move container to workspace $ws2
+bindcode $mod+Shift+Mod2+$KP_3 move container to workspace $ws3
+bindcode $mod+Shift+Mod2+$KP_4 move container to workspace $ws4
+bindcode $mod+Shift+Mod2+$KP_5 move container to workspace $ws5
+bindcode $mod+Shift+Mod2+$KP_6 move container to workspace $ws6
+bindcode $mod+Shift+Mod2+$KP_7 move container to workspace $ws7
+bindcode $mod+Shift+Mod2+$KP_8 move container to workspace $ws8
+bindcode $mod+Shift+Mod2+$KP_9 move container to workspace $ws9
+bindcode $mod+Shift+Mod2+$KP_0 move container to workspace $ws10
 
 # Scratchpad
 bindsym $mod+Shift+minus move scratchpad
