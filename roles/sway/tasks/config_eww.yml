@@ -68,6 +68,7 @@
     - init
     - manage
     - do-powermenu-action
+    - idle-toggle
   tags: ["sway", "config", "eww"]
 
 - name: Deploy Eww telemetry daemon scripts
@@ -85,4 +86,5 @@
     - system-metrics
     - network-status
     - audio-status
+    - idle-status
   tags: ["sway", "config", "eww"]

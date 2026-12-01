@@ -1,6 +1,2 @@
 # 05-idle.conf - Idle management and screen locking
-exec swayidle -w \
-    timeout 300 'swaylock -f -c {{ _sway_theme_palette.background | regex_replace('^#', '') }}' \
-    timeout 600 'swaymsg "output * dpms off"' \
-    resume 'swaymsg "output * dpms on"' \
-    before-sleep 'swaylock -f -c {{ _sway_theme_palette.background | regex_replace('^#', '') }}'
+exec ~/.config/sway/scripts/idle-launch

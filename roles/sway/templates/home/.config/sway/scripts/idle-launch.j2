@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+
+if pgrep -x swayidle >/dev/null 2>&1; then
+    exit 0
+fi
+
+exec swayidle -w \
+    timeout {{ sway_idle_lock_timeout }} 'swaylock -f -c {{ _sway_theme_palette.background | regex_replace('^#', '') }}' \
+    timeout {{ sway_idle_dpms_timeout }} 'swaymsg "output * dpms off"' \
+    resume 'swaymsg "output * dpms on"' \
+    before-sleep 'swaylock -f -c {{ _sway_theme_palette.background | regex_replace('^#', '') }}'

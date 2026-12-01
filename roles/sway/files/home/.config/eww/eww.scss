@@ -85,6 +85,16 @@ window {
       }
     }
 
+    .idle-btn {
+      &.idle-active {
+        color: $x2;
+      }
+      &.idle-inhibited {
+        color: $urgent;
+        background-color: rgba($urgent, 0.15);
+      }
+    }
+
     .power-btn:hover {
       color: $urgent;
     }

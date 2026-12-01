@@ -22,6 +22,7 @@
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0755"
+    backup: true
   tags: ["sway", "config"]
 
 - name: Deploy Sway helper scripts
@@ -31,6 +32,7 @@
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0755"
+    backup: true
   loop:
     - smart-split
     - smart-focus-change
@@ -40,6 +42,16 @@
     - sway-colors
   tags: ["sway", "config"]
 
+- name: Deploy Sway idle-launch script
+  ansible.builtin.template:
+    src: home/.config/sway/scripts/idle-launch.j2
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/scripts/idle-launch"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0755"
+    backup: true
+  tags: ["sway", "config"]
+
 - name: Deploy user Sway root configuration
   ansible.builtin.template:
     src: home/.config/sway/config.j2
@@ -47,6 +59,7 @@
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0644"
+    backup: true
   notify: Reload sway
   tags: ["sway", "config"]
 
@@ -57,6 +70,7 @@
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0644"
+    backup: true
   loop:
     - 00-globals.conf
     - 01-colors.conf

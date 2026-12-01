@@ -62,3 +62,7 @@ sway_volume_helper_path: "{{ user.home | default('/home/' ~ user.name) }}/.local
 # Custom config include paths and extra directives
 sway_config_custom_includes: []
 sway_extra_config: ""
+
+# Idle management (swayidle / swaylock)
+sway_idle_lock_timeout: 300
+sway_idle_dpms_timeout: 600

@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+if pgrep -x swayidle >/dev/null 2>&1; then
+    echo '{"active": true}'
+else
+    echo '{"active": false}'
+fi
+
+exit 0

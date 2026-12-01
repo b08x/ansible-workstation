@@ -178,3 +178,11 @@ argument_specs:
         type: str
         default: ""
         description: Raw configuration text appended to user Sway configuration.
+      sway_idle_lock_timeout:
+        type: int
+        default: 300
+        description: Inactivity timeout in seconds before locking the screen with swaylock.
+      sway_idle_dpms_timeout:
+        type: int
+        default: 600
+        description: Inactivity timeout in seconds before turning off displays via DPMS.

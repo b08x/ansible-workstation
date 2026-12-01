@@ -45,6 +45,10 @@
              :space-evenly false
           (label :class "status-icon" :text "${audio_info.muted ? '󰝟' : '󰕾'}")
           (label :class "status-text" :text "${audio_info.volume}")))
+      (button :class "toggle-btn idle-btn ${idle_info.active ? 'idle-active' : 'idle-inhibited'}"
+              :onclick "~/.config/eww/scripts/idle-toggle &"
+              :tooltip "${idle_info.active ? 'Idle lock active (click to inhibit)' : 'Idle lock inhibited (click to enable)'}"
+              "${idle_info.active ? '󰌾' : '󰅶'}")
       (button :class "toggle-btn sidebar-btn"
               :onclick "~/.config/eww/scripts/manage toggle sidebar &"
               "󰒓")

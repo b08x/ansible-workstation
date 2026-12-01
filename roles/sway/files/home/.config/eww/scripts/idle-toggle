@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+
+EWW_CMD="${EWW_CMD:-eww}"
+IDLE_LAUNCH="${HOME}/.config/sway/scripts/idle-launch"
+
+if pgrep -x swayidle >/dev/null 2>&1; then
+    pkill -x swayidle || true
+    "${EWW_CMD}" update idle_active=false idle_info='{"active": false}'
+else
+    if [[ ! -x "${IDLE_LAUNCH}" ]]; then
+        exit 1
+    fi
+    nohup "${IDLE_LAUNCH}" >/dev/null 2>&1 &
+    "${EWW_CMD}" update idle_active=true idle_info='{"active": true}'
+fi
