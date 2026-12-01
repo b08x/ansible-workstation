@@ -20,7 +20,7 @@
          :orientation "horizontal"
          :space-evenly false
       (label :class "header-title" :text "Telemetry & Systems" :hexpand true :halign "start")
-      (button :class "close-btn" :onclick "eww update sidebar_visible=false &" "󰅖"))
+      (button :class "close-btn" :onclick "~/.config/eww/scripts/manage hide sidebar &" "󰅖"))
 
     (box :class "metric-card containers-card"
          :orientation "vertical"

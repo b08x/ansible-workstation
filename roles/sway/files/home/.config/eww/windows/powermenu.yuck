@@ -40,5 +40,5 @@
     (box :class "powermenu-footer"
          :halign "center"
       (button :class "cancel-btn"
-              :onclick "eww update powermenu_visible=false &"
+              :onclick "~/.config/eww/scripts/manage hide powermenu &"
               "Cancel (Esc)"))))

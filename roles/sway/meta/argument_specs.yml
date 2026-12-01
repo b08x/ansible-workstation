@@ -27,6 +27,10 @@ argument_specs:
         type: str
         default: "rofi -show drun"
         description: Application launcher command to execute in Sway menu bindings.
+      sway_app_grid_enabled:
+        type: bool
+        default: false
+        description: Use the multi-column Rofi app-grid theme for the Sway $menu keybinding.
       sway_font:
         type: str
         default: "pango:monospace 10"

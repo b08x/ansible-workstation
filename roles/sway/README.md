@@ -156,6 +156,7 @@ Units cleanly start when Sway initializes and terminate automatically upon sessi
 | `sway_mod` | `"Mod4"` | Sway modifier key (`Mod4` = Super / Logo). |
 | `sway_terminal` | `"foot"` | Default terminal emulator binary. |
 | `sway_menu` | `"rofi -show drun"` | Application launcher command. |
+| `sway_app_grid_enabled` | `false` | Use the multi-column Rofi `app-grid.rasi` theme for the Sway `$menu` keybinding. |
 | `sway_font` | `"pango:monospace 10"` | Font specification for window borders and UI. |
 | `sway_compositor` | `"swayfx"` (Fedora) / `"sway"` (EL) | Active compositor (`swayfx` or `sway`). |
 | `sway_bar_engine` | `"waybar"` | Active bar engine (`waybar` or `eww`). |

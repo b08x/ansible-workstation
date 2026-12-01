@@ -9,6 +9,7 @@ sway_force_install: false
 sway_mod: "Mod4"
 sway_terminal: "kitty"
 sway_menu: "rofi -show drun"
+sway_app_grid_enabled: false
 sway_font: "pango:monospace 10"
 
 # Aphelion Systems Engineering Theme & Compositor Settings

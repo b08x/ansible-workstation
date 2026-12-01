@@ -14,7 +14,7 @@
 (defpoll sys_info :interval "2s" :initial "{\"load\": \"0.00 0.00 0.00\", \"mem\": \"0%\", \"failed\": 0}"
   "~/.config/eww/scripts/daemons/system-metrics")
 
-(defpoll net_info :interval "5s" :initial "{\"status\": \"down\", \"name\": \"Disconnected\"}"
+(defpoll net_info :interval "5s" :initial "{\"status\": \"down\", \"name\": \"Disconnected\", \"kind\": \"disconnected\"}"
   "~/.config/eww/scripts/daemons/network-status")
 
 (defpoll audio_info :interval "1s" :initial "{\"volume\": \"50%\", \"muted\": false}"

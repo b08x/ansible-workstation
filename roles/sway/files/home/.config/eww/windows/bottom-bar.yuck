@@ -33,17 +33,21 @@
          :space-evenly false
          :halign "end"
          :spacing 8
-      (box :class "status-pill net-pill"
-           :space-evenly false
-        (label :class "status-icon" :text "󰖩")
-        (label :class "status-text" :text "${net_info.name}"))
-      (box :class "status-pill audio-pill"
-           :space-evenly false
-        (label :class "status-icon" :text "${audio_info.muted ? '󰝟' : '󰕾'}")
-        (label :class "status-text" :text "${audio_info.volume}"))
+      (button :class "status-pill net-pill"
+              :onclick "nm-connection-editor &"
+        (box :orientation "horizontal"
+             :space-evenly false
+          (label :class "status-icon" :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}")
+          (label :class "status-text" :text "${net_info.name}")))
+      (button :class "status-pill audio-pill"
+              :onclick "flatpak run com.saivert.pwvucontrol &"
+        (box :orientation "horizontal"
+             :space-evenly false
+          (label :class "status-icon" :text "${audio_info.muted ? '󰝟' : '󰕾'}")
+          (label :class "status-text" :text "${audio_info.volume}")))
       (button :class "toggle-btn sidebar-btn"
-              :onclick "eww update sidebar_visible=${!sidebar_visible} &"
+              :onclick "~/.config/eww/scripts/manage toggle sidebar &"
               "󰒓")
       (button :class "toggle-btn power-btn"
-              :onclick "eww update powermenu_visible=${!powermenu_visible} &"
+              :onclick "~/.config/eww/scripts/manage toggle powermenu &"
               "󰐥"))))

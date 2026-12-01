@@ -4,14 +4,40 @@ set -euo pipefail
 action="${1:-toggle}"
 widget="${2:-sidebar}"
 
+is_window_open() {
+    local target="$1"
+    eww active-windows | awk -F: -v t="$target" '$1 == t { found=1; exit } END { exit !found }'
+}
+
+open_window() {
+    local target="$1"
+    if ! is_window_open "$target"; then
+        eww open "$target"
+    fi
+}
+
+close_window() {
+    local target="$1"
+    if is_window_open "$target"; then
+        eww close "$target"
+    fi
+}
+
+set_sway_mode() {
+    local mode_name="$1"
+    if command -v swaymsg >/dev/null 2>&1 && [ -n "${SWAYSOCK:-}" ]; then
+        swaymsg mode "$mode_name" >/dev/null
+    fi
+}
+
 get_state() {
     local target="$1"
     case "$target" in
         sidebar)
-            eww get sidebar_visible 2>/dev/null || echo "false"
+            eww get sidebar_visible
             ;;
         powermenu)
-            eww get powermenu_visible 2>/dev/null || echo "false"
+            eww get powermenu_visible
             ;;
         *)
             echo "false"
@@ -19,24 +45,33 @@ get_state() {
     esac
 }
 
+init_widgets() {
+    eww update sidebar_visible=false powermenu_visible=false
+    close_window sidebar
+    close_window powermenu
+    set_sway_mode default
+    open_window bottom-bar
+}
+
 show_widget() {
     local target="$1"
     case "$target" in
         sidebar)
-            eww update powermenu_visible=false 2>/dev/null || true
-            eww close powermenu 2>/dev/null || true
-            eww open sidebar 2>/dev/null || true
-            eww update sidebar_visible=true 2>/dev/null || true
+            eww update powermenu_visible=false
+            close_window powermenu
+            set_sway_mode default
+            open_window sidebar
+            eww update sidebar_visible=true
             ;;
         powermenu)
-            eww update sidebar_visible=false 2>/dev/null || true
-            eww close sidebar 2>/dev/null || true
-            eww open powermenu 2>/dev/null || true
-            eww update powermenu_visible=true 2>/dev/null || true
-            swaymsg mode _powermenu 2>/dev/null || true
+            eww update sidebar_visible=false
+            close_window sidebar
+            open_window powermenu
+            eww update powermenu_visible=true
+            set_sway_mode _powermenu
             ;;
         *)
-            eww open "$target" 2>/dev/null || true
+            open_window "$target"
             ;;
     esac
 }
@@ -45,16 +80,16 @@ hide_widget() {
     local target="$1"
     case "$target" in
         sidebar)
-            eww update sidebar_visible=false 2>/dev/null || true
-            eww close sidebar 2>/dev/null || true
+            eww update sidebar_visible=false
+            close_window sidebar
             ;;
         powermenu)
-            eww update powermenu_visible=false 2>/dev/null || true
-            eww close powermenu 2>/dev/null || true
-            swaymsg mode default 2>/dev/null || true
+            eww update powermenu_visible=false
+            close_window powermenu
+            set_sway_mode default
             ;;
         *)
-            eww close "$target" 2>/dev/null || true
+            close_window "$target"
             ;;
     esac
 }
@@ -71,6 +106,9 @@ toggle_widget() {
 }
 
 case "$action" in
+    init)
+        init_widgets
+        ;;
     show|open)
         show_widget "$widget"
         ;;
@@ -81,7 +119,7 @@ case "$action" in
         toggle_widget "$widget"
         ;;
     *)
-        echo "Usage: $0 {show|hide|toggle} <window_name>" >&2
+        echo "Usage: $0 {init|show|hide|toggle} [window_name]" >&2
         exit 1
         ;;
 esac

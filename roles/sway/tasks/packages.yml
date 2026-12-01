@@ -41,3 +41,28 @@
     update_cache: true
   when: _sway_install_packages | length > 0
   tags: ["sway", "packages"]
+
+- name: Ensure Flathub remote repository is present
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+    method: system
+    state: present
+  when:
+    - sway_install_tools | default(true) | bool
+    - (_sway_distro_flatpaks | default([]) | length) > 0
+  ignore_errors: "{{ ansible_check_mode }}"
+  tags: ["sway", "packages", "flatpaks", "flathub"]
+
+- name: Install Sway Flatpak tool applications
+  community.general.flatpak:
+    name: "{{ item }}"
+    state: "{{ 'latest' if (sway_force_install | default(false) | bool) else 'present' }}"
+    method: system
+    remote: flathub
+  loop: "{{ _sway_distro_flatpaks | default([]) }}"
+  when:
+    - sway_install_tools | default(true) | bool
+    - (_sway_distro_flatpaks | default([]) | length) > 0
+  ignore_errors: "{{ ansible_check_mode }}"
+  tags: ["sway", "packages", "flatpaks"]

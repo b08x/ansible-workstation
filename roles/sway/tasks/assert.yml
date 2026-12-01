@@ -89,6 +89,7 @@
       - sway_theme in ['aphelion', 'catppuccin-frappe', 'catppuccin-latte', 'catppuccin-macchiato', 'catppuccin-mocha',
                        'dracula', 'matcha-blue', 'matcha-green', 'matcha-leaf', 'matcha-red', 'nordic-bluish-accent']
       - sway_term_font_size | int > 0
+      - sway_app_grid_enabled is boolean
     fail_msg: >-
       Invalid Sway configuration: sway_compositor='{{ sway_compositor | default('') }}'
       (allowed: swayfx, sway; EL requires sway),

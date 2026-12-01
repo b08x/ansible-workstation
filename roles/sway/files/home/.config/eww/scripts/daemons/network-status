@@ -1,15 +1,97 @@
 #!/bin/bash
 set -euo pipefail
 
-ssid="Disconnected"
-status="down"
+python3 - <<'EOF'
+import json
+import shutil
+import subprocess
 
-if command -v nmcli >/dev/null 2>&1; then
-    active_conn=$(nmcli -t -f NAME,TYPE,STATE connection show --active 2>/dev/null | head -n 1 || true)
-    if [ -n "$active_conn" ]; then
-        ssid=$(awk -F: '{print $1}' <<< "$active_conn")
-        status="up"
-    fi
-fi
 
-echo "{\"status\": \"${status}\", \"name\": \"${ssid}\"}"
+def emit(status: str, name: str, kind: str) -> None:
+    print(json.dumps({"status": status, "name": name, "kind": kind}))
+
+
+def unescape_nmcli(val: str) -> str:
+    out = []
+    i = 0
+    while i < len(val):
+        if val[i] == "\\" and i + 1 < len(val):
+            out.append(val[i + 1])
+            i += 2
+        else:
+            out.append(val[i])
+            i += 1
+    return "".join(out)
+
+
+def map_kind(dev_type: str) -> str | None:
+    if dev_type in ("802-3-ethernet", "ethernet"):
+        return "ethernet"
+    if dev_type in ("802-11-wireless", "wifi"):
+        return "wifi"
+    return None
+
+
+if not shutil.which("nmcli"):
+    emit("down", "Disconnected", "disconnected")
+    raise SystemExit(0)
+
+res = subprocess.run(
+    ["nmcli", "-t", "-f", "TYPE,DEVICE,STATE,NAME", "connection", "show", "--active"],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+active_conns = []
+for line in res.stdout.splitlines():
+    if not line:
+        continue
+    parts = line.split(":", 3)
+    if len(parts) < 4:
+        continue
+    ctype, dev, state, raw_name = parts
+    if state != "activated" or ctype == "loopback":
+        continue
+    active_conns.append((ctype, dev, unescape_nmcli(raw_name)))
+
+dev_res = subprocess.run(
+    ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device", "status"],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+phys_kinds = []
+for line in dev_res.stdout.splitlines():
+    if not line:
+        continue
+    parts = line.split(":", 2)
+    if len(parts) < 3:
+        continue
+    dev, dtype, dstate = parts
+    kind = map_kind(dtype)
+    if kind and dstate == "connected":
+        phys_kinds.append((dev, kind))
+
+primary_name = None
+primary_kind = None
+for ctype, _dev, name in active_conns:
+    kind = map_kind(ctype)
+    if kind:
+        primary_name = name
+        primary_kind = kind
+        break
+
+for ctype, _dev, name in active_conns:
+    if ctype in ("vpn", "wireguard", "tun"):
+        primary_name = name
+        if phys_kinds:
+            primary_kind = phys_kinds[0][1]
+        break
+
+if primary_name and primary_kind:
+    emit("up", primary_name, primary_kind)
+elif phys_kinds:
+    emit("up", phys_kinds[0][0], phys_kinds[0][1])
+else:
+    emit("down", "Disconnected", "disconnected")
+EOF

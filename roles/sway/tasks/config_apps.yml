@@ -48,6 +48,7 @@
   loop:
     - config.rasi
     - colors.rasi
+    - app-grid.rasi
   tags: ["sway", "config", "apps", "rofi"]
 
 - name: Ensure Waybar configuration directory exists

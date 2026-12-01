@@ -25,10 +25,15 @@ _sway_distro_packages:
     - slurp
     - wl-clipboard
     - pavucontrol
+    - nm-connection-editor
     - playerctl
     - brightnessctl
+    - flatpak
     - jetbrains-mono-fonts
     - fontawesome-6-free-fonts
   greetd:
     - greetd
     - tuigreet
+
+_sway_distro_flatpaks:
+  - com.saivert.pwvucontrol
