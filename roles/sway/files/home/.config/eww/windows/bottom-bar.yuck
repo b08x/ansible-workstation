@@ -33,6 +33,11 @@
          :space-evenly false
          :halign "end"
          :spacing 8
+      (systray :class "systray"
+               :orientation "h"
+               :spacing 6
+               :icon-size 16
+               :prepend-new true)
       (button :class "status-pill net-pill"
               :onclick "nm-connection-editor &"
         (box :orientation "horizontal"
