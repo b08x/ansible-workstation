@@ -31,6 +31,9 @@
       (button :class "power-action suspend"
               :onclick "systemctl suspend; eww update powermenu_visible=false &"
               "󰤄 Suspend")
+      (button :class "power-action logout"
+              :onclick "eww update powermenu_visible=false; swaymsg exit &"
+              "󰍃 Log Out")
       (button :class "power-action reboot"
               :onclick "systemctl reboot"
               "󰜉 Reboot")

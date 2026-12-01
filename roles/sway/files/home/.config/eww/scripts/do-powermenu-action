@@ -5,7 +5,7 @@ action="${1:-}"
 eww_scripts="${HOME}/.config/eww/scripts"
 
 if [ -z "$action" ]; then
-    echo "Usage: $0 {poweroff|reboot|suspend|confirm|cancel}" >&2
+    echo "Usage: $0 {poweroff|reboot|suspend|logout|confirm|cancel}" >&2
     exit 1
 fi
 
@@ -21,6 +21,10 @@ case "$action" in
     suspend)
         "${eww_scripts}/manage" hide powermenu 2>/dev/null || true
         systemctl suspend
+        ;;
+    logout)
+        "${eww_scripts}/manage" hide powermenu 2>/dev/null || true
+        swaymsg exit
         ;;
     confirm)
         "${eww_scripts}/manage" hide powermenu 2>/dev/null || true
