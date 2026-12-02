@@ -1,7 +1,7 @@
 ---
 # Play 1: Desktop Selection Normalization, Validation, and Fact Resolution
 - name: Desktop selection normalization and validation
-  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('workstations')) }}"
   become: true
   gather_facts: false
 
@@ -31,7 +31,7 @@
 
 # Play 2: Shared Theme Provisioning
 - name: Theme
-  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('workstations')) }}"
   become: true
   gather_facts: false
   roles:
@@ -41,7 +41,7 @@
 
 # Play 3: GNOME Desktop Provisioning
 - name: GNOME
-  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('workstations')) }}"
   become: true
   gather_facts: false
   roles:
@@ -53,7 +53,7 @@
 
 # Play 4: COSMIC Desktop Provisioning
 - name: COSMIC
-  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('workstations')) }}"
   become: true
   gather_facts: false
   roles:
@@ -65,7 +65,7 @@
 
 # Play 5: Sway Desktop Provisioning
 - name: Sway
-  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('workstations')) }}"
   become: true
   gather_facts: false
   roles:
@@ -77,7 +77,7 @@
 
 # Play 6: Reconcile Desktop Removals & Login Manager
 - name: Reconcile Desktop Removals & Login Manager
-  hosts: "{{ desktop_target_hosts | default(target_hosts | default('all')) }}"
+  hosts: "{{ desktop_target_hosts | default(target_hosts | default('workstations')) }}"
   become: true
   gather_facts: false
   tags: ["desktop", "system"]

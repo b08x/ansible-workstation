@@ -1,0 +1,22 @@
+---
+- name: User Workstation Setup
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: true
+  become_user: "{{ user.name }}"
+  gather_facts: false
+  vars:
+    path:
+      - "{{ user.home | default('/home/' ~ user.name) }}/.local/bin"
+      - "{{ user.home | default('/home/' ~ user.name) }}/.cargo/bin"
+      - "{{ user.home | default('/home/' ~ user.name) }}/go/bin"
+  environment:
+    PATH: "{{ path | join(':') }}:{{ ansible_env.PATH | default('') }}:/sbin:/bin"
+  pre_tasks:
+    - name: Gather facts as workstation user
+      ansible.builtin.setup:
+      become: true
+      become_user: "{{ user.name }}"
+      tags: ["always", "user", "assert"]
+  roles:
+    - role: user
+      tags: ["user", "system"]
