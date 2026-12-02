@@ -25,7 +25,7 @@ sway_term_font: ""
 sway_term_font_size: 10
 sway_fx_blur: false
 sway_fx_shadows: true
-sway_fx_corner_radius: 10
+sway_fx_corner_radius: 5
 
 # Component installation toggles
 sway_install_companions: true

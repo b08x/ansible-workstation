@@ -1,10 +1,13 @@
 # 02-appearance.conf - Window styling, borders, gaps, and SwayFX effects
 font {{ sway_font | default('pango:monospace 10') }}
-default_border pixel 2
-default_floating_border pixel 2
 
-gaps inner 8
-gaps outer 4
+default_border pixel 1
+default_floating_border pixel 1
+hide_edge_borders none
+smart_borders off
+
+gaps inner 4
+gaps outer 2
 
 {% if sway_compositor | default('sway') == 'swayfx' %}
 # SwayFX enhancement settings
@@ -17,3 +20,5 @@ shadow_color #00000088
 
 # Window title alignment
 title_align left
+
+for_window [class="^.*"] border pixel 1
