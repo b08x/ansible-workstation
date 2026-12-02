@@ -88,4 +88,4 @@
         (sidebar-power-btn :class "suspend" :icon "󰤄" :label "Suspend" :cmd "systemctl suspend &")
         (sidebar-power-btn :class "logout" :icon "󰍃" :label "Log Out" :cmd "swaymsg exit &")
         (sidebar-power-btn :class "reboot" :icon "󰜉" :label "Reboot" :cmd "systemctl reboot")
-        (sidebar-power-btn :class "poweroff" :icon "󰐥" :label "Power Off" :cmd "systemctl poweroff"))))))
+        (sidebar-power-btn :class "poweroff" :icon "󰐥" :label "Power Off" :cmd "systemctl poweroff")))))
