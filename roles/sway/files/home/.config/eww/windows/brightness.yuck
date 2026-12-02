@@ -1,0 +1,30 @@
+(defwindow brightness-popup
+  :monitor 0
+  :geometry (geometry :x "16px"
+                      :y "44px"
+                      :width "240px"
+                      :height "56px"
+                      :anchor "bottom right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
+  :namespace "eww-brightness"
+  (revealer :transition "crossfade"
+            :reveal brightness_visible
+            :duration "150ms"
+    (brightness-popup-widget)))
+
+(defwidget brightness-popup-widget []
+  (box :class "brightness-popup"
+       :orientation "horizontal"
+       :space-evenly false
+       :valign "center"
+       :spacing 8
+    (label :class "brightness-icon" :text "󰃠")
+    (scale :class "brightness-scale"
+           :hexpand true
+           :min 0
+           :max 101
+           :value {brightness_info.percent}
+           :onchange "~/.config/eww/scripts/brightness-set {} &")
+    (label :class "brightness-value" :text "${brightness_info.percent}%")))

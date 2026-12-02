@@ -1,0 +1,47 @@
+#!/bin/bash
+# Shared brightness backend detection and percentage clamping helpers.
+# Intended to be sourced by brightness-status and brightness-set.
+
+clamp_pct() {
+    local val="$1"
+    if [ "$val" -lt 0 ]; then
+        val=0
+    elif [ "$val" -gt 100 ]; then
+        val=100
+    fi
+    echo "$val"
+}
+
+# shellcheck disable=SC2034
+detect_brightness() {
+    BRIGHTNESS_BACKEND="none"
+    BRIGHTNESS_PCT=0
+    BRIGHTNESS_DDC_MAX=100
+
+    local bc_out raw_pct ddc_out ddc_cur ddc_max_read
+
+    if command -v brightnessctl >/dev/null 2>&1; then
+        bc_out="$(brightnessctl -m -c backlight 2>/dev/null || true)"
+        if [ -n "$bc_out" ]; then
+            raw_pct="$(printf '%s\n' "$bc_out" | head -n1 | awk -F, '{gsub(/%/, "", $4); print int($4)}')"
+            if [[ "$raw_pct" =~ ^-?[0-9]+$ ]]; then
+                BRIGHTNESS_BACKEND="brightnessctl"
+                BRIGHTNESS_PCT="$(clamp_pct "$raw_pct")"
+                return 0
+            fi
+        fi
+    fi
+
+    if command -v ddcutil >/dev/null 2>&1; then
+        ddc_out="$(timeout 2s ddcutil getvcp 10 --terse 2>/dev/null || true)"
+        if [ -n "$ddc_out" ]; then
+            read -r _ _ _ ddc_cur ddc_max_read <<<"$(printf '%s\n' "$ddc_out" | awk '/^VCP 10 C / {print $1, $2, $3, $4, $5; exit}')"
+            if [[ "${ddc_cur:-}" =~ ^[0-9]+$ ]] && [[ "${ddc_max_read:-}" =~ ^[0-9]+$ ]] && [ "$ddc_max_read" -gt 0 ]; then
+                BRIGHTNESS_BACKEND="ddcutil"
+                BRIGHTNESS_DDC_MAX="$ddc_max_read"
+                BRIGHTNESS_PCT="$(clamp_pct $(( (ddc_cur * 100 + ddc_max_read / 2) / ddc_max_read )))"
+                return 0
+            fi
+        fi
+    fi
+}

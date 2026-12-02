@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+
+arg="${1:-}"
+step_default=5
+
+if [ -z "$arg" ]; then
+    exit 0
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/brightness-common"
+
+detect_brightness
+
+if [ "$BRIGHTNESS_BACKEND" = "none" ]; then
+    exit 0
+fi
+
+parse_int_prefix() {
+    local raw="${1%%.*}"
+    if [[ "$raw" =~ ^[0-9]+$ ]]; then
+        echo "$raw"
+    fi
+}
+
+case "$arg" in
+    up)
+        target=$(( BRIGHTNESS_PCT + step_default ))
+        ;;
+    down)
+        target=$(( BRIGHTNESS_PCT - step_default ))
+        ;;
+    +[0-9]*)
+        delta="$(parse_int_prefix "${arg#+}")"
+        [ -n "$delta" ] || exit 0
+        target=$(( BRIGHTNESS_PCT + delta ))
+        ;;
+    -[0-9]*)
+        delta="$(parse_int_prefix "${arg#-}")"
+        [ -n "$delta" ] || exit 0
+        target=$(( BRIGHTNESS_PCT - delta ))
+        ;;
+    [0-9]*)
+        target="$(parse_int_prefix "$arg")"
+        [ -n "$target" ] || exit 0
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+target="$(clamp_pct "$target")"
+
+if [ "$BRIGHTNESS_BACKEND" = "brightnessctl" ]; then
+    brightnessctl -q -c backlight set "${target}%" >/dev/null 2>&1 || true
+elif [ "$BRIGHTNESS_BACKEND" = "ddcutil" ]; then
+    ddc_val=$(( (target * BRIGHTNESS_DDC_MAX + 50) / 100 ))
+    timeout 2s ddcutil setvcp 10 "$ddc_val" >/dev/null 2>&1 || true
+fi
+
+eww update brightness_info="$("${SCRIPT_DIR}/daemons/brightness-status")" >/dev/null 2>&1 || true
+exit 0

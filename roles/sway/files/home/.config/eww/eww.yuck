@@ -23,6 +23,12 @@
 (defpoll idle_info :interval "3s" :initial "{\"active\": true}"
   "~/.config/eww/scripts/daemons/idle-status")
 
+(defpoll brightness_info :interval "5s" :initial "{\"percent\": 0, \"backend\": \"none\", \"available\": false}"
+  "~/.config/eww/scripts/daemons/brightness-status")
+
+(defpoll battery_info :interval "10s" :initial "{\"present\": false, \"capacity\": 0, \"status\": \"Unknown\", \"tooltip\": \"No battery detected\"}"
+  "~/.config/eww/scripts/daemons/battery-status")
+
 (deflisten ws_status :initial "{}"
   "~/.config/eww/scripts/daemons/workspaces-status")
 
@@ -35,6 +41,8 @@
 ;; Visibility state variables
 (defvar sidebar_visible false)
 (defvar powermenu_visible false)
+(defvar brightness_visible false)
+(defvar calendar_visible false)
 (defvar idle_active true)
 
 ;; Include window definitions
@@ -42,3 +50,5 @@
 (include "windows/bottom-bar.yuck")
 (include "windows/sidebar.yuck")
 (include "windows/powermenu.yuck")
+(include "windows/brightness.yuck")
+(include "windows/calendar.yuck")

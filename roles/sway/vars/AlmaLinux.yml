@@ -25,6 +25,7 @@ _sway_distro_packages:
     - nm-connection-editor
     - playerctl
     - brightnessctl
+    - ddcutil
     - flatpak
     - jetbrains-mono-fonts
     - fontawesome-6-free-fonts

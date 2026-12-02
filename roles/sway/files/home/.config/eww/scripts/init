@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
+command -v eww >/dev/null 2>&1 || exit 0
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Ensure Eww daemon is running
 if ! pgrep -x eww >/dev/null 2>&1; then
     eww daemon >/dev/null 2>&1 &
@@ -12,8 +16,5 @@ if ! pgrep -x eww >/dev/null 2>&1; then
     done
 fi
 
-# Ensure default visibility states
-eww update sidebar_visible=false powermenu_visible=false >/dev/null 2>&1 || true
-
-# Open primary bottom bar
-eww open bottom-bar >/dev/null 2>&1 || true
+# Reset overlay state and open primary bottom bar
+"${SCRIPT_DIR}/manage" init >/dev/null 2>&1 || true

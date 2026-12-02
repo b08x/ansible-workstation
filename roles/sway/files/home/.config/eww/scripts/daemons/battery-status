@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+
+shopt -s nullglob
+bats=(/sys/class/power_supply/BAT*)
+shopt -u nullglob
+
+if [ "${#bats[@]}" -eq 0 ]; then
+    echo '{"present": false, "capacity": 0, "status": "Unknown", "tooltip": "No battery detected"}'
+    exit 0
+fi
+
+bat="${bats[0]}"
+cap=0
+status="Unknown"
+
+if [ -r "${bat}/capacity" ]; then
+    raw_cap="$(tr -d '[:space:]' < "${bat}/capacity" 2>/dev/null || echo "0")"
+    if [[ "$raw_cap" =~ ^-?[0-9]+$ ]]; then
+        cap="$raw_cap"
+    fi
+fi
+
+if [ "$cap" -lt 0 ]; then
+    cap=0
+elif [ "$cap" -gt 100 ]; then
+    cap=100
+fi
+
+if [ -r "${bat}/status" ]; then
+    raw_status="$(head -n1 "${bat}/status" 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' || echo "Unknown")"
+    case "$raw_status" in
+        Charging|Discharging|Full|"Not charging"|Unknown)
+            status="$raw_status"
+            ;;
+        *)
+            status="Unknown"
+            ;;
+    esac
+fi
+
+echo "{\"present\": true, \"capacity\": ${cap}, \"status\": \"${status}\", \"tooltip\": \"Battery: ${cap}% (${status})\"}"
+exit 0

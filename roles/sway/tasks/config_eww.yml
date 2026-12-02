@@ -1,91 +1,77 @@
 ---
 # tasks file for Eww widget configuration in sway role
 
-- name: Ensure user Eww configuration and script directories exist
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
-    owner: "{{ user.name }}"
-    group: "{{ user.name }}"
-    mode: "0755"
-  loop:
-    - "{{ user.home | default('/home/' ~ user.name) }}/.config/eww"
-    - "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/windows"
-    - "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/scripts"
-    - "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/scripts/daemons"
+- name: Configure Eww directories, templates, and scripts
+  vars:
+    _sway_eww_dir: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww"
+  module_defaults:
+    ansible.builtin.file:
+      owner: "{{ user.name }}"
+      group: "{{ user.name }}"
+    ansible.builtin.copy:
+      owner: "{{ user.name }}"
+      group: "{{ user.name }}"
+      backup: true
+    ansible.builtin.template:
+      owner: "{{ user.name }}"
+      group: "{{ user.name }}"
+      backup: true
   tags: ["sway", "config", "eww"]
+  block:
+    - name: Ensure user Eww configuration and script directories exist
+      ansible.builtin.file:
+        path: "{{ _sway_eww_dir }}{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - ""
+        - /windows
+        - /scripts
+        - /scripts/daemons
 
-- name: Deploy Eww configuration files
-  ansible.builtin.copy:
-    src: "home/.config/eww/{{ item }}"
-    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/{{ item }}"
-    owner: "{{ user.name }}"
-    group: "{{ user.name }}"
-    mode: "0644"
-    backup: true
-  loop:
-    - eww.yuck
-  tags: ["sway", "config", "eww"]
+    - name: Deploy Eww configuration and window definitions
+      ansible.builtin.copy:
+        src: "home/.config/eww/{{ item }}"
+        dest: "{{ _sway_eww_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - eww.yuck
+        - windows/bottom-bar.yuck
+        - windows/sidebar.yuck
+        - windows/powermenu.yuck
+        - windows/workspaces.yuck
+        - windows/brightness.yuck
+        - windows/calendar.yuck
 
-- name: Render Eww stylesheet and widget colors
-  ansible.builtin.template:
-    src: "home/.config/eww/{{ item }}.j2"
-    dest: "{{ user.home }}/.config/eww/{{ item }}"
-    owner: "{{ user.name }}"
-    group: "{{ user.name }}"
-    mode: "0644"
-    backup: true
-  loop:
-    - eww.scss
-    - colors.scss
-    - colors.yuck
-  tags: ["sway", "config", "eww"]
+    - name: Render Eww stylesheet and widget colors
+      ansible.builtin.template:
+        src: "home/.config/eww/{{ item }}.j2"
+        dest: "{{ _sway_eww_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - eww.scss
+        - colors.scss
+        - colors.yuck
 
-- name: Deploy Eww window templates
-  ansible.builtin.copy:
-    src: "home/.config/eww/windows/{{ item }}"
-    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/windows/{{ item }}"
-    owner: "{{ user.name }}"
-    group: "{{ user.name }}"
-    mode: "0644"
-    backup: true
-  loop:
-    - bottom-bar.yuck
-    - sidebar.yuck
-    - powermenu.yuck
-    - workspaces.yuck
-  tags: ["sway", "config", "eww"]
-
-- name: Deploy Eww management and lifecycle scripts
-  ansible.builtin.copy:
-    src: "home/.config/eww/scripts/{{ item }}"
-    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/scripts/{{ item }}"
-    owner: "{{ user.name }}"
-    group: "{{ user.name }}"
-    mode: "0755"
-    backup: true
-  loop:
-    - init
-    - manage
-    - do-powermenu-action
-    - idle-toggle
-  tags: ["sway", "config", "eww"]
-
-- name: Deploy Eww telemetry daemon scripts
-  ansible.builtin.copy:
-    src: "home/.config/eww/scripts/daemons/{{ item }}"
-    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/eww/scripts/daemons/{{ item }}"
-    owner: "{{ user.name }}"
-    group: "{{ user.name }}"
-    mode: "0755"
-    backup: true
-  loop:
-    - containers-status
-    - kvm-status
-    - gpu-status
-    - system-metrics
-    - network-status
-    - audio-status
-    - idle-status
-    - workspaces-status
-  tags: ["sway", "config", "eww"]
+    - name: Deploy Eww management and telemetry scripts
+      ansible.builtin.copy:
+        src: "home/.config/eww/scripts/{{ item }}"
+        dest: "{{ _sway_eww_dir }}/scripts/{{ item }}"
+        mode: "0755"
+      loop:
+        - brightness-common
+        - init
+        - manage
+        - do-powermenu-action
+        - idle-toggle
+        - brightness-set
+        - daemons/containers-status
+        - daemons/kvm-status
+        - daemons/gpu-status
+        - daemons/system-metrics
+        - daemons/network-status
+        - daemons/audio-status
+        - daemons/idle-status
+        - daemons/workspaces-status
+        - daemons/brightness-status
+        - daemons/battery-status

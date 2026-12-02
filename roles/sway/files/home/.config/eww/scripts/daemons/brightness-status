@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/../brightness-common"
+
+emit_json() {
+    local pct="$1"
+    local backend="$2"
+    local avail="$3"
+    echo "{\"percent\": ${pct}, \"backend\": \"${backend}\", \"available\": ${avail}}"
+}
+
+detect_brightness
+
+if [ "$BRIGHTNESS_BACKEND" = "none" ]; then
+    emit_json 0 "none" "false"
+else
+    emit_json "$BRIGHTNESS_PCT" "$BRIGHTNESS_BACKEND" "true"
+fi

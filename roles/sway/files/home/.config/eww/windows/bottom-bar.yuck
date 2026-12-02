@@ -9,6 +9,12 @@
   :exclusive true
   (bottom-bar-widget))
 
+(defwidget status-pill-content [icon text]
+  (box :orientation "horizontal"
+       :space-evenly false
+    (label :class "status-icon" :text icon)
+    (label :class "status-text" :text text)))
+
 (defwidget bottom-bar-widget []
   (centerbox :orientation "horizontal"
              :class "bottom-bar"
@@ -26,7 +32,9 @@
          :orientation "horizontal"
          :space-evenly false
          :halign "center"
-      (label :class "clock-text" :text "${time_info}  •  ${date_info}"))
+      (button :class "clock-btn"
+              :onclick "~/.config/eww/scripts/manage toggle calendar &"
+        (label :class "clock-text" :text "${time_info}  •  ${date_info}")))
 
     (box :class "bar-right"
          :orientation "horizontal"
@@ -38,18 +46,30 @@
                :spacing 6
                :icon-size 16
                :prepend-new true)
+      (box :class "status-pill battery-pill"
+           :visible {battery_info.present}
+           :orientation "horizontal"
+           :space-evenly false
+           :tooltip "${battery_info.tooltip}"
+        (label :class "status-icon"
+               :text "${battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}")
+        (label :class "status-text" :text "${battery_info.capacity}%"))
+      (eventbox :visible {brightness_info.available}
+                :onscroll "~/.config/eww/scripts/brightness-set {} &"
+        (button :class "status-pill brightness-pill"
+                :onclick "~/.config/eww/scripts/manage toggle brightness-popup &"
+                :tooltip "Brightness: ${brightness_info.percent}% (${brightness_info.backend})"
+          (status-pill-content :icon "󰃠" :text "${brightness_info.percent}%")))
       (button :class "status-pill net-pill"
               :onclick "nm-connection-editor &"
-        (box :orientation "horizontal"
-             :space-evenly false
-          (label :class "status-icon" :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}")
-          (label :class "status-text" :text "${net_info.name}")))
+        (status-pill-content
+          :icon "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"
+          :text "${net_info.name}"))
       (button :class "status-pill audio-pill"
               :onclick "flatpak run com.saivert.pwvucontrol &"
-        (box :orientation "horizontal"
-             :space-evenly false
-          (label :class "status-icon" :text "${audio_info.muted ? '󰝟' : '󰕾'}")
-          (label :class "status-text" :text "${audio_info.volume}")))
+        (status-pill-content
+          :icon "${audio_info.muted ? '󰝟' : '󰕾'}"
+          :text "${audio_info.volume}"))
       (button :class "toggle-btn idle-btn ${idle_info.active ? 'idle-active' : 'idle-inhibited'}"
               :onclick "~/.config/eww/scripts/idle-toggle &"
               :tooltip "${idle_info.active ? 'Idle lock active (click to inhibit)' : 'Idle lock inhibited (click to enable)'}"

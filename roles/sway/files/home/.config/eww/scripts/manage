@@ -1,8 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
+command -v eww >/dev/null 2>&1 || exit 0
+
 action="${1:-toggle}"
 widget="${2:-sidebar}"
+
+OVERLAYS=("sidebar" "powermenu" "brightness-popup" "calendar")
 
 is_window_open() {
     local target="$1"
@@ -26,72 +30,94 @@ close_window() {
 set_sway_mode() {
     local mode_name="$1"
     if command -v swaymsg >/dev/null 2>&1 && [ -n "${SWAYSOCK:-}" ]; then
-        swaymsg mode "$mode_name" >/dev/null
+        swaymsg mode "$mode_name" >/dev/null 2>&1 || true
     fi
 }
 
-get_state() {
-    local target="$1"
-    case "$target" in
-        sidebar)
-            eww get sidebar_visible
-            ;;
-        powermenu)
-            eww get powermenu_visible
-            ;;
-        *)
-            echo "false"
-            ;;
+state_var_for() {
+    case "$1" in
+        sidebar) echo "sidebar_visible" ;;
+        powermenu) echo "powermenu_visible" ;;
+        brightness-popup) echo "brightness_visible" ;;
+        calendar) echo "calendar_visible" ;;
+        *) echo "" ;;
     esac
 }
 
+get_state() {
+    local var_name
+    var_name="$(state_var_for "$1")"
+    if [ -n "$var_name" ]; then
+        eww get "$var_name"
+    else
+        echo "false"
+    fi
+}
+
+close_siblings() {
+    local active="${1:-}"
+    local updates=()
+    local win var_name
+
+    for win in "${OVERLAYS[@]}"; do
+        if [ "$win" != "$active" ]; then
+            var_name="$(state_var_for "$win")"
+            updates+=("${var_name}=false")
+            close_window "$win"
+        fi
+    done
+
+    if [ "${#updates[@]}" -gt 0 ]; then
+        eww update "${updates[@]}"
+    fi
+}
+
 init_widgets() {
-    eww update sidebar_visible=false powermenu_visible=false
-    close_window sidebar
-    close_window powermenu
+    close_siblings ""
     set_sway_mode default
     open_window bottom-bar
 }
 
 show_widget() {
     local target="$1"
-    case "$target" in
-        sidebar)
-            eww update powermenu_visible=false
-            close_window powermenu
-            set_sway_mode default
-            open_window sidebar
-            eww update sidebar_visible=true
-            ;;
-        powermenu)
-            eww update sidebar_visible=false
-            close_window sidebar
-            open_window powermenu
-            eww update powermenu_visible=true
-            set_sway_mode _powermenu
-            ;;
-        *)
-            open_window "$target"
-            ;;
-    esac
+    local var_name
+    var_name="$(state_var_for "$target")"
+
+    if [ -z "$var_name" ]; then
+        open_window "$target"
+        return 0
+    fi
+
+    close_siblings "$target"
+
+    if [ "$target" != "powermenu" ]; then
+        set_sway_mode default
+    fi
+
+    open_window "$target"
+    eww update "${var_name}=true"
+
+    if [ "$target" = "powermenu" ]; then
+        set_sway_mode _powermenu
+    fi
 }
 
 hide_widget() {
     local target="$1"
-    case "$target" in
-        sidebar)
-            eww update sidebar_visible=false
-            close_window sidebar
-            ;;
-        powermenu)
-            eww update powermenu_visible=false
-            close_window powermenu
-            set_sway_mode default
-            ;;
-        *)
-            close_window "$target"
-            ;;
-    esac
+    local var_name
+    var_name="$(state_var_for "$target")"
+
+    if [ -z "$var_name" ]; then
+        close_window "$target"
+        return 0
+    fi
+
+    eww update "${var_name}=false"
+    close_window "$target"
+
+    if [ "$target" = "powermenu" ]; then
+        set_sway_mode default
+    fi
 }
 
 toggle_widget() {

@@ -1,5 +1,12 @@
 @import 'colors.scss';
 
+@mixin popup-surface {
+  background-color: rgba($xbg, 0.95);
+  border: 1px solid $x8;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
 * {
   all: unset;
   font-family: $term-font, monospace;
@@ -81,6 +88,14 @@ menu {
   }
 
   .bar-center {
+    .clock-btn {
+      padding: 2px 10px;
+      border-radius: 12px;
+      &:hover {
+        background-color: $x8;
+      }
+    }
+
     .clock-text {
       color: $xfg;
       font-weight: bold;
@@ -126,6 +141,14 @@ menu {
       color: $x2;
     }
 
+    .brightness-pill .status-icon {
+      color: $x3;
+    }
+
+    .battery-pill .status-icon {
+      color: $x2;
+    }
+
     .toggle-btn {
       padding: 0 8px;
       color: $x7;
@@ -155,11 +178,8 @@ menu {
 
 // Sidebar Styles
 .sidebar-pane {
-  background-color: rgba($xbg, 0.95);
-  border: 1px solid $x8;
-  border-radius: 10px;
+  @include popup-surface;
   padding: 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 
   .sidebar-header {
     margin-bottom: 8px;
@@ -273,6 +293,88 @@ menu {
       &:hover {
         color: $xfg;
       }
+    }
+  }
+}
+
+// Brightness Popup Styles
+.brightness-popup {
+  @include popup-surface;
+  padding: 10px 14px;
+
+  .brightness-icon {
+    color: $x3;
+    font-size: 15px;
+    margin-right: 8px;
+  }
+
+  .brightness-value {
+    color: $xfg;
+    font-size: 12px;
+    font-weight: bold;
+    margin-left: 8px;
+    min-width: 36px;
+  }
+
+  scale {
+    trough {
+      background-color: $x8;
+      border-radius: 6px;
+      min-height: 8px;
+      min-width: 120px;
+
+      highlight {
+        background-color: $x3;
+        border-radius: 6px;
+      }
+
+      slider {
+        background-color: $xfg;
+        border-radius: 50%;
+        min-width: 14px;
+        min-height: 14px;
+        margin: -3px 0;
+      }
+    }
+  }
+}
+
+// Calendar Popup Styles
+.calendar-popup {
+  @include popup-surface;
+  padding: 12px;
+
+  calendar {
+    color: $xfg;
+    padding: 4px;
+    font-size: 12px;
+
+    &:selected {
+      background-color: $accent;
+      color: $xbg;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+
+    &.header {
+      color: $accent;
+      font-weight: bold;
+    }
+
+    &.button {
+      color: $x7;
+      &:hover {
+        color: $accent;
+      }
+    }
+
+    &.highlight {
+      color: $x3;
+      font-weight: bold;
+    }
+
+    &:indeterminate {
+      color: $x7;
     }
   }
 }
