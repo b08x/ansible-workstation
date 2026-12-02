@@ -3,34 +3,36 @@
 
 _sway_distro_packages:
   core:
+    - egl-wayland
+    - foot
     - sway
-    - swayfx
+    - sway-systemd
     - swaybg
+    - swayfx
     - swayidle
     - swaylock
-    - sway-systemd
-    - foot
+    - wayenergy
+    - wayqt
   companions:
-    - waybar
-    - kanshi
-    - rofi
-    - mako
     - eww
-    - kitty
-    - papirus-icon-theme
-    - kvantum
     - gsettings-desktop-schemas
+    - kanshi
+    - kitty
+    - kvantum
+    - mako
+    - papirus-icon-theme
+    - rofi
+    - waybar
   tools:
-    - grim
-    - slurp
-    - wl-clipboard
-    - pavucontrol
-    - nm-connection-editor
-    - playerctl
     - brightnessctl
     - flatpak
-    - jetbrains-mono-fonts
     - fontawesome-6-free-fonts
+    - grim
+    - jetbrains-mono-fonts
+    - nm-connection-editor
+    - playerctl
+    - slurp
+    - wl-clipboard
   greetd:
     - greetd
     - tuigreet

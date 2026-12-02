@@ -1,9 +1,16 @@
 # 07-keys.conf - Core keybindings, layout controls, and navigation
 floating_modifier $mod normal
 
-bindsym $mod exec "rofi -show drun -show-icons -theme ~/.config/rofi/app-grid.rasi"
+bindsym $alt+Tab exec "rofi -no-lazy-grab -show window -modi run,drun,window"
 
-bindcode $mod+Shift+Mod2+$KP_Enter exec "google-chrome-stable"
+bindsym --no-repeat --release Super_L exec "rofi -show drun -show-icons -theme ~/.config/rofi/app-grid.rasi"
+bindsym Menu exec "rofi -show drun -show-icons -theme ~/.config/rofi/app-grid.rasi"
+
+bindsym $mod+Home exec "flatpak run com.google.Chrome"
+
+bindsym $mod+KP_Enter exec "kitty -1 --title 'ranger' -e ranger"
+bindsym $mod+Shift+KP_Enter exec "nautilus --new-window"
+
 # Basic applications and system controls
 bindsym $mod+Return exec $term
 bindsym $mod+q kill
@@ -25,21 +32,16 @@ bindsym $mod+space focus mode_toggle
 bindsym $mod+a focus parent
 
 # Directional navigation
-bindsym $mod+$left focus left
-bindsym $mod+$down focus down
-bindsym $mod+$up focus up
-bindsym $mod+$right focus right
-
 bindsym $mod+Left focus left
 bindsym $mod+Down focus down
 bindsym $mod+Up focus up
 bindsym $mod+Right focus right
 
 # Move container
-bindsym $mod+Shift+$left move left
-bindsym $mod+Shift+$down move down
-bindsym $mod+Shift+$up move up
-bindsym $mod+Shift+$right move right
+# bindsym $mod+Shift+$left move left
+# bindsym $mod+Shift+$down move down
+# bindsym $mod+Shift+$up move up
+# bindsym $mod+Shift+$right move right
 
 bindsym $mod+Shift+Left move left
 bindsym $mod+Shift+Down move down
@@ -58,16 +60,16 @@ bindsym $mod+8 workspace $ws8; $post_workspace_switch
 bindsym $mod+9 workspace $ws9; $post_workspace_switch
 bindsym $mod+0 workspace $ws10; $post_workspace_switch
 
-bindcode $mod+Mod2+$KP_1 workspace $ws1; $post_workspace_switch
-bindcode $mod+Mod2+$KP_2 workspace $ws2; $post_workspace_switch
-bindcode $mod+Mod2+$KP_3 workspace $ws3; $post_workspace_switch
-bindcode $mod+Mod2+$KP_4 workspace $ws4; $post_workspace_switch
-bindcode $mod+Mod2+$KP_5 workspace $ws5; $post_workspace_switch
-bindcode $mod+Mod2+$KP_6 workspace $ws6; $post_workspace_switch
-bindcode $mod+Mod2+$KP_7 workspace $ws7; $post_workspace_switch
-bindcode $mod+Mod2+$KP_8 workspace $ws8; $post_workspace_switch
-bindcode $mod+Mod2+$KP_9 workspace $ws9; $post_workspace_switch
-bindcode $mod+Mod2+$KP_0 workspace $ws10; $post_workspace_switch
+bindsym $mod+KP_End workspace $ws1; $post_workspace_switch
+bindsym $mod+KP_Down workspace $ws2; $post_workspace_switch
+bindsym $mod+KP_Next workspace $ws3; $post_workspace_switch
+bindsym $mod+KP_Left workspace $ws4; $post_workspace_switch
+bindsym $mod+KP_Begin workspace $ws5; $post_workspace_switch
+bindsym $mod+KP_Right workspace $ws6; $post_workspace_switch
+bindsym $mod+KP_Home workspace $ws7; $post_workspace_switch
+bindsym $mod+KP_Up workspace $ws8; $post_workspace_switch
+bindsym $mod+KP_Prior workspace $ws9; $post_workspace_switch
+bindsym $mod+KP_Insert workspace $ws10; $post_workspace_switch
 
 # Move to workspace
 bindsym $mod+Shift+1 move container to workspace $ws1
@@ -81,16 +83,16 @@ bindsym $mod+Shift+8 move container to workspace $ws8
 bindsym $mod+Shift+9 move container to workspace $ws9
 bindsym $mod+Shift+0 move container to workspace $ws10
 
-bindcode $mod+Shift+Mod2+$KP_1 move container to workspace $ws1
-bindcode $mod+Shift+Mod2+$KP_2 move container to workspace $ws2
-bindcode $mod+Shift+Mod2+$KP_3 move container to workspace $ws3
-bindcode $mod+Shift+Mod2+$KP_4 move container to workspace $ws4
-bindcode $mod+Shift+Mod2+$KP_5 move container to workspace $ws5
-bindcode $mod+Shift+Mod2+$KP_6 move container to workspace $ws6
-bindcode $mod+Shift+Mod2+$KP_7 move container to workspace $ws7
-bindcode $mod+Shift+Mod2+$KP_8 move container to workspace $ws8
-bindcode $mod+Shift+Mod2+$KP_9 move container to workspace $ws9
-bindcode $mod+Shift+Mod2+$KP_0 move container to workspace $ws10
+bindsym $mod+Shift+KP_End move container to workspace $ws1
+bindsym $mod+Shift+KP_Down move container to workspace $ws2
+bindsym $mod+Shift+KP_Next move container to workspace $ws3
+bindsym $mod+Shift+KP_Left move container to workspace $ws4
+bindsym $mod+Shift+KP_Begin move container to workspace $ws5
+bindsym $mod+Shift+KP_Right move container to workspace $ws6
+bindsym $mod+Shift+KP_Home move container to workspace $ws7
+bindsym $mod+Shift+KP_Up move container to workspace $ws8
+bindsym $mod+Shift+KP_Prior move container to workspace $ws9
+bindsym $mod+Shift+KP_Insert move container to workspace $ws10
 
 # Scratchpad
 bindsym $mod+Shift+minus move scratchpad
