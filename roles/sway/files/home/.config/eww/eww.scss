@@ -59,6 +59,24 @@ menu {
         background-color: $x8;
         color: $xfg;
       }
+      &.occupied {
+        color: $xfg;
+      }
+      &.focused {
+        background-color: $x2;
+        color: $xbg;
+        font-weight: bold;
+        border-radius: 12px;
+        &:hover {
+          background-color: $x2;
+          color: $xbg;
+        }
+      }
+      &.urgent {
+        background-color: $urgent;
+        color: $xbg;
+        font-weight: bold;
+      }
     }
   }
 

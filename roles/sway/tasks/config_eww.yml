@@ -87,4 +87,5 @@
     - network-status
     - audio-status
     - idle-status
+    - workspaces-status
   tags: ["sway", "config", "eww"]

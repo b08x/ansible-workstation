@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! command -v swaymsg >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+  printf '{}\n'
+  exit 0
+fi
+
+emit_state() {
+  swaymsg -t get_workspaces 2>/dev/null | jq -c 'map(select(.num != null and .num >= 1 and .num <= 10) | {(.num | tostring): ([(if .focused then "focused" else "occupied" end), (if .urgent then "urgent" else empty end)] | join(" "))}) | add // {}' 2>/dev/null || printf '{}\n'
+}
+
+emit_state
+swaymsg -m -t subscribe '["workspace"]' 2>/dev/null | while IFS= read -r _event; do emit_state; done || true
