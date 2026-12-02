@@ -14,4 +14,11 @@
     name: "{{ (_theme_distro_packages.qt | default([])) + (_theme_distro_packages.gtk | default([])) }}"
     state: present
   when: ((_theme_distro_packages.qt | default([]) | length) > 0) or ((_theme_distro_packages.gtk | default([]) | length) > 0)
-  tags: ["theme", "desktop", "toolkits"]
+  tags: ["theme", "desktop", "toolkits", "qt", "gtk"]
+
+- name: Install Kvantum toolkit packages
+  ansible.builtin.dnf:
+    name: "{{ _theme_distro_packages.kvantum | default([]) }}"
+    state: present
+  when: (_theme_distro_packages.kvantum | default([]) | length) > 0
+  tags: ["theme", "desktop", "toolkits", "kvantum"]

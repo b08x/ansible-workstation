@@ -27,3 +27,8 @@ _theme_distro_packages:
     - yaru-icon-theme
     - yaru-sound-theme
     - yaru-theme
+  kvantum:
+    - arc-kde-kvantum
+    - kvantum
+    - kvantum-qt5
+    - materia-kde-kvantum
