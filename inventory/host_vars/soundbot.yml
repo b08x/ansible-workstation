@@ -44,3 +44,5 @@ nas_nfs_exports:
   - path: "{{ user.home }}/Workspace"
     create_dir: false
     is_root: false
+
+theme_name: yaru
