@@ -1,4 +1,4 @@
-(defwindow calendar
+(defwindow calendar-popup
   :monitor 0
   :geometry (geometry :x "0px"
                       :y "44px"
@@ -9,10 +9,7 @@
   :exclusive false
   :focusable "ondemand"
   :namespace "eww-calendar"
-  (revealer :transition "crossfade"
-            :reveal calendar_visible
-            :duration "150ms"
-    (calendar-popup-widget)))
+  (calendar-popup-widget))
 
 (defwidget calendar-popup-widget []
   (box :class "calendar-popup"

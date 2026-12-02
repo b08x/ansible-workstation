@@ -1,0 +1,76 @@
+(defwindow audio-popup
+  :monitor 0
+  :geometry (geometry :x "16px"
+                      :y "44px"
+                      :width "340px"
+                      :height "360px"
+                      :anchor "bottom right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
+  :namespace "eww-audio"
+  (audio-popup-widget))
+
+(defwidget audio-section [kind title active_label muted_label endpoint devices]
+  (box :class "audio-section"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 6
+    (box :class "audio-section-header"
+         :orientation "horizontal"
+         :space-evenly false
+      (label :class "audio-section-title"
+             :halign "start"
+             :hexpand true
+             :text title)
+      (button :class "audio-mute-btn ${endpoint.muted ? 'muted' : ''}"
+              :onclick "~/.config/eww/scripts/audio-control mute ${kind} &"
+              "${endpoint.muted ? muted_label : active_label}"))
+    (box :class "audio-slider-row"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 8
+      (scale :class "audio-scale"
+             :hexpand true
+             :min 0
+             :max 101
+             :value {endpoint.percent}
+             :onchange "~/.config/eww/scripts/audio-control volume ${kind} {} &")
+      (label :class "audio-value"
+             :text "${endpoint.volume}"))
+    (scroll :class "audio-device-scroll"
+            :vscroll true
+            :hscroll false
+            :height 72
+      (box :class "audio-device-list"
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 4
+        (for entry in devices
+          (button :class "audio-device-btn ${entry.active ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/audio-control set-default ${kind} '${entry.name}' &"
+            (label :class "audio-device-label"
+                   :halign "start"
+                   :limit-width 36
+                   :text "${entry.active ? '● ' : '○ '}${entry.description}")))))))
+
+(defwidget audio-popup-widget []
+  (box :class "audio-popup"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 10
+    (audio-section :kind "sink"
+                   :title "󰕾 Output"
+                   :active_label "󰕾 Active"
+                   :muted_label "󰝟 Muted"
+                   :endpoint {audio_info.sink}
+                   :devices {audio_info.sinks})
+    (audio-section :kind "source"
+                   :title "󰍬 Input"
+                   :active_label "󰍬 Active"
+                   :muted_label "󰍭 Muted"
+                   :endpoint {audio_info.source}
+                   :devices {audio_info.sources})
+    (button :class "audio-mixer-btn"
+            :onclick "~/.config/eww/scripts/manage hide audio-popup && flatpak run com.saivert.pwvucontrol &"
+            "󰺢 Open PipeWire Mixer")))

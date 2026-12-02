@@ -33,7 +33,7 @@
          :space-evenly false
          :halign "center"
       (button :class "clock-btn"
-              :onclick "~/.config/eww/scripts/manage toggle calendar &"
+              :onclick "~/.config/eww/scripts/manage toggle calendar-popup &"
         (label :class "clock-text" :text "${time_info}  •  ${date_info}")))
 
     (box :class "bar-right"
@@ -65,11 +65,22 @@
         (status-pill-content
           :icon "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"
           :text "${net_info.name}"))
-      (button :class "status-pill audio-pill"
-              :onclick "flatpak run com.saivert.pwvucontrol &"
-        (status-pill-content
-          :icon "${audio_info.muted ? '󰝟' : '󰕾'}"
-          :text "${audio_info.volume}"))
+      (eventbox :onscroll "~/.config/eww/scripts/audio-control volume sink {} &"
+        (button :class "status-pill audio-pill ${audio_info.sink.muted ? 'muted' : ''}"
+                :onclick "~/.config/eww/scripts/manage toggle audio-popup &"
+                :onrightclick "~/.config/eww/scripts/audio-control mute sink &"
+                :tooltip "Output: ${audio_info.sink.description} (${audio_info.sink.volume})"
+          (status-pill-content
+            :icon "${audio_info.sink.muted ? '󰝟' : '󰕾'}"
+            :text "${audio_info.sink.volume}")))
+      (eventbox :onscroll "~/.config/eww/scripts/audio-control volume source {} &"
+        (button :class "status-pill mic-pill ${audio_info.source.muted ? 'muted' : ''}"
+                :onclick "~/.config/eww/scripts/manage toggle audio-popup &"
+                :onrightclick "~/.config/eww/scripts/audio-control mute source &"
+                :tooltip "Input: ${audio_info.source.description} (${audio_info.source.volume})"
+          (status-pill-content
+            :icon "${audio_info.source.muted ? '󰍭' : '󰍬'}"
+            :text "${audio_info.source.volume}")))
       (button :class "toggle-btn idle-btn ${idle_info.active ? 'idle-active' : 'idle-inhibited'}"
               :onclick "~/.config/eww/scripts/idle-toggle &"
               :tooltip "${idle_info.active ? 'Idle lock active (click to inhibit)' : 'Idle lock inhibited (click to enable)'}"

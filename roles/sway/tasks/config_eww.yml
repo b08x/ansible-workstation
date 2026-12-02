@@ -42,6 +42,7 @@
         - windows/workspaces.yuck
         - windows/brightness.yuck
         - windows/calendar.yuck
+        - windows/audio.yuck
 
     - name: Render Eww stylesheet and widget colors
       ansible.builtin.template:
@@ -65,6 +66,7 @@
         - do-powermenu-action
         - idle-toggle
         - brightness-set
+        - audio-control
         - daemons/containers-status
         - daemons/kvm-status
         - daemons/gpu-status

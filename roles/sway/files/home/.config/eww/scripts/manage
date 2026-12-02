@@ -6,7 +6,16 @@ command -v eww >/dev/null 2>&1 || exit 0
 action="${1:-toggle}"
 widget="${2:-sidebar}"
 
-OVERLAYS=("sidebar" "powermenu" "brightness-popup" "calendar")
+OVERLAYS=("sidebar" "powermenu" "brightness-popup" "calendar-popup" "audio-popup")
+
+normalize_widget() {
+    case "$1" in
+        calendar) echo "calendar-popup" ;;
+        *) echo "$1" ;;
+    esac
+}
+
+widget="$(normalize_widget "$widget")"
 
 is_window_open() {
     local target="$1"
@@ -39,7 +48,8 @@ state_var_for() {
         sidebar) echo "sidebar_visible" ;;
         powermenu) echo "powermenu_visible" ;;
         brightness-popup) echo "brightness_visible" ;;
-        calendar) echo "calendar_visible" ;;
+        calendar-popup) echo "calendar_visible" ;;
+        audio-popup) echo "audio_visible" ;;
         *) echo "" ;;
     esac
 }
@@ -122,9 +132,7 @@ hide_widget() {
 
 toggle_widget() {
     local target="$1"
-    local current
-    current="$(get_state "$target")"
-    if [ "$current" = "true" ]; then
+    if is_window_open "$target"; then
         hide_widget "$target"
     else
         show_widget "$target"

@@ -54,7 +54,7 @@
 
 - name: Configure user Sway compositor
   ansible.builtin.include_tasks: config.yml
-  tags: ["sway", "config"]
+  tags: ["sway", "config", "eww"]
 
 - name: Configure user session systemd services
   ansible.builtin.include_tasks: systemd.yml

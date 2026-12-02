@@ -1,19 +1,100 @@
 #!/bin/bash
 set -euo pipefail
 
-vol="50%"
-muted="false"
+emit_fallback() {
+    cat <<'EOF'
+{"available": false, "sink": {"volume": "0%", "percent": 0, "muted": false, "name": "", "description": "Unavailable"}, "source": {"volume": "0%", "percent": 0, "muted": false, "name": "", "description": "Unavailable"}, "sinks": [], "sources": []}
+EOF
+}
 
-if command -v wpctl >/dev/null 2>&1; then
-    wp_out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)
-    if [ -n "$wp_out" ]; then
-        raw_vol=$(awk '{print $2}' <<< "$wp_out")
-        pct=$(awk -v v="$raw_vol" 'BEGIN { printf "%.0f", v * 100 }')
-        vol="${pct}%"
-        if grep -q "\[MUTED\]" <<< "$wp_out"; then
-            muted="true"
-        fi
-    fi
+if ! command -v pactl >/dev/null 2>&1 || ! command -v wpctl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+    emit_fallback
+    exit 0
 fi
 
-echo "{\"volume\": \"${vol}\", \"muted\": ${muted}}"
+sinks_raw="$(pactl -f json list sinks 2>/dev/null || true)"
+sources_raw="$(pactl -f json list sources 2>/dev/null || true)"
+
+if [ -z "$sinks_raw" ] || [ -z "$sources_raw" ]; then
+    emit_fallback
+    exit 0
+fi
+
+if ! jq -e 'type == "array"' >/dev/null 2>&1 <<<"$sinks_raw" || ! jq -e 'type == "array"' >/dev/null 2>&1 <<<"$sources_raw"; then
+    emit_fallback
+    exit 0
+fi
+
+read_wpctl_endpoint() {
+    local target="$1"
+    local wp_out raw_vol pct=0 muted=false
+
+    wp_out="$(wpctl get-volume "$target" 2>/dev/null || true)"
+    if [ -n "$wp_out" ]; then
+        raw_vol="$(awk '{print $2}' <<<"$wp_out")"
+        if [[ "$raw_vol" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+            pct="$(awk -v v="$raw_vol" 'BEGIN { p = int(v * 100 + 0.5); if (p < 0) p = 0; if (p > 100) p = 100; printf "%d", p }')"
+        fi
+        if grep -q "\[MUTED\]" <<<"$wp_out"; then
+            muted=true
+        fi
+    fi
+
+    echo "${pct} ${muted}"
+}
+
+default_sink="$(pactl get-default-sink 2>/dev/null || true)"
+default_source="$(pactl get-default-source 2>/dev/null || true)"
+
+read -r sink_pct sink_muted <<<"$(read_wpctl_endpoint "@DEFAULT_AUDIO_SINK@")"
+read -r source_pct source_muted <<<"$(read_wpctl_endpoint "@DEFAULT_AUDIO_SOURCE@")"
+
+jq -cn \
+    --argjson sinks_raw "$sinks_raw" \
+    --argjson sources_raw "$sources_raw" \
+    --arg default_sink "$default_sink" \
+    --arg default_source "$default_source" \
+    --argjson sink_pct "$sink_pct" \
+    --argjson sink_muted "$sink_muted" \
+    --argjson source_pct "$source_pct" \
+    --argjson source_muted "$source_muted" \
+    '
+    def desc_for($list; $name):
+      (first($list[] | select((.name // "") == $name) | (.description // .name // "")) // (if $name != "" then $name else "Unavailable" end));
+    {
+      available: true,
+      sink: {
+        volume: "\($sink_pct)%",
+        percent: $sink_pct,
+        muted: $sink_muted,
+        name: $default_sink,
+        description: desc_for($sinks_raw; $default_sink)
+      },
+      source: {
+        volume: "\($source_pct)%",
+        percent: $source_pct,
+        muted: $source_muted,
+        name: $default_source,
+        description: desc_for($sources_raw; $default_source)
+      },
+      sinks: [
+        $sinks_raw[]
+        | select((.name // "") | test("^[A-Za-z0-9][A-Za-z0-9._:+@/-]*$"))
+        | {
+            name: (.name // ""),
+            description: (.description // .name // ""),
+            active: ((.name // "") == $default_sink)
+          }
+      ],
+      sources: [
+        $sources_raw[]
+        | select((.name // "") | test("^[A-Za-z0-9][A-Za-z0-9._:+@/-]*$"))
+        | select((.name // "") | endswith(".monitor") | not)
+        | {
+            name: (.name // ""),
+            description: (.description // .name // ""),
+            active: ((.name // "") == $default_source)
+          }
+      ]
+    }
+    '

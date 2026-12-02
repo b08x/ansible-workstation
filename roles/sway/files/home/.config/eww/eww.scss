@@ -141,6 +141,18 @@ menu {
       color: $x2;
     }
 
+    .mic-pill .status-icon {
+      color: $accent;
+    }
+
+    .audio-pill.muted,
+    .mic-pill.muted {
+      .status-icon,
+      .status-text {
+        color: $urgent;
+      }
+    }
+
     .brightness-pill .status-icon {
       color: $x3;
     }
@@ -375,6 +387,109 @@ menu {
 
     &:indeterminate {
       color: $x7;
+    }
+  }
+}
+
+// Audio Popup Styles
+.audio-popup {
+  @include popup-surface;
+  padding: 14px;
+
+  .audio-section {
+    background-color: rgba($x8, 0.4);
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .audio-section-header {
+    .audio-section-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: $accent;
+    }
+
+    .audio-mute-btn {
+      background-color: $x8;
+      color: $x2;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: bold;
+
+      &:hover {
+        background-color: rgba($accent, 0.2);
+      }
+
+      &.muted {
+        color: $urgent;
+        background-color: rgba($urgent, 0.15);
+      }
+    }
+  }
+
+  .audio-slider-row {
+    .audio-value {
+      color: $xfg;
+      font-size: 12px;
+      font-weight: bold;
+      min-width: 36px;
+    }
+
+    scale {
+      trough {
+        background-color: $x8;
+        border-radius: 6px;
+        min-height: 8px;
+        min-width: 140px;
+
+        highlight {
+          background-color: $x2;
+          border-radius: 6px;
+        }
+
+        slider {
+          background-color: $xfg;
+          border-radius: 50%;
+          min-width: 14px;
+          min-height: 14px;
+          margin: -3px 0;
+        }
+      }
+    }
+  }
+
+  .audio-device-list {
+    .audio-device-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: $x7;
+      font-size: 11px;
+
+      &:hover {
+        background-color: $x8;
+        color: $xfg;
+      }
+
+      &.active {
+        background-color: rgba($accent, 0.2);
+        color: $accent;
+        font-weight: bold;
+      }
+    }
+  }
+
+  .audio-mixer-btn {
+    background-color: $x8;
+    color: $xfg;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: bold;
+
+    &:hover {
+      background-color: $accent;
+      color: $xbg;
     }
   }
 }

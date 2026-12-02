@@ -17,7 +17,7 @@
 (defpoll net_info :interval "5s" :initial "{\"status\": \"down\", \"name\": \"Disconnected\", \"kind\": \"disconnected\"}"
   "~/.config/eww/scripts/daemons/network-status")
 
-(defpoll audio_info :interval "1s" :initial "{\"volume\": \"50%\", \"muted\": false}"
+(defpoll audio_info :interval "1s" :initial "{\"available\": false, \"sink\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"source\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"sinks\": [], \"sources\": []}"
   "~/.config/eww/scripts/daemons/audio-status")
 
 (defpoll idle_info :interval "3s" :initial "{\"active\": true}"
@@ -43,6 +43,7 @@
 (defvar powermenu_visible false)
 (defvar brightness_visible false)
 (defvar calendar_visible false)
+(defvar audio_visible false)
 (defvar idle_active true)
 
 ;; Include window definitions
@@ -52,3 +53,4 @@
 (include "windows/powermenu.yuck")
 (include "windows/brightness.yuck")
 (include "windows/calendar.yuck")
+(include "windows/audio.yuck")
