@@ -46,3 +46,6 @@ nas_nfs_exports:
     is_root: false
 
 theme_name: yaru
+
+tools_vscode_install_method: rpm
+user_install_vscode_extensions: true

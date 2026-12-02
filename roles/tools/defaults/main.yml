@@ -24,23 +24,25 @@ tools_vscode_force_install: false
 # System Flatpaks and Flathub Remote
 tools_install_flatpaks: "{{ tools_install_gui_apps | default(false) | bool }}"
 tools_system_flatpaks:
-  - com.github.tchx84.Flatseal
-  - io.github.flattool.Warehouse
-  - io.github.dvlv.boxbuddyrs
-  - com.ranfdev.DistroShelf
-  - org.easycoding.TunedSwitcher
   - app.devsuite.Ptyxis
+  - com.discordapp.Discord
+  - com.github.tchx84.Flatseal
+  - com.google.Chrome
+  - com.ranfdev.DistroShelf
+  - com.saivert.pwvucontrol
+  - io.dbeaver.DBeaverCommunity
+  - io.github.dvlv.boxbuddyrs
+  - io.github.flattool.Warehouse
+  - io.github.tanaybhomia.Whisp
   - io.github.vikdevelop.SaveDesktop
   - io.podman_desktop.PodmanDesktop
-  - io.github.tanaybhomia.Whisp
-  - org.remmina.Remmina
+  - org.audacityteam.Audacity
   - org.cutwire.Drift
   - org.darktable.Darktable
-  - io.dbeaver.DBeaverCommunity
-  - com.saivert.pwvucontrol
-  - com.discordapp.Discord
+  - org.easycoding.TunedSwitcher
+  - org.mozilla.firefox
+  - org.remmina.Remmina
   - org.upscayl.Upscayl
-  - org.audacityteam.Audacity
 
 # input-remapper
 tools_install_input_remapper: "{{ tools_install_gui_apps | default(false) | bool }}"

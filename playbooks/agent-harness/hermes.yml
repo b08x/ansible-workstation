@@ -1,0 +1,81 @@
+---
+# Standalone installer for the Nous Research Hermes Agent CLI.
+# Config files and MCP definitions are managed by Yadm dotfiles (Layer 2).
+
+- name: Hermes Agent CLI
+  hosts: workstations
+  become: false
+  gather_facts: false
+  vars:
+    hermes_user: "{{ user.name | default(ansible_user_id) }}"
+    hermes_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    hermes_local_bin: "{{ hermes_user_home }}/.local/bin"
+    hermes_install_url: "https://hermes-agent.nousresearch.com/install.sh"
+    hermes_skip_browser: false
+    hermes_skip_computer_use: false
+    hermes_force_install: false
+  # An explicit setup task always gathers fresh facts. gathering = smart in
+  # ansible.cfg would otherwise reuse cached facts from a root play such as
+  # workstation.yml, where ansible_user_dir is /root.
+  pre_tasks:
+    - name: Gather facts as unprivileged connection user
+      ansible.builtin.setup:
+      tags: ["always"]
+
+    - name: Check if Hermes Agent binary exists
+      ansible.builtin.stat:
+        path: "{{ hermes_local_bin }}/hermes"
+      register: _hermes_binary_stat
+      tags: ["hermes", "assert", "always"]
+
+    - name: Check for curl and bash availability
+      ansible.builtin.command:
+        cmd: which curl bash
+      register: _hermes_prereq_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      tags: ["hermes", "assert", "always"]
+
+    - name: Assert curl and bash are available when Hermes Agent needs installing
+      ansible.builtin.assert:
+        that:
+          - (_hermes_prereq_check.rc | default(1)) == 0
+        fail_msg: >-
+          curl or bash was not found in PATH and the Hermes binary is not
+          installed at {{ hermes_local_bin }}/hermes (or hermes_force_install is true).
+        quiet: false
+      when: >-
+        (not (_hermes_binary_stat.stat.exists | default(false))) or
+        (hermes_force_install | default(false) | bool)
+      tags: ["hermes", "assert", "always"]
+  tasks:
+    - name: Install Hermes Agent CLI
+      when:
+        - (_hermes_prereq_check.rc | default(1)) == 0
+        - >-
+          (not (_hermes_binary_stat.stat.exists | default(false))) or
+          (hermes_force_install | default(false) | bool)
+      tags: ["hermes", "agents"]
+      block:
+        - name: Download Hermes Agent install script
+          ansible.builtin.get_url:
+            url: "{{ hermes_install_url }}"
+            dest: /tmp/hermes_install.sh
+            mode: "0755"
+          tags: ["hermes", "agents"]
+
+        - name: Execute Hermes Agent install script
+          ansible.builtin.command:
+            cmd: >-
+              bash /tmp/hermes_install.sh --non-interactive{{
+              ' --skip-browser' if (hermes_skip_browser | default(false) | bool) else '' }}{{
+              ' --skip-computer-use' if (hermes_skip_computer_use | default(false) | bool) else '' }}
+          changed_when: true
+          tags: ["hermes", "agents"]
+      always:
+        - name: Clean up Hermes Agent install script
+          ansible.builtin.file:
+            path: /tmp/hermes_install.sh
+            state: absent
+          tags: ["hermes", "agents"]

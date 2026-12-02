@@ -1,0 +1,76 @@
+---
+# Standalone installer for the OpenAI Codex CLI.
+# Config files and MCP definitions are managed by Yadm dotfiles (Layer 2).
+
+- name: OpenAI Codex CLI
+  hosts: workstations
+  become: false
+  gather_facts: false
+  vars:
+    codex_user: "{{ user.name | default(ansible_user_id) }}"
+    codex_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    codex_local_bin: "{{ codex_user_home }}/.local/bin"
+    codex_install_url: "https://chatgpt.com/codex/install.sh"
+    codex_force_install: false
+  # An explicit setup task always gathers fresh facts. gathering = smart in
+  # ansible.cfg would otherwise reuse cached facts from a root play such as
+  # workstation.yml, where ansible_user_dir is /root.
+  pre_tasks:
+    - name: Gather facts as unprivileged connection user
+      ansible.builtin.setup:
+      tags: ["always"]
+
+    - name: Check if Codex CLI binary exists
+      ansible.builtin.stat:
+        path: "{{ codex_local_bin }}/codex"
+      register: _codex_binary_stat
+      tags: ["codex", "assert", "always"]
+
+    - name: Check for curl and bash availability
+      ansible.builtin.command:
+        cmd: which curl bash
+      register: _codex_prereq_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      tags: ["codex", "assert", "always"]
+
+    - name: Assert curl and bash are available when Codex needs installing
+      ansible.builtin.assert:
+        that:
+          - (_codex_prereq_check.rc | default(1)) == 0
+        fail_msg: >-
+          curl or bash was not found in PATH and the Codex binary is not
+          installed at {{ codex_local_bin }}/codex (or codex_force_install is true).
+        quiet: false
+      when: >-
+        (not (_codex_binary_stat.stat.exists | default(false))) or
+        (codex_force_install | default(false) | bool)
+      tags: ["codex", "assert", "always"]
+  tasks:
+    - name: Install OpenAI Codex CLI
+      when:
+        - (_codex_prereq_check.rc | default(1)) == 0
+        - >-
+          (not (_codex_binary_stat.stat.exists | default(false))) or
+          (codex_force_install | default(false) | bool)
+      tags: ["codex", "agents"]
+      block:
+        - name: Download Codex CLI install script
+          ansible.builtin.get_url:
+            url: "{{ codex_install_url }}"
+            dest: /tmp/codex_install.sh
+            mode: "0755"
+          tags: ["codex", "agents"]
+
+        - name: Execute Codex CLI install script
+          ansible.builtin.command:
+            cmd: bash /tmp/codex_install.sh
+          changed_when: true
+          tags: ["codex", "agents"]
+      always:
+        - name: Clean up Codex install script
+          ansible.builtin.file:
+            path: /tmp/codex_install.sh
+            state: absent
+          tags: ["codex", "agents"]

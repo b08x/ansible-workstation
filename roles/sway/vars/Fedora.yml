@@ -11,7 +11,7 @@ _sway_distro_packages:
     - swayfx
     - swayidle
     - swaylock
-    - wayenergy
+    - waynergy
     - wayqt
   companions:
     - eww

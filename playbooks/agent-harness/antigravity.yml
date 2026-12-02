@@ -12,7 +12,8 @@
     antigravity_local_bin: "{{ antigravity_user_home }}/.local/bin"
     antigravity_install_url: "https://antigravity.google/cli/install.sh"
     antigravity_force_install: false
-    antigravity_install_gui: "{{ auto_enable_desktop | default(true) | bool }}"
+    antigravity_install_hub: false
+    antigravity_install_ide: false
     antigravity_state: present
     antigravity_hub_url: "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.11.0-6376446768316416/linux-x64/Antigravity.tar.gz"
     antigravity_ide_url: >-
@@ -60,49 +61,60 @@
 
     # -- Antigravity Hub and IDE (GUI) --
 
-    - name: Remove Antigravity Hub and IDE
+    - name: Remove Antigravity Hub
       when:
-        - antigravity_install_gui | default(false) | bool
+        - antigravity_install_hub | default(false) | bool
         - antigravity_state == 'absent'
       tags: ["antigravity", "agents", "uninstall"]
       block:
-        - name: Remove Antigravity Hub and IDE directories
+        - name: Remove Antigravity Hub directory
           ansible.builtin.file:
-            path: "{{ item }}"
+            path: /opt/antigravity
             state: absent
           become: true
-          loop:
-            - /opt/antigravity
-            - /opt/antigravity-ide
           tags: ["antigravity", "agents", "uninstall"]
 
-        - name: Remove Antigravity desktop files
+        - name: Remove Antigravity Hub desktop file
           ansible.builtin.file:
-            path: "{{ item }}"
+            path: /usr/share/applications/antigravity.desktop
             state: absent
           become: true
-          loop:
-            - /usr/share/applications/antigravity.desktop
-            - /usr/share/applications/antigravity-ide.desktop
           tags: ["antigravity", "agents", "uninstall"]
 
-    - name: Install Antigravity Hub and IDE
+    - name: Remove Antigravity IDE
       when:
-        - antigravity_install_gui | default(false) | bool
+        - antigravity_install_ide | default(false) | bool
+        - antigravity_state == 'absent'
+      tags: ["antigravity", "agents", "uninstall"]
+      block:
+        - name: Remove Antigravity IDE directory
+          ansible.builtin.file:
+            path: /opt/antigravity-ide
+            state: absent
+          become: true
+          tags: ["antigravity", "agents", "uninstall"]
+
+        - name: Remove Antigravity IDE desktop file
+          ansible.builtin.file:
+            path: /usr/share/applications/antigravity-ide.desktop
+            state: absent
+          become: true
+          tags: ["antigravity", "agents", "uninstall"]
+
+    - name: Install Antigravity Hub
+      when:
+        - antigravity_install_hub | default(false) | bool
         - antigravity_state == 'present'
       tags: ["antigravity", "agents", "install"]
       block:
-        - name: Ensure Antigravity destination directories exist
+        - name: Ensure Antigravity Hub directory exists
           ansible.builtin.file:
-            path: "{{ item }}"
+            path: /opt/antigravity
             state: directory
             owner: "{{ ansible_user_id }}"
             group: "{{ ansible_user_id }}"
             mode: "0755"
           become: true
-          loop:
-            - /opt/antigravity
-            - /opt/antigravity-ide
           tags: ["antigravity", "agents", "install"]
 
         - name: Check installed Antigravity Hub version
@@ -118,7 +130,8 @@
             - not (ansible_check_mode | default(false))
             - >-
               _antigravity_hub_installed.content is not defined or
-              (_antigravity_hub_installed.content | b64decode | trim != antigravity_hub_url)
+              (_antigravity_hub_installed.content | b64decode | trim != antigravity_hub_url) or
+              (antigravity_force_install | default(false) | bool)
           tags: ["antigravity", "agents", "install"]
           block:
             - name: Download Antigravity Hub package
@@ -147,6 +160,44 @@
               become: true
               tags: ["antigravity", "agents", "install"]
 
+          always:
+            - name: Clean up Antigravity Hub package
+              ansible.builtin.file:
+                path: /tmp/Antigravity.tar.gz
+                state: absent
+              tags: ["antigravity", "agents", "install"]
+
+        - name: Create desktop file for Antigravity Hub
+          ansible.builtin.copy:
+            dest: /usr/share/applications/antigravity.desktop
+            content: |
+              [Desktop Entry]
+              Name=Antigravity
+              Exec=/opt/antigravity/Antigravity-x64/antigravity
+              Icon=/opt/antigravity-ide/resources/app/resources/linux/code.png
+              Type=Application
+              Categories=Development;IDE;
+            mode: "0644"
+            backup: true
+          become: true
+          tags: ["antigravity", "agents", "install"]
+
+    - name: Install Antigravity IDE
+      when:
+        - antigravity_install_ide | default(false) | bool
+        - antigravity_state == 'present'
+      tags: ["antigravity", "agents", "install"]
+      block:
+        - name: Ensure Antigravity IDE directory exists
+          ansible.builtin.file:
+            path: /opt/antigravity-ide
+            state: directory
+            owner: "{{ ansible_user_id }}"
+            group: "{{ ansible_user_id }}"
+            mode: "0755"
+          become: true
+          tags: ["antigravity", "agents", "install"]
+
         - name: Check installed Antigravity IDE version
           ansible.builtin.slurp:
             src: /opt/antigravity-ide/.installed_url
@@ -160,7 +211,8 @@
             - not (ansible_check_mode | default(false))
             - >-
               _antigravity_ide_installed.content is not defined or
-              (_antigravity_ide_installed.content | b64decode | trim != antigravity_ide_url)
+              (_antigravity_ide_installed.content | b64decode | trim != antigravity_ide_url) or
+              (antigravity_force_install | default(false) | bool)
           tags: ["antigravity", "agents", "install"]
           block:
             - name: Download Antigravity IDE package
@@ -191,6 +243,13 @@
               become: true
               tags: ["antigravity", "agents", "install"]
 
+          always:
+            - name: Clean up Antigravity IDE package
+              ansible.builtin.file:
+                path: /tmp/Antigravity_IDE.tar.gz
+                state: absent
+              tags: ["antigravity", "agents", "install"]
+
         - name: Create desktop file for Antigravity IDE
           ansible.builtin.copy:
             dest: /usr/share/applications/antigravity-ide.desktop
@@ -198,21 +257,6 @@
               [Desktop Entry]
               Name=Antigravity IDE
               Exec=/opt/antigravity-ide/antigravity-ide %F
-              Icon=/opt/antigravity-ide/resources/app/resources/linux/code.png
-              Type=Application
-              Categories=Development;IDE;
-            mode: "0644"
-            backup: true
-          become: true
-          tags: ["antigravity", "agents", "install"]
-
-        - name: Create desktop file for Antigravity Hub
-          ansible.builtin.copy:
-            dest: /usr/share/applications/antigravity.desktop
-            content: |
-              [Desktop Entry]
-              Name=Antigravity
-              Exec=/opt/antigravity/Antigravity-x64/antigravity
               Icon=/opt/antigravity-ide/resources/app/resources/linux/code.png
               Type=Application
               Categories=Development;IDE;

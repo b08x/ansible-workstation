@@ -126,7 +126,7 @@ user_vscode_force_install: false
 user_vscode_extensions:
   - ahmadawais.shades-of-purple
   - anseki.vscode-color
-  - anthropic.claude-code
+  - backnotprop.plannotator-webview
   - batisteo.vscode-django
   - beardedbear.beardedicons
   - bierner.markdown-mermaid
@@ -134,24 +134,33 @@ user_vscode_extensions:
   - castwide.solargraph
   - catppuccin.catppuccin-vsc-icons
   - davidanson.vscode-markdownlint
+  - djlynn03.add-to-git-ignore
   - donjayamanne.python-environment-manager
   - donjayamanne.python-extension-pack
   - dracula-theme.theme-dracula
   - dreamcatcher45.podmanager
   - eliverlara.sweet-vscode-icons
   - enkia.tokyo-night
+  - eww-yuck.yuck
+  - ewwwdp.darker-horizon
   - file-icons.file-icons
+  - foxundermoon.shell-format
   - github.github-vscode-theme
   - github.vscode-github-actions
   - google.google-antigravity
   - hangxingliu.vscode-systemd-support
+  - huggingface.huggingface-vscode-chat
   - johnpapa.winteriscoming
+  - jordanknight.gitignoretrackedfles
   - kameshkotwani.google-search
   - kevinrose.vsc-python-indent
   - kuscamara.yamllint-fix
+  - ldez.ignore-files
+  - maciejdems.add-to-gitignore
   - magicstack.magicpython
   - mechatroner.rainbow-csv
   - miguelsolorio.fluent-icons
+  - mikesoft.vscode-antigravity-cli-launcher
   - misogi.ruby-rubocop
   - mistralai.mistral-vibe-code
   - ms-azuretools.vscode-containers
@@ -176,10 +185,14 @@ user_vscode_extensions:
   - onatm.open-in-new-window
   - onlyati.quadlet-lsp
   - openai.chatgpt
+  - openai.codex-audio
+  - quentinguidee.gitignore-ultimate
   - redhat.ansible
   - redhat.vscode-openshift-connector
   - redhat.vscode-redhat-account
   - redhat.vscode-yaml
+  - robbowen.synthwave-vscode
+  - samuelcolvin.jinjahtml
   - sdras.night-owl
   - shakram02.bash-beautify
   - shopify.ruby-lsp

@@ -1,0 +1,78 @@
+---
+# Standalone installer for the Mistral Vibe CLI.
+# Config files and MCP definitions are managed by Yadm dotfiles (Layer 2).
+
+- name: Mistral Vibe CLI
+  hosts: workstations
+  become: false
+  gather_facts: false
+  vars:
+    mistral_vibe_user: "{{ user.name | default(ansible_user_id) }}"
+    mistral_vibe_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    mistral_vibe_local_bin: "{{ mistral_vibe_user_home }}/.local/bin"
+    mistral_vibe_install_url: "https://mistral.ai/vibe/install.sh"
+    mistral_vibe_force_install: false
+  # An explicit setup task always gathers fresh facts. gathering = smart in
+  # ansible.cfg would otherwise reuse cached facts from a root play such as
+  # workstation.yml, where ansible_user_dir is /root.
+  pre_tasks:
+    - name: Gather facts as unprivileged connection user
+      ansible.builtin.setup:
+      tags: ["always"]
+
+    - name: Check if Mistral Vibe binary exists
+      ansible.builtin.stat:
+        path: "{{ mistral_vibe_local_bin }}/vibe"
+      register: _mistral_vibe_binary_stat
+      tags: ["mistral_vibe", "assert", "always"]
+
+    - name: Check for curl and bash availability
+      ansible.builtin.command:
+        cmd: which curl bash
+      register: _mistral_vibe_prereq_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      tags: ["mistral_vibe", "assert", "always"]
+
+    - name: Assert curl and bash are available when Mistral Vibe needs installing
+      ansible.builtin.assert:
+        that:
+          - (_mistral_vibe_prereq_check.rc | default(1)) == 0
+        fail_msg: >-
+          curl or bash was not found in PATH and the Vibe binary is not
+          installed at {{ mistral_vibe_local_bin }}/vibe (or mistral_vibe_force_install is true).
+        quiet: false
+      when: >-
+        (not (_mistral_vibe_binary_stat.stat.exists | default(false))) or
+        (mistral_vibe_force_install | default(false) | bool)
+      tags: ["mistral_vibe", "assert", "always"]
+  tasks:
+    - name: Install Mistral Vibe CLI
+      when:
+        - (_mistral_vibe_prereq_check.rc | default(1)) == 0
+        - >-
+          (not (_mistral_vibe_binary_stat.stat.exists | default(false))) or
+          (mistral_vibe_force_install | default(false) | bool)
+      tags: ["mistral_vibe", "agents"]
+      block:
+        - name: Download Mistral Vibe install script
+          ansible.builtin.get_url:
+            url: "{{ mistral_vibe_install_url }}"
+            dest: /tmp/mistral_vibe_install.sh
+            mode: "0755"
+          tags: ["mistral_vibe", "agents"]
+
+        - name: Execute Mistral Vibe install script
+          ansible.builtin.command:
+            cmd: bash /tmp/mistral_vibe_install.sh
+          environment:
+            PATH: "{{ mistral_vibe_local_bin }}:{{ ansible_env.PATH }}"
+          changed_when: true
+          tags: ["mistral_vibe", "agents"]
+      always:
+        - name: Clean up Mistral Vibe install script
+          ansible.builtin.file:
+            path: /tmp/mistral_vibe_install.sh
+            state: absent
+          tags: ["mistral_vibe", "agents"]
