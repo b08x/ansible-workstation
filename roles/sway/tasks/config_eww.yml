@@ -40,7 +40,6 @@
         - windows/sidebar.yuck
         - windows/powermenu.yuck
         - windows/workspaces.yuck
-        - windows/brightness.yuck
         - windows/calendar.yuck
         - windows/audio.yuck
 
@@ -67,10 +66,7 @@
         - idle-toggle
         - brightness-set
         - audio-control
-        - daemons/containers-status
-        - daemons/kvm-status
-        - daemons/gpu-status
-        - daemons/system-metrics
+        - daemons/bluetooth-status
         - daemons/network-status
         - daemons/audio-status
         - daemons/idle-status

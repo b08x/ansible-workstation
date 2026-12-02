@@ -2,17 +2,9 @@
 (include "colors.yuck")
 
 ;; Pollers & Daemons
-(defpoll container_info :interval "3s" :initial "{\"count\": 0, \"runtime\": \"none\"}"
-  "~/.config/eww/scripts/daemons/containers-status")
-
-(defpoll kvm_info :interval "5s" :initial "{\"vms\": 0}"
-  "~/.config/eww/scripts/daemons/kvm-status")
-
-(defpoll gpu_info :interval "5s" :initial "{\"util\": \"N/A\", \"vram\": \"N/A\"}"
-  "~/.config/eww/scripts/daemons/gpu-status")
-
-(defpoll sys_info :interval "2s" :initial "{\"load\": \"0.00 0.00 0.00\", \"mem\": \"0%\", \"failed\": 0}"
-  "~/.config/eww/scripts/daemons/system-metrics")
+(defpoll bt_info :interval "5s"
+                 :initial "{\"available\": false, \"powered\": false, \"connected\": 0, \"device\": \"\", \"status\": \"Unavailable\", \"tooltip\": \"No Bluetooth adapter detected\"}"
+  "~/.config/eww/scripts/daemons/bluetooth-status")
 
 (defpoll net_info :interval "5s" :initial "{\"status\": \"down\", \"name\": \"Disconnected\", \"kind\": \"disconnected\"}"
   "~/.config/eww/scripts/daemons/network-status")
@@ -41,7 +33,6 @@
 ;; Visibility state variables
 (defvar sidebar_visible false)
 (defvar powermenu_visible false)
-(defvar brightness_visible false)
 (defvar calendar_visible false)
 (defvar audio_visible false)
 (defvar idle_active true)
@@ -51,6 +42,5 @@
 (include "windows/bottom-bar.yuck")
 (include "windows/sidebar.yuck")
 (include "windows/powermenu.yuck")
-(include "windows/brightness.yuck")
 (include "windows/calendar.yuck")
 (include "windows/audio.yuck")

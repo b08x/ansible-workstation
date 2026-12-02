@@ -54,17 +54,11 @@
         (label :class "status-icon"
                :text "${battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}")
         (label :class "status-text" :text "${battery_info.capacity}%"))
-      (eventbox :visible {brightness_info.available}
-                :onscroll "~/.config/eww/scripts/brightness-set {} &"
-        (button :class "status-pill brightness-pill"
-                :onclick "~/.config/eww/scripts/manage toggle brightness-popup &"
-                :tooltip "Brightness: ${brightness_info.percent}% (${brightness_info.backend})"
-          (status-pill-content :icon "󰃠" :text "${brightness_info.percent}%")))
       (button :class "status-pill net-pill"
               :onclick "nm-connection-editor &"
-        (status-pill-content
-          :icon "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"
-          :text "${net_info.name}"))
+              :tooltip "${net_info.name} (${net_info.status})"
+        (label :class "status-icon"
+               :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"))
       (eventbox :onscroll "~/.config/eww/scripts/audio-control volume sink {} &"
         (button :class "status-pill audio-pill ${audio_info.sink.muted ? 'muted' : ''}"
                 :onclick "~/.config/eww/scripts/manage toggle audio-popup &"
@@ -87,7 +81,4 @@
               "${idle_info.active ? '󰌾' : '󰅶'}")
       (button :class "toggle-btn sidebar-btn"
               :onclick "~/.config/eww/scripts/manage toggle sidebar &"
-              "󰒓")
-      (button :class "toggle-btn power-btn"
-              :onclick "~/.config/eww/scripts/manage toggle powermenu &"
-              "󰐥"))))
+              "󰒓"))))

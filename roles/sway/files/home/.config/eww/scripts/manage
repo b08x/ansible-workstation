@@ -6,7 +6,7 @@ command -v eww >/dev/null 2>&1 || exit 0
 action="${1:-toggle}"
 widget="${2:-sidebar}"
 
-OVERLAYS=("sidebar" "powermenu" "brightness-popup" "calendar-popup" "audio-popup")
+OVERLAYS=("sidebar" "powermenu" "calendar-popup" "audio-popup")
 
 normalize_widget() {
     case "$1" in
@@ -47,21 +47,10 @@ state_var_for() {
     case "$1" in
         sidebar) echo "sidebar_visible" ;;
         powermenu) echo "powermenu_visible" ;;
-        brightness-popup) echo "brightness_visible" ;;
         calendar-popup) echo "calendar_visible" ;;
         audio-popup) echo "audio_visible" ;;
         *) echo "" ;;
     esac
-}
-
-get_state() {
-    local var_name
-    var_name="$(state_var_for "$1")"
-    if [ -n "$var_name" ]; then
-        eww get "$var_name"
-    else
-        echo "false"
-    fi
 }
 
 close_siblings() {

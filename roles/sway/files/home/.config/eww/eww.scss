@@ -153,8 +153,8 @@ menu {
       }
     }
 
-    .brightness-pill .status-icon {
-      color: $x3;
+    .net-pill .status-icon {
+      margin-right: 0;
     }
 
     .battery-pill .status-icon {
@@ -180,10 +180,6 @@ menu {
         color: $urgent;
         background-color: rgba($urgent, 0.15);
       }
-    }
-
-    .power-btn:hover {
-      color: $urgent;
     }
   }
 }
@@ -215,17 +211,85 @@ menu {
     padding: 12px;
     border-left: 3px solid $accent;
 
-    &.containers-card {
-      border-left-color: $x6;
-    }
-    &.kvm-card {
-      border-left-color: $x5;
-    }
-    &.gpu-card {
-      border-left-color: $x2;
-    }
-    &.host-card {
+    &.brightness-card {
       border-left-color: $x3;
+
+      .card-icon {
+        color: $x3;
+      }
+
+      .brightness-value {
+        color: $xfg;
+        font-size: 12px;
+        font-weight: bold;
+        min-width: 36px;
+      }
+
+      scale {
+        trough {
+          background-color: $xbg;
+          border-radius: 6px;
+          min-height: 8px;
+          min-width: 160px;
+
+          highlight {
+            background-color: $x3;
+            border-radius: 6px;
+          }
+
+          slider {
+            background-color: $xfg;
+            border-radius: 50%;
+            min-width: 14px;
+            min-height: 14px;
+            margin: -3px 0;
+          }
+        }
+      }
+    }
+
+    &.bluetooth-card {
+      border-left-color: $x6;
+
+      .card-icon {
+        color: $x6;
+      }
+
+      .bluetooth-btn {
+        border-radius: 6px;
+        padding: 4px;
+
+        &:hover {
+          background-color: rgba($accent, 0.15);
+        }
+      }
+    }
+
+    &.power-card {
+      border-left-color: $urgent;
+
+      .card-icon {
+        color: $urgent;
+      }
+
+      .sidebar-power-btn {
+        background-color: $xbg;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 12px;
+        font-weight: bold;
+        color: $xfg;
+
+        &:hover {
+          background-color: $accent;
+          color: $xbg;
+        }
+
+        &.poweroff:hover {
+          background-color: $urgent;
+          color: $xfg;
+        }
+      }
     }
 
     .card-title {
@@ -245,16 +309,8 @@ menu {
     .card-value-row {
       margin: 2px 0;
       font-size: 12px;
-      .card-sublabel {
-        color: $x7;
-        margin-right: 6px;
-      }
       .card-value {
         color: $xfg;
-      }
-      .text-urgent {
-        color: $urgent;
-        font-weight: bold;
       }
     }
   }
@@ -304,48 +360,6 @@ menu {
       padding: 8px 16px;
       &:hover {
         color: $xfg;
-      }
-    }
-  }
-}
-
-// Brightness Popup Styles
-.brightness-popup {
-  @include popup-surface;
-  padding: 10px 14px;
-
-  .brightness-icon {
-    color: $x3;
-    font-size: 15px;
-    margin-right: 8px;
-  }
-
-  .brightness-value {
-    color: $xfg;
-    font-size: 12px;
-    font-weight: bold;
-    margin-left: 8px;
-    min-width: 36px;
-  }
-
-  scale {
-    trough {
-      background-color: $x8;
-      border-radius: 6px;
-      min-height: 8px;
-      min-width: 120px;
-
-      highlight {
-        background-color: $x3;
-        border-radius: 6px;
-      }
-
-      slider {
-        background-color: $xfg;
-        border-radius: 50%;
-        min-width: 14px;
-        min-height: 14px;
-        margin: -3px 0;
       }
     }
   }

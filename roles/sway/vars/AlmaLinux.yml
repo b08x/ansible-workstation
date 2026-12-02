@@ -9,26 +9,27 @@ _sway_distro_packages:
     - swaylock
     - foot
   companions:
-    - waybar
-    - kanshi
-    - rofi-wayland
-    - mako
-    - kitty
-    - papirus-icon-theme
-    - kvantum
     - gsettings-desktop-schemas
+    - kanshi
+    - kitty
+    - kvantum
+    - mako
+    - papirus-icon-theme
+    - rofi-wayland
+    - waybar
   tools:
-    - grim
-    - slurp
-    - wl-clipboard
-    - pavucontrol
-    - nm-connection-editor
-    - playerctl
+    - blueman
     - brightnessctl
     - ddcutil
     - flatpak
-    - jetbrains-mono-fonts
     - fontawesome-6-free-fonts
+    - grim
+    - jetbrains-mono-fonts
+    - nm-connection-editor
+    - pavucontrol
+    - playerctl
+    - slurp
+    - wl-clipboard
   greetd:
     - greetd
     - tuigreet

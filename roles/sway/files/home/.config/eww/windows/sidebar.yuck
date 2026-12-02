@@ -1,15 +1,25 @@
 (defwindow sidebar
   :monitor 0
+  :namespace "eww-sidebar"
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
   :geometry (geometry :x "16px"
                       :y "16px"
                       :width "340px"
                       :height "620px"
                       :anchor "top right")
-  :stacking "overlay"
   (revealer :transition "crossfade"
             :reveal sidebar_visible
             :duration "200ms"
     (sidebar-widget)))
+
+(defwidget sidebar-power-btn [class icon label cmd]
+  (button :class "sidebar-power-btn ${class}"
+          :onclick "~/.config/eww/scripts/manage hide sidebar; ${cmd}"
+    (box :orientation "horizontal" :space-evenly false :spacing 8
+      (label :text icon)
+      (label :text label))))
 
 (defwidget sidebar-widget []
   (box :class "sidebar-pane"
@@ -19,71 +29,63 @@
     (box :class "sidebar-header"
          :orientation "horizontal"
          :space-evenly false
-      (label :class "header-title" :text "Telemetry & Systems" :hexpand true :halign "start")
+      (label :class "header-title" :text "System Controls" :hexpand true :halign "start")
       (button :class "close-btn" :onclick "~/.config/eww/scripts/manage hide sidebar &" "󰅖"))
 
-    (box :class "metric-card containers-card"
+    (box :class "metric-card brightness-card"
+         :visible {brightness_info.available}
          :orientation "vertical"
          :space-evenly false
-         :spacing 6
+         :spacing 8
       (box :class "card-title"
            :orientation "horizontal"
            :space-evenly false
-        (label :class "card-icon" :text "󰡨")
-        (label :class "card-label" :text "Containers (${container_info.runtime})"))
-      (box :class "card-value-row"
-           :orientation "horizontal"
-        (label :class "card-value" :text "${container_info.count} active containers")))
+        (label :class "card-icon" :text "󰃠")
+        (label :class "card-label" :text "Brightness" :hexpand true :halign "start")
+        (label :class "brightness-value" :text "${brightness_info.percent}%"))
+      (scale :class "brightness-scale"
+             :hexpand true
+             :min 0
+             :max 101
+             :value {brightness_info.percent}
+             :onchange "~/.config/eww/scripts/brightness-set {} &"))
 
-    (box :class "metric-card kvm-card"
+    (box :class "metric-card bluetooth-card"
          :orientation "vertical"
          :space-evenly false
          :spacing 6
-      (box :class "card-title"
-           :orientation "horizontal"
-           :space-evenly false
-        (label :class "card-icon" :text "󰢹")
-        (label :class "card-label" :text "Virtual Machines (KVM)"))
-      (box :class "card-value-row"
-           :orientation "horizontal"
-        (label :class "card-value" :text "${kvm_info.vms} running domains")))
+      (button :class "bluetooth-btn"
+              :onclick "blueman-manager &"
+              :tooltip "${bt_info.tooltip}"
+        (box :orientation "vertical"
+             :space-evenly false
+             :spacing 6
+          (box :class "card-title"
+               :orientation "horizontal"
+               :space-evenly false
+            (label :class "card-icon" :text "${bt_info.powered ? '󰂯' : '󰂲'}")
+            (label :class "card-label" :text "Bluetooth" :hexpand true :halign "start"))
+          (box :class "card-value-row"
+               :orientation "horizontal"
+               :space-evenly false
+            (label :class "card-value"
+                   :text "${bt_info.connected > 0 ? '${bt_info.device} (${bt_info.connected} connected)' : bt_info.status}")))))
 
-    (box :class "metric-card gpu-card"
+    (box :class "metric-card power-card"
          :orientation "vertical"
          :space-evenly false
-         :spacing 6
+         :spacing 8
       (box :class "card-title"
            :orientation "horizontal"
            :space-evenly false
-        (label :class "card-icon" :text "󰢮")
-        (label :class "card-label" :text "GPU & Acceleration"))
-      (box :class "card-value-row"
-           :orientation "horizontal"
-        (label :class "card-sublabel" :text "Util: ")
-        (label :class "card-value" :text "${gpu_info.util}"))
-      (box :class "card-value-row"
-           :orientation "horizontal"
-        (label :class "card-sublabel" :text "VRAM: ")
-        (label :class "card-value" :text "${gpu_info.vram}")))
-
-    (box :class "metric-card host-card"
-         :orientation "vertical"
-         :space-evenly false
-         :spacing 6
-      (box :class "card-title"
-           :orientation "horizontal"
+        (label :class "card-icon" :text "󰐥")
+        (label :class "card-label" :text "Power"))
+      (box :class "sidebar-power-actions"
+           :orientation "vertical"
            :space-evenly false
-        (label :class "card-icon" :text "󰒋")
-        (label :class "card-label" :text "Host Health"))
-      (box :class "card-value-row"
-           :orientation "horizontal"
-        (label :class "card-sublabel" :text "Load: ")
-        (label :class "card-value" :text "${sys_info.load}"))
-      (box :class "card-value-row"
-           :orientation "horizontal"
-        (label :class "card-sublabel" :text "RAM: ")
-        (label :class "card-value" :text "${sys_info.mem}"))
-      (box :class "card-value-row"
-           :orientation "horizontal"
-        (label :class "card-sublabel" :text "Failed Units: ")
-        (label :class "card-value" :text "${sys_info.failed}")))))
+           :spacing 6
+        (sidebar-power-btn :class "lock" :icon "󰌾" :label "Lock" :cmd "swaylock -f -c ${lock_color} &")
+        (sidebar-power-btn :class "suspend" :icon "󰤄" :label "Suspend" :cmd "systemctl suspend &")
+        (sidebar-power-btn :class "logout" :icon "󰍃" :label "Log Out" :cmd "swaymsg exit &")
+        (sidebar-power-btn :class "reboot" :icon "󰜉" :label "Reboot" :cmd "systemctl reboot")
+        (sidebar-power-btn :class "poweroff" :icon "󰐥" :label "Power Off" :cmd "systemctl poweroff"))))))

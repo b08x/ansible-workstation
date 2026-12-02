@@ -24,6 +24,7 @@ _sway_distro_packages:
     - rofi
     - waybar
   tools:
+    - blueman
     - brightnessctl
     - ddcutil
     - flatpak
@@ -34,6 +35,7 @@ _sway_distro_packages:
     - playerctl
     - slurp
     - wl-clipboard
+    - wf-recorder
   greetd:
     - greetd
     - tuigreet

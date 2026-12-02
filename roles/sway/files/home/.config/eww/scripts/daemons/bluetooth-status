@@ -1,0 +1,115 @@
+#!/bin/bash
+set -euo pipefail
+
+python3 - <<'EOF'
+import json
+import shutil
+import subprocess
+
+
+def emit(
+    available: bool,
+    powered: bool,
+    connected: int,
+    device: str,
+    status: str,
+    tooltip: str,
+) -> None:
+    print(
+        json.dumps(
+            {
+                "available": available,
+                "powered": powered,
+                "connected": connected,
+                "device": device,
+                "status": status,
+                "tooltip": tooltip,
+            }
+        )
+    )
+
+
+def run_cmd(args: list[str]) -> str:
+    try:
+        res = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=3,
+        )
+        return res.stdout if res.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def is_rfkill_blocked() -> bool:
+    if not shutil.which("rfkill"):
+        return False
+    out = run_cmd(["rfkill", "list", "bluetooth"])
+    for line in out.splitlines():
+        stripped = line.strip()
+        if stripped in ("Soft blocked: yes", "Hard blocked: yes"):
+            return True
+    return False
+
+
+if not shutil.which("bluetoothctl"):
+    emit(False, False, 0, "", "Unavailable", "No Bluetooth adapter detected")
+    raise SystemExit(0)
+
+controllers_out = run_cmd(["bluetoothctl", "list"])
+has_controller = any(
+    line.strip().startswith("Controller ") for line in controllers_out.splitlines()
+)
+
+if not has_controller:
+    emit(False, False, 0, "", "Unavailable", "No Bluetooth adapter detected")
+    raise SystemExit(0)
+
+show_out = run_cmd(["bluetoothctl", "show"])
+powered_yes = any(
+    line.strip() == "Powered: yes" for line in show_out.splitlines()
+)
+powered = powered_yes and not is_rfkill_blocked()
+
+if not powered:
+    emit(True, False, 0, "", "Off", "Bluetooth Off")
+    raise SystemExit(0)
+
+connected_devices: list[str] = []
+conn_out = run_cmd(["bluetoothctl", "devices", "Connected"])
+for line in conn_out.splitlines():
+    stripped = line.strip()
+    if stripped.startswith("Device "):
+        parts = stripped.split(" ", 2)
+        if len(parts) >= 3 and parts[2].strip():
+            connected_devices.append(parts[2].strip())
+        elif len(parts) >= 2:
+            connected_devices.append(parts[1].strip())
+
+if not connected_devices:
+    # Fallback for older bluez versions where `devices Connected` is unsupported
+    devs_out = run_cmd(["bluetoothctl", "devices"])
+    for line in devs_out.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("Device "):
+            continue
+        parts = stripped.split(" ", 2)
+        mac = parts[1].strip() if len(parts) >= 2 else ""
+        name = parts[2].strip() if len(parts) >= 3 else mac
+        if not mac:
+            continue
+        info_out = run_cmd(["bluetoothctl", "info", mac])
+        if any(il.strip() == "Connected: yes" for il in info_out.splitlines()):
+            connected_devices.append(name or mac)
+
+count = len(connected_devices)
+first_device = connected_devices[0] if count > 0 else ""
+
+if count > 0:
+    tooltip = f"Connected: {first_device}" if count == 1 else f"Connected: {first_device} (+{count - 1} more)"
+    emit(True, True, count, first_device, "Connected", tooltip)
+else:
+    emit(True, True, 0, "", "On", "Bluetooth On (0 connected)")
+EOF
