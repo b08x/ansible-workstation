@@ -49,10 +49,19 @@
       vt = {{ sway_greetd_vt | default(1) }}
 
       [default_session]
-      command = "{{ sway_greetd_command | default('tuigreet --time --remember --remember-user-session --cmd sway') }}"
+      command = "{{ _desktop_greetd_cmd | replace('\\', '\\\\') | replace('"', '\\"') }}"
       user = "{{ sway_greetd_user | default('greetd') }}"
     dest: /etc/greetd/config.toml
     mode: "0644"
     backup: true
+  vars:
+    _desktop_greetd_sway_cmd: >-
+      {{ "'systemd-cat --identifier=" ~ (sway_journald_identifier | default('sway'))
+         ~ " sway" ~ (" --debug" if (sway_debug_logging | default(false) | bool) else "") ~ "'"
+         if (sway_journald_logging | default(true) | bool)
+         else ("'sway --debug'" if (sway_debug_logging | default(false) | bool) else "sway") }}
+    _desktop_greetd_cmd: >-
+      {{ sway_greetd_command if sway_greetd_command is defined
+         else ('tuigreet --time --remember --remember-user-session --cmd ' ~ _desktop_greetd_sway_cmd) }}
   when: _desktop_login_manager == 'greetd'
   tags: ["desktop", "system", "login_manager"]

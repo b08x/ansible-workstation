@@ -39,3 +39,27 @@
       (both must be positive integers with dpms timeout >= lock timeout).
     quiet: true
   tags: ["sway", "assert", "always"]
+
+- name: Assert valid Sway journald and greetd logging configuration
+  ansible.builtin.assert:
+    that:
+      - sway_journald_logging is defined
+      - sway_journald_logging is boolean
+      - sway_debug_logging is defined
+      - sway_debug_logging is boolean
+      - (not (sway_journald_logging | bool)) or (sway_journald_identifier is defined)
+      - (not (sway_journald_logging | bool)) or (sway_journald_identifier is string)
+      - (not (sway_journald_logging | bool)) or (sway_journald_identifier | trim | length > 0)
+      - (not (sway_journald_logging | bool)) or (sway_journald_identifier is match('^[A-Za-z0-9._-]+$'))
+      - sway_greetd_command is defined
+      - sway_greetd_command is string
+      - sway_greetd_command | trim | length > 0
+    fail_msg: >-
+      Invalid Sway logging/greetd configuration:
+      sway_journald_logging='{{ sway_journald_logging | default('') }}' (must be boolean),
+      sway_debug_logging='{{ sway_debug_logging | default('') }}' (must be boolean),
+      sway_journald_identifier='{{ sway_journald_identifier | default('') }}'
+      (must match ^[A-Za-z0-9._-]+$ when journald logging is enabled),
+      and sway_greetd_command must be a non-empty string.
+    quiet: true
+  tags: ["sway", "assert", "always"]

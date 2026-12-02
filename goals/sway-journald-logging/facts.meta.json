@@ -1,0 +1,31 @@
+{
+  "slug": "sway-journald-logging",
+  "createdAt": "2026-12-02T00:43:15-05:00",
+  "facts": [
+    {
+      "id": "fact-1",
+      "statement": "Sway is launched via greetd/tuigreet using sway_greetd_command rendered into /etc/greetd/config.toml.",
+      "automatedVerification": true
+    },
+    {
+      "id": "fact-2",
+      "statement": "When sway_journald_logging is true, tuigreet --cmd wraps sway with systemd-cat --identifier={{ sway_journald_identifier }}.",
+      "automatedVerification": true
+    },
+    {
+      "id": "fact-3",
+      "statement": "sway_journald_logging (bool, default true), sway_journald_identifier (str, default sway), and sway_debug_logging (bool, default false) are Tier 2 defaults in roles/sway/defaults/main.yml and meta/argument_specs.yml.",
+      "automatedVerification": true
+    },
+    {
+      "id": "fact-4",
+      "statement": "When sway_debug_logging is true, the Sway launch command includes --debug; by default it uses standard logging.",
+      "automatedVerification": true
+    },
+    {
+      "id": "fact-5",
+      "statement": "Pre-flight assertions validate sway_journald_logging, sway_journald_identifier, and sway_debug_logging types/values.",
+      "automatedVerification": true
+    }
+  ]
+}

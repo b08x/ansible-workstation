@@ -134,9 +134,29 @@ argument_specs:
           - sddm
           - lightdm
         description: List of display manager service names to stop and disable when greetd is enabled.
+      sway_journald_logging:
+        type: bool
+        default: true
+        description: Wrap Sway launch command in systemd-cat to forward stdout/stderr to systemd-journald.
+      sway_journald_identifier:
+        type: str
+        default: "sway"
+        description: Syslog/journald identifier passed to systemd-cat --identifier (queryable via journalctl -t).
+      sway_debug_logging:
+        type: bool
+        default: false
+        description: Pass --debug to sway for verbose compositor/wlroots diagnostics.
       sway_greetd_command:
         type: str
-        default: "tuigreet --time --remember --remember-user-session --cmd sway"
+        default: >-
+          tuigreet --time --remember --remember-user-session --cmd
+          {%- if sway_journald_logging | bool -%}
+          {{ " 'systemd-cat --identifier=" ~ sway_journald_identifier ~ " sway" ~ (" --debug" if sway_debug_logging | bool else "") ~ "'" }}
+          {%- elif sway_debug_logging | bool -%}
+          {{ " 'sway --debug'" }}
+          {%- else -%}
+          {{ " sway" }}
+          {%- endif -%}
         description: Command line executed by greetd for session selection and login.
       sway_greetd_user:
         type: str

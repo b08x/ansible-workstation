@@ -40,7 +40,18 @@ sway_conflicting_display_managers:
   - lightdm
 
 # greetd configuration options
-sway_greetd_command: "tuigreet --time --remember --remember-user-session --cmd sway"
+sway_journald_logging: true
+sway_journald_identifier: "sway"
+sway_debug_logging: false
+sway_greetd_command: >-
+  tuigreet --time --remember --remember-user-session --cmd
+  {%- if sway_journald_logging | bool -%}
+  {{ " 'systemd-cat --identifier=" ~ sway_journald_identifier ~ " sway" ~ (" --debug" if sway_debug_logging | bool else "") ~ "'" }}
+  {%- elif sway_debug_logging | bool -%}
+  {{ " 'sway --debug'" }}
+  {%- else -%}
+  {{ " sway" }}
+  {%- endif -%}
 sway_greetd_user: "greetd"
 sway_greetd_vt: 1
 

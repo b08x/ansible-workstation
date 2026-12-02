@@ -177,7 +177,10 @@ Units cleanly start when Sway initializes and terminate automatically upon sessi
 | `sway_manage_display_manager` | `true` | Configure greetd and disable conflicting display managers (GDM). |
 | `sway_manage_environment` | `true` | Deploy session environment files. |
 | `sway_conflicting_display_managers` | `["gdm", "cosmic-greeter", "sddm", "lightdm"]` | Display manager services to stop and disable when greetd is enabled. |
-| `sway_greetd_command` | `"tuigreet --time --remember --remember-user-session --cmd sway"` | Greeter command for greetd. |
+| `sway_journald_logging` | `true` | Wrap Sway launch command in `systemd-cat` to forward stdout/stderr to `systemd-journald`. |
+| `sway_journald_identifier` | `"sway"` | Syslog/journald identifier passed to `systemd-cat --identifier=...` (queryable via `journalctl -t <id>`). |
+| `sway_debug_logging` | `false` | Pass `--debug` to `sway` for verbose compositor/wlroots diagnostics. |
+| `sway_greetd_command` | `"tuigreet --time --remember --remember-user-session --cmd 'systemd-cat --identifier=sway sway'"` | Greeter command for `greetd` (composed from `sway_journald_logging`, `sway_journald_identifier`, and `sway_debug_logging`). |
 | `sway_greetd_user` | `"greetd"` | Daemon user for greetd. |
 | `sway_greetd_vt` | `1` | Virtual terminal for greetd greeter. |
 | `sway_environment_vars` | *(dict)* | Environment key-value mapping for Wayland sessions. |
