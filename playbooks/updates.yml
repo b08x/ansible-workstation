@@ -1,0 +1,272 @@
+---
+# Standalone OPT-IN update preview and opt-in apply playbook.
+#
+# Run examples:
+#   ansible-playbook playbooks/updates.yml                                          # preview updates on workstations
+#   ansible-playbook playbooks/updates.yml --tags assert --check                    # pre-flight only
+#   ansible-playbook playbooks/updates.yml -e target_hosts=localhost --check        # preview on localhost
+#   ansible-playbook playbooks/updates.yml -e apply_updates=true --tags apply         # apply DNF/Flatpak/toolchain updates (OPT-IN, never runs by default)
+#   ansible-playbook playbooks/updates.yml -e update_use_agent_runner=false          # skip agent-runner summary formatting
+#   ansible-playbook playbooks/updates.yml -e update_runner=vibe                     # use vibe runner for summary
+#
+# Opt-in: no entry playbook (playbooks/workstation.yml, local.yml) imports this
+# file. Running this playbook is the only way to preview or apply updates.
+#
+# Variable summary (play `vars`; see the vars block below):
+#   updates_assert_enabled     gate the pre-flight assertion block (default true)
+#   update_use_agent_runner    gate the agent-runner summary formatting (default true)
+#   update_runner             agent runner binary name (default 'opencode';
+#                              supported: opencode, codex, vibe, agy)
+#   apply_updates             OPT-IN flag to actually apply updates via DNF/Flatpak/
+#                              toolchain managers (default false — NEVER runs by default)
+#
+# Precedence caveat: play `vars` outrank group_vars/host_vars, so overrides
+# must be passed via extra vars (-e update_*=...) only. This is deliberate —
+# the playbook owns its defaults (agent-harness precedent).
+#
+# Privilege model: per-task become. The play runs unprivileged (become: false)
+# and facts are gathered as the connection user. Tasks that need root (applying
+# DNF updates, some Flatpak system updates) escalate with become: true.
+# The update_preview module itself is read-only and never requires escalation.
+#
+# Check-mode safety: the update_preview module has supports_check_mode=True
+# and changed=always false — --check runs are green and mutate nothing.
+# Apply tasks are gated by not (ansible_check_mode) to ensure they never run
+# under --check, regardless of apply_updates flag.
+#
+# Layer boundary: the playbook owns ONLY Layer-1 package management. It reads
+# user-scoped manager states (flatpak --user, npm, bun, cargo, go, uv) under
+# the workstation user's context, but never writes into $HOME. User
+# configuration and data stay with Yadm / user space (Layer 2).
+
+- name: Update preview and opt-in apply
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: false
+  gather_facts: false
+  vars:
+    updates_assert_enabled: true
+    update_use_agent_runner: true
+    update_runner: "opencode"
+    apply_updates: false
+
+  pre_tasks:
+    - name: Gather facts as unprivileged connection user
+      ansible.builtin.setup:
+      tags: ["always"]
+
+    - name: Probe for global group variables
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+      register: _updates_group_vars_stat
+      check_mode: false
+      tags: ["always", "updates", "assert"]
+
+    - name: Load global group variables when user is not defined
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../inventory/group_vars/all.yml"
+      when: (_updates_group_vars_stat.stat.exists | default(false)) and (user is not defined)
+      tags: ["always", "updates", "assert"]
+
+    - name: Pre-flight assertions (Fail-Fast Pattern)
+      when: updates_assert_enabled | default(true) | bool
+      tags: ["updates", "assert", "always"]
+      block:
+        - name: Assert Ansible facts are gathered
+          ansible.builtin.assert:
+            that:
+              - ansible_os_family is defined
+              - ansible_distribution is defined
+            fail_msg: >-
+              Ansible facts must be gathered before running updates playbook.
+              Ensure 'gather_facts: true' is set or execute 'ansible.builtin.setup'.
+            quiet: true
+
+        - name: Assert supported OS family
+          ansible.builtin.assert:
+            that:
+              - ansible_os_family == 'RedHat'
+            fail_msg: >-
+              Updates playbook is only supported on RedHat-family distributions.
+              Current host is {{ ansible_distribution | default('Unknown') }}
+              ({{ ansible_os_family | default('Unknown') }}).
+            quiet: true
+
+        - name: Assert supported package manager
+          ansible.builtin.assert:
+            that:
+              - ansible_pkg_mgr in ['dnf', 'dnf5']
+            fail_msg: >-
+              The updates playbook requires the dnf/dnf5 package manager.
+              Current host reports '{{ ansible_pkg_mgr | default("Unknown") }}'.
+            quiet: true
+
+  tasks:
+    - name: Run update_preview module to inspect pending updates
+      update_preview:
+        user_home: "{{ user.home | default(ansible_user_dir | default(lookup('env', 'HOME'))) }}"
+        user_name: "{{ user.name | default(ansible_user_id | default(lookup('env', 'USER'))) }}"
+      register: _updates_preview
+      changed_when: false
+      check_mode: false
+      tags: ["updates"]
+
+    - name: Set agent-runner tempfile path
+      ansible.builtin.set_fact:
+        update_preview_tempfile: "/tmp/updates-preview-{{ inventory_hostname }}.json"
+      tags: ["updates"]
+
+    - name: Write update_preview payload to tempfile on control node
+      ansible.builtin.copy:
+        content: "{{ _updates_preview | to_nice_json }}"
+        dest: "{{ update_preview_tempfile }}"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      tags: ["updates"]
+
+    - name: Generate summary via agent runner
+      when: update_use_agent_runner | default(true) | bool
+      tags: ["updates"]
+      block:
+        - name: Invoke agent runner for summary
+          ansible.builtin.command: >-
+            {{ playbook_dir }}/../scripts/summarize_updates.py
+            --runner "{{ update_runner }}"
+            "{{ update_preview_tempfile }}"
+          delegate_to: localhost
+          become: false
+          register: _updates_agent_summary
+          changed_when: false
+          ignore_errors: true
+
+      rescue:
+        - name: Note agent runner invocation failure
+          ansible.builtin.debug:
+            msg: "Agent runner script failed on control node; falling back to deterministic summary"
+          delegate_to: localhost
+          become: false
+
+    - name: Display summary
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}:
+          {% if update_use_agent_runner | default(true) | bool %}
+          {{ _updates_agent_summary.stdout | default(_updates_preview.summary) }}
+          {% else %}
+          {{ _updates_preview.summary }}
+          {% endif %}
+      tags: ["updates"]
+
+    - name: Clean up tempfile on control node
+      ansible.builtin.file:
+        path: "{{ update_preview_tempfile | default('/tmp/updates-preview-undefined.json') }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      tags: ["always", "updates"]
+
+    - name: Apply updates (OPT-IN — never runs by default)
+      when:
+        - apply_updates | default(false) | bool
+        - not (ansible_check_mode | bool)
+      tags: ["apply", "never"]
+      block:
+        - name: Verify connection user can escalate to root
+          ansible.builtin.command:
+            cmd: id -u
+          register: _updates_effective_uid
+          changed_when: false
+          check_mode: false
+          become: true
+
+        - name: Assert effective root privileges before applying updates
+          ansible.builtin.assert:
+            that:
+              - _updates_effective_uid.stdout | trim == '0'
+            fail_msg: >-
+              Applying updates escalates to root (DNF/Flatpak system applies).
+              The escalated identity check (id -u) did not return 0 — passwordless
+              sudo is required on this host before updates can be applied.
+            quiet: true
+
+        - name: Apply DNF updates
+          ansible.builtin.dnf:
+            name: "*"
+            state: distro-sync
+            update_cache: true
+          become: true
+          register: _updates_dnf_result
+          when: ansible_pkg_mgr in ['dnf', 'dnf5']
+
+        - name: Apply Flatpak system updates
+          ansible.builtin.command:
+            cmd: flatpak update --system -y
+          become: true
+          register: _updates_flatpak_system_result
+          changed_when: _updates_flatpak_system_result.stdout | default('') | length > 0
+          when: ansible_pkg_mgr in ['dnf', 'dnf5']
+
+        - name: Apply Flatpak user updates
+          ansible.builtin.command:
+            cmd: flatpak update --user -y
+          become: false
+          register: _updates_flatpak_user_result
+          changed_when: _updates_flatpak_user_result.stdout | default('') | length > 0
+
+        - name: Apply npm global updates
+          ansible.builtin.command:
+            cmd: npm update -g
+          become: false
+          register: _updates_npm_result
+          changed_when: _updates_npm_result.stdout | default('') | length > 0
+
+        - name: Apply bun global updates
+          ansible.builtin.command:
+            cmd: bun upgrade -g
+          become: false
+          register: _updates_bun_result
+          changed_when: _updates_bun_result.stdout | default('') | length > 0
+
+        - name: Apply cargo updates
+          ansible.builtin.command:
+            cmd: cargo install-update -a
+          become: false
+          register: _updates_cargo_result
+          changed_when: _updates_cargo_result.stdout | default('') | length > 0
+
+        - name: Apply go binary updates
+          ansible.builtin.command:
+            cmd: "go list -m -u all | grep -v '^\\s' | xargs -r go get -u"
+          become: false
+          register: _updates_go_result
+          changed_when: _updates_go_result.stdout | default('') | length > 0
+
+        - name: Apply uv tool updates
+          ansible.builtin.command:
+            cmd: uv tool upgrade --all
+          become: false
+          register: _updates_uv_result
+          changed_when: _updates_uv_result.stdout | default('') | length > 0
+
+        - name: Report reboot requirement after apply
+          ansible.builtin.debug:
+            msg: >-
+              REBOOT MAY BE REQUIRED:
+              {{ _updates_preview.reboot_required_packages | default([]) | join(', ') }}
+          when: _updates_preview.reboot_required_packages | default([]) | length > 0
+
+      rescue:
+        - name: Report apply failure diagnostics
+          ansible.builtin.debug:
+            msg: >-
+              FAILED to apply updates on {{ inventory_hostname }}:
+              DNF: {{ _updates_dnf_result.msg | default('skipped') }}
+              Flatpak: {{ (_updates_flatpak_system_result.msg | default('')) | default(_updates_flatpak_user_result.msg | default('skipped')) }}
+              npm: {{ _updates_npm_result.msg | default('skipped') }}
+              bun: {{ _updates_bun_result.msg | default('skipped') }}
+              cargo: {{ _updates_cargo_result.msg | default('skipped') }}
+              go: {{ _updates_go_result.msg | default('skipped') }}
+              uv: {{ _updates_uv_result.msg | default('skipped') }}
+          when: not (ansible_check_mode | bool)

@@ -1,0 +1,4 @@
+[profiles.update_summarizer]
+sandbox_mode = "read-only"
+approval_policy = "never"
+model_instructions_file = ".codex/agents/update-summarizer.md"

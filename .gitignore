@@ -177,7 +177,9 @@ cython_debug/
 # Ansible
 .ansible/
 
-.opencode/
+# opencode: local state ignored, repo agent configs tracked
+.opencode/*
+!.opencode/agents/
 
 .idea/
 .ai/
