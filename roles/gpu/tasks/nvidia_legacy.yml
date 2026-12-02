@@ -25,31 +25,64 @@
   register: _gpu_legacy_cuda_repo_removal
   tags: ["gpu", "nvidia"]
 
-- name: Detect legacy RPM Fusion NVIDIA driver packages
+- name: Detect legacy RPM Fusion NVIDIA driver packages (xorg-x11-drv-nvidia*)
   ansible.builtin.command:
     argv:
       - rpm
       - -qa
       - xorg-x11-drv-nvidia*
-      - nvidia-kmod-common
-      - cuda-drivers
-  register: _gpu_legacy_rpmfusion_driver
+  register: _gpu_legacy_rpmfusion_packages
   changed_when: false
   failed_when: false
   check_mode: false
   tags: ["gpu", "nvidia"]
 
-- name: Remove legacy RPM Fusion NVIDIA driver packages
+- name: Detect packages installed from CUDA repositories using repoquery
   ansible.builtin.command:
-    cmd: dnf -y remove 'xorg-x11-drv-nvidia*'
+    argv:
+      - dnf
+      - repoquery
+      - --installed
+      - --qf
+      - '%{from_repo}|%{name}\n'
+  register: _gpu_repoquery_all
+  changed_when: false
+  check_mode: false
+  tags: ["gpu", "nvidia"]
+
+- name: Build list of packages to remove from CUDA repos
+  ansible.builtin.set_fact:
+    _gpu_cuda_orphan_packages: >-
+      {{ _gpu_repoquery_all.stdout_lines | default([])
+         | reject('match', '^\s*$')
+         | select('match', '(?i).*cuda.*\|.*')
+         | map('regex_replace', '^.*\|', '')
+         | list }}
+  tags: ["gpu", "nvidia"]
+
+- name: Build removal package list
+  ansible.builtin.set_fact:
+    _gpu_legacy_removal_packages: >-
+      {{ (['xorg-x11-drv-nvidia*']
+          if (_gpu_legacy_rpmfusion_packages.stdout_lines | default([])) | length > 0
+          else [])
+         + (_gpu_cuda_orphan_packages | default([])) }}
+  when: >-
+    (_gpu_legacy_rpmfusion_packages.stdout_lines | default([])) | length > 0 or
+    (_gpu_cuda_orphan_packages | default([])) | length > 0
+  tags: ["gpu", "nvidia"]
+
+- name: Remove legacy NVIDIA packages
+  ansible.builtin.command:
+    argv: "{{ ['dnf', '-y', 'remove'] + (_gpu_legacy_removal_packages | default([])) }}"
   register: _gpu_legacy_driver_removal
   changed_when: true
-  when: (_gpu_legacy_rpmfusion_driver.stdout_lines | default([])) | length > 0
+  when: (_gpu_legacy_removal_packages | default([])) | length > 0
   tags: ["gpu", "nvidia"]
 
 - name: Distro-sync after legacy driver removal
   ansible.builtin.command:
-    cmd: dnf -q -y distro-sync
+    cmd: dnf -q -y distro-sync --allowerasing
   register: _gpu_legacy_distro_sync
   changed_when: _gpu_legacy_driver_removal is changed
   when: >-

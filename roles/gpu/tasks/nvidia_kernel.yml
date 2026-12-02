@@ -1,11 +1,19 @@
 ---
 # NVIDIA systemd services, kernel command-line arguments, and nouveau blacklist
 
+- name: Probe NVIDIA power management unit files
+  ansible.builtin.stat:
+    path: "/usr/lib/systemd/system/{{ item }}"
+  loop: "{{ gpu_nvidia_power_services }}"
+  register: _gpu_power_units
+  when: gpu_nvidia_power_management | default(true) | bool
+  tags: ["gpu", "nvidia"]
+
 - name: Enable NVIDIA power management services
   ansible.builtin.systemd:
-    name: "{{ item }}"
+    name: "{{ item.item }}"
     enabled: true
-  loop: "{{ gpu_nvidia_power_services }}"
+  loop: "{{ _gpu_power_units.results | selectattr('stat.exists', 'equalto', true) | list }}"
   when: gpu_nvidia_power_management | default(true) | bool
   tags: ["gpu", "nvidia"]
 
