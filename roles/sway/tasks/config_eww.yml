@@ -36,6 +36,7 @@
         mode: "0644"
       loop:
         - eww.yuck
+        - windows/backdrop.yuck
         - windows/bottom-bar.yuck
         - windows/sidebar.yuck
         - windows/powermenu.yuck

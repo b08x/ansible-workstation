@@ -1,0 +1,14 @@
+(defwindow overlay-backdrop
+  :monitor 0
+  :namespace "eww-backdrop"
+  :stacking "overlay"
+  :exclusive false
+  :focusable "none"
+  :geometry (geometry :x "0%"
+                      :y "0%"
+                      :width "100%"
+                      :height "100%"
+                      :anchor "center")
+  (eventbox :class "overlay-backdrop"
+            :onclick "~/.config/eww/scripts/manage close-all &"
+    (box :class "overlay-backdrop-fill")))

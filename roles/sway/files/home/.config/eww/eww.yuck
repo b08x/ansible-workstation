@@ -38,6 +38,7 @@
 (defvar idle_active true)
 
 ;; Include window definitions
+(include "windows/backdrop.yuck")
 (include "windows/workspaces.yuck")
 (include "windows/bottom-bar.yuck")
 (include "windows/sidebar.yuck")

@@ -73,6 +73,7 @@ close_siblings() {
 
 init_widgets() {
     close_siblings ""
+    close_window overlay-backdrop
     set_sway_mode default
     open_window bottom-bar
 }
@@ -93,6 +94,7 @@ show_widget() {
         set_sway_mode default
     fi
 
+    open_window overlay-backdrop
     open_window "$target"
     eww update "${var_name}=true"
 
@@ -113,6 +115,7 @@ hide_widget() {
 
     eww update "${var_name}=false"
     close_window "$target"
+    close_window overlay-backdrop
 
     if [ "$target" = "powermenu" ]; then
         set_sway_mode default
@@ -128,6 +131,12 @@ toggle_widget() {
     fi
 }
 
+close_all() {
+    close_siblings ""
+    close_window overlay-backdrop
+    set_sway_mode default
+}
+
 case "$action" in
     init)
         init_widgets
@@ -141,8 +150,11 @@ case "$action" in
     toggle)
         toggle_widget "$widget"
         ;;
+    close-all|hide-all)
+        close_all
+        ;;
     *)
-        echo "Usage: $0 {init|show|hide|toggle} [window_name]" >&2
+        echo "Usage: $0 {init|show|hide|toggle|close-all|hide-all} [window_name]" >&2
         exit 1
         ;;
 esac

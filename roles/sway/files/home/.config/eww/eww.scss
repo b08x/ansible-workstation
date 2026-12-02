@@ -19,6 +19,12 @@ window {
   color: $xfg;
 }
 
+// Transparent click-outside-to-close backdrop
+.overlay-backdrop,
+.overlay-backdrop-fill {
+  background-color: rgba(0, 0, 0, 0.01);
+}
+
 // GTK3 context menus (e.g. systray right-click)
 menu {
   background-color: $xbg;
