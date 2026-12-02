@@ -9,6 +9,8 @@
   loop:
     - gtk-3.0
     - gtk-4.0
+    - qt5ct
+    - qt6ct
     - Kvantum
     - mako
   tags: ["sway", "config", "apps"]
