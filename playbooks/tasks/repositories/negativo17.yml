@@ -20,6 +20,7 @@
       {{ 'fedora-' ~ ansible_distribution_major_version
          if ansible_distribution == 'Fedora'
          else 'epel-' ~ ansible_distribution_major_version }}
+  tags: ["negativo17", "repositories", "repos"]
 
 - name: Import Negativo 17 GPG key
   ansible.builtin.rpm_key:
