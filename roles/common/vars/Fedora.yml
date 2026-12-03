@@ -3,11 +3,13 @@ _common_distro_packages:
   - aria2
   - audit
   - bind-utils
+  - cmake
   - curl
   - eza
   - fastfetch
   - fd-find
   - flatpak
+  - ffmpegthumbnailer
   - fzf
   - git
   - golang
@@ -26,6 +28,7 @@ _common_distro_packages:
   - openssl-devel
   - pinentry-tty
   - policycoreutils-python-utils
+  - python3-pillow-devel
   - ruby-devel
   - ruby-build
   - ruby-build-rbenv
