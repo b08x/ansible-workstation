@@ -25,6 +25,9 @@ https://github.com/ansible-collections/ansible.mcp.git
 ansible-mcp-server:
 https://docs.ansible.com/projects/vscode-ansible/mcp/#ansible-development-tools-mcp-server
 
+linux-mcp-server:
+https://github.com/rhel-lightspeed/linux-mcp-server
+context7: '/rhel-lightspeed/linux-mcp-server' '/websites/rhel-lightspeed_github_io_linux-mcp-server'
 
 ## skills
 
