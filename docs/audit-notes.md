@@ -27,7 +27,7 @@ documentation in this repository. These notes apply across all documents in
 ## Uncertainty Labels
 
 Session counts, friction metrics, satisfaction ratings, and cost estimates are
-drawn from the code-insights corpus (`~/.code-insights/data.db`) filtered to 46
+drawn from the code-insights corpus (`~/.code-insights/data.db`) filtered to 76
 project entries whose paths or names match the workstation/Ansible project
 lineage (paths containing `workstation`, `Syncopated/ansible`,
 `syncopated/ansible`, `ansible-collection`, `syncopated-ansible`, `ansible-rhel`,
@@ -57,6 +57,6 @@ in the code-insights database.
 None. All codebase claims were gathered within the evidence ladder budget
 (self-sourced via `fd`, `read_file`, `bash` on the repository structure) or
 from code-insights reports (read-only SQLite queries via `ci-report.js`). The
-expanded corpus search (querying across 46 project entries by path and name
+expanded corpus search (querying across 76 project entries by path and name
 patterns) was performed via read-only SQL queries through the `ci-report.js`
 query interface.
