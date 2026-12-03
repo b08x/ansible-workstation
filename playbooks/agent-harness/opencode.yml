@@ -42,7 +42,7 @@
         fail_msg: >-
           npm was not found in PATH and the OpenCode binary is not installed
           at {{ opencode_local_bin }}/opencode (or opencode_force_install is true).
-          Install nodejs/npm via the base role (roles/common) before running
+          Install nodejs/npm via playbooks/dev-tools.yml before running
           this playbook.
         quiet: false
       when: >-

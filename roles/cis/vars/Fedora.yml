@@ -1,0 +1,6 @@
+---
+# Fedora security baseline packages for cis role
+cis_distro_packages:
+  - audit
+  - openssh-server
+  - policycoreutils-python-utils

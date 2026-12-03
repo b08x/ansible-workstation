@@ -1,0 +1,31 @@
+---
+# defaults file for cis role
+
+cis_assert_enabled: true
+cis_allow_containers: false
+cis_profile: "workstation"
+cis_level: 2
+
+cis_packages_enabled: true
+cis_hardening_enabled: true
+cis_hardening_auditd_enabled: true
+cis_hardening_sshd_enabled: true
+cis_hardening_crypto_enabled: true
+cis_hardening_limits_enabled: true
+
+cis_auditd_max_log_file: 32
+cis_auditd_num_logs: 16
+cis_auditd_space_left: 75
+cis_auditd_admin_space_left: 50
+cis_auditd_rules_immutable: false
+
+cis_sshd_permit_root_login: "no"
+cis_sshd_client_alive_interval: 300
+cis_sshd_client_alive_count_max: 3
+cis_sshd_max_auth_tries: 4
+
+cis_crypto_policy: "DEFAULT"
+
+cis_enforce_umask: true
+cis_default_umask: "027"
+cis_disable_coredumps: true

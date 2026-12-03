@@ -46,7 +46,7 @@ workstation_prompt_reboot: true
 # pull_enable_containerd: true
 
 # ==============================================================================
-# Tier 2 — Role: common (31 variables)
+# Tier 2 — Role: cis (replacing common)
 # ==============================================================================
 
 # Enable pre-flight environment, platform, and privilege assertions
@@ -771,7 +771,7 @@ sway_manage_display_manager: true
 # user_firstboot_marker_machine_tags:
 #   - system
 #   - repos
-#   - common
+#   - cis
 #   - tuning
 #   - networking
 #   - gpu

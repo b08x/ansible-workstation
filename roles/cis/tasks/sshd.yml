@@ -1,0 +1,32 @@
+---
+# tasks file for SSH daemon hardening in roles/cis
+
+- name: Ensure /etc/ssh/sshd_config.d directory exists
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    mode: "0755"
+  tags: ["cis", "hardening", "sshd"]
+
+- name: Deploy declarative SSH hardening drop-in configuration
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/50-workstation-cis.conf
+    mode: "0600"
+    backup: true
+    content: |
+      # Managed by Ansible roles/cis (CIS Level {{ cis_level | default(2) }} {{ cis_profile | default('workstation') | capitalize }})
+      PermitRootLogin {{ cis_sshd_permit_root_login | default('no') }}
+      ClientAliveInterval {{ cis_sshd_client_alive_interval | default(300) }}
+      ClientAliveCountMax {{ cis_sshd_client_alive_count_max | default(3) }}
+      MaxAuthTries {{ cis_sshd_max_auth_tries | default(4) }}
+  notify: restart sshd
+  tags: ["cis", "hardening", "sshd"]
+
+- name: Ensure sshd service is enabled and started
+  ansible.builtin.systemd:
+    name: sshd
+    enabled: true
+    state: started
+  when: ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+  ignore_errors: "{{ ansible_check_mode }}"
+  tags: ["cis", "hardening", "sshd"]

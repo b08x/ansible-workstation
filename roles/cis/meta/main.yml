@@ -1,0 +1,28 @@
+---
+galaxy_info:
+  author: b08x
+  description: >-
+    Syncopated CIS baseline hardening role (auditd, sshd, crypto policy,
+    limits/umask, and security packages) with profile, level, and container guards.
+  company: Syncopated
+  license: MIT
+
+  min_ansible_version: "2.15"
+
+  platforms:
+    - name: Fedora
+      versions:
+        - all
+    - name: EL
+      versions:
+        - "9"
+        - "10"
+
+  galaxy_tags:
+    - cis
+    - hardening
+    - security
+    - workstation
+    - server
+
+dependencies: []

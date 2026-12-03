@@ -1,0 +1,18 @@
+---
+_cli_tools_packages:
+  - aria2
+  - bat
+  - curl
+  - fd-find
+  - fzf
+  - git
+  - htop
+  - jq
+  - lnav
+  - pinentry-tty
+  - ranger
+  - rsync
+  - tar
+  - unzip
+  - zoxide
+  - zsh

@@ -1,0 +1,50 @@
+---
+# tasks file for cis role (dispatcher)
+
+- name: Display CIS role configuration
+  ansible.builtin.debug:
+    msg: "CIS role: profile={{ cis_profile }}, level={{ cis_level }}, allow_containers={{ cis_allow_containers }}"
+  tags: ["cis", "always"]
+
+- name: Run pre-flight assertions for cis role
+  ansible.builtin.include_tasks: assert.yml
+  when: cis_assert_enabled | default(true) | bool
+  tags: ["cis", "assert", "always"]
+
+- name: Include CIS baseline package installation tasks
+  ansible.builtin.include_tasks: packages.yml
+  when: cis_packages_enabled | default(true) | bool
+  tags: ["cis", "packages"]
+
+- name: Include auditd hardening tasks (CIS Level 2)
+  ansible.builtin.include_tasks: auditd.yml
+  when:
+    - cis_hardening_enabled | default(true) | bool
+    - cis_hardening_auditd_enabled | default(true) | bool
+    - (cis_level | int) >= 2
+  tags: ["cis", "hardening", "auditd"]
+
+- name: Include SSH daemon hardening tasks
+  ansible.builtin.include_tasks: sshd.yml
+  when:
+    - cis_hardening_enabled | default(true) | bool
+    - cis_hardening_sshd_enabled | default(true) | bool
+  tags: ["cis", "hardening", "sshd"]
+
+- name: Include system crypto policy tasks
+  ansible.builtin.include_tasks: crypto.yml
+  when:
+    - cis_hardening_enabled | default(true) | bool
+    - cis_hardening_crypto_enabled | default(true) | bool
+  tags: ["cis", "hardening", "crypto"]
+
+- name: Include limits and umask hardening tasks
+  ansible.builtin.include_tasks: limits.yml
+  when:
+    - cis_hardening_enabled | default(true) | bool
+    - cis_hardening_limits_enabled | default(true) | bool
+  tags: ["cis", "hardening", "limits"]
+
+- name: Flush handlers for cis role
+  ansible.builtin.meta: flush_handlers
+  tags: ["cis", "hardening"]

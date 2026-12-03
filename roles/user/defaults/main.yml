@@ -278,7 +278,8 @@ user_firstboot_marker_force: false
 user_firstboot_marker_machine_tags:
   - system
   - repos
-  - common
+  - base
+  - cis
   - tuning
   - networking
   - gpu

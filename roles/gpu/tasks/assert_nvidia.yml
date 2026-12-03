@@ -13,7 +13,7 @@
   ansible.builtin.include_tasks: assert_nvidia_repos.yml
   tags: ["gpu", "assert", "always"]
 
-- name: Probe GPU vendor via PCI sysfs (fallback when common was not run)
+- name: Probe GPU vendor via PCI sysfs (fallback when base hardware probes were not run)
   ansible.builtin.command:
     argv:
       - sh

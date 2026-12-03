@@ -1,0 +1,25 @@
+---
+# tasks file for CIS baseline security packages
+
+- name: Include distribution package variables
+  ansible.builtin.include_vars:
+    file: "{{ _cis_distro_vars }}"
+  vars:
+    _cis_distro_vars: >-
+      {{ lookup('ansible.builtin.first_found',
+                files=[ansible_distribution ~ '.yml', ansible_os_family ~ '.yml'],
+                paths=role_path ~ '/vars') }}
+  tags: ["cis", "packages", "distro"]
+
+- name: Install CIS baseline security packages
+  tags: ["cis", "packages"]
+  block:
+    - name: Install CIS baseline security packages
+      ansible.builtin.dnf:
+        name: "{{ cis_distro_packages }}"
+        state: present
+
+  rescue:
+    - name: Fail on CIS package installation error
+      ansible.builtin.fail:
+        msg: "Failed to install cis_distro_packages. Re-run with -vv to inspect."

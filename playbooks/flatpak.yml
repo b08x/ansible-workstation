@@ -1,0 +1,35 @@
+---
+- name: Configure Flathub and System Flatpaks
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: true
+  gather_facts: true
+
+  vars:
+    tools_install_flatpaks: false
+    tools_system_flatpaks: []
+
+  tasks:
+    - name: Ensure flatpak package is installed
+      ansible.builtin.dnf:
+        name: flatpak
+        state: present
+      when: tools_install_flatpaks | bool
+      tags: ["flatpak", "flatpaks", "flathub", "desktop"]
+
+    - name: Add Flathub remote repository
+      community.general.flatpak_remote:
+        name: flathub
+        flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+        state: present
+      when: tools_install_flatpaks | bool
+      tags: ["flatpak", "flatpaks", "flathub", "desktop"]
+
+    - name: Install system Flatpak applications
+      community.general.flatpak:
+        name: "{{ tools_system_flatpaks }}"
+        remote: flathub
+        state: present
+      when:
+        - tools_install_flatpaks | bool
+        - (tools_system_flatpaks | length) > 0
+      tags: ["flatpak", "flatpaks", "flathub", "desktop"]

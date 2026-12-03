@@ -1,0 +1,11 @@
+---
+_dev_tools_packages:
+  - gcc
+  - gcc-c++
+  - make
+  - cmake
+  - golang
+  - nodejs
+  - npm
+  - ruby-devel
+  - uv

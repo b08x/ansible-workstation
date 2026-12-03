@@ -26,7 +26,7 @@ ansible-playbook playbooks/agent-harness/claude.yml
 
 - **Tags**: `claude`, `agents` (plus `assert` + `always` on the pre-flight checks, so
   `--tags assert` runs the pre-flight only).
-- **Prerequisites**: npm — installed by the base role (`roles/common`
+- **Prerequisites**: npm — installed by `playbooks/dev-tools.yml`
   runtimes). The play fails fast in `pre_tasks` with a clear message when
   npm is absent and the binary is not yet installed (or
   `claude_force_install: true`).
@@ -47,7 +47,7 @@ ansible-playbook playbooks/agent-harness/opencode.yml
 
 - **Tags**: `opencode`, `agents` (plus `assert` + `always` on the pre-flight checks, so
   `--tags assert` runs the pre-flight only).
-- **Prerequisites**: npm — installed by the base role (`roles/common`
+- **Prerequisites**: npm — installed by `playbooks/dev-tools.yml`
   runtimes). The play fails fast in `pre_tasks` with a clear message when
   npm is absent and the binary is not yet installed (or
   `opencode_force_install: true`).

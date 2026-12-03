@@ -2,5 +2,7 @@
 # Distribution specific variables for Fedora
 _tuning_distro_packages:
   - zram-generator
+  - kernel-devel
   - kernel-tools
+  - lm_sensors-devel
   - tuned

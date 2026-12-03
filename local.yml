@@ -37,7 +37,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -61,7 +62,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -84,7 +86,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -112,7 +115,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -137,7 +141,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -165,7 +170,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -188,7 +194,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -211,7 +218,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -235,14 +243,14 @@
         backup: true
         validate: "visudo -cf %s"
       when: workstation_user != 'root'
-      tags: ["sudoers", "common", "system"]
+      tags: ["sudoers", "base", "cis", "system"]
 
     - name: Ensure /etc/system-release symlink exists
       ansible.builtin.file:
         src: /etc/os-release
         dest: /etc/system-release
         state: link
-      tags: ["common", "system"]
+      tags: ["base", "cis", "system"]
 
     - name: Pre-flight capability detection
       check_mode: false
@@ -250,7 +258,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",
@@ -420,10 +429,10 @@
         nobest: true
       tags: ["upgrade", "repos", "system"]
 
-    - name: Execute common role
+    - name: Execute cis role
       ansible.builtin.include_role:
-        name: common
-      tags: ["common", "system", "assert"]
+        name: cis
+      tags: ["base", "cis", "system", "assert"]
 
     - name: Execute tuning role
       ansible.builtin.include_role:
@@ -481,7 +490,8 @@
         [
           "system",
           "repos",
-          "common",
+          "base",
+          "cis",
           "tuning",
           "gpu",
           "networking",

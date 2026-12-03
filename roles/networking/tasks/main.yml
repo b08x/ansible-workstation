@@ -10,3 +10,8 @@
   ansible.builtin.include_tasks: assert.yml
   when: networking_assert_enabled | default(true) | bool
   tags: ["networking", "assert", "always"]
+
+- name: Install baseline networking packages
+  ansible.builtin.include_tasks: packages.yml
+  when: networking_packages_enabled | default(true) | bool
+  tags: ["networking", "packages"]

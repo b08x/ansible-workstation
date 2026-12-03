@@ -1,0 +1,88 @@
+---
+# Pre-flight assertions for cis role (Fail-Fast Pattern)
+
+- name: Assert Ansible facts are gathered
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family is defined
+      - ansible_distribution is defined
+    fail_msg: "Ansible facts must be gathered before executing the cis role."
+    quiet: true
+  tags: ["cis", "assert", "always"]
+
+- name: Assert supported OS family and distribution
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == 'RedHat'
+      - ansible_distribution in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
+    fail_msg: >-
+      The cis role only supports RedHat-family distributions.
+      Current host is {{ ansible_distribution | default('Unknown') }}.
+    quiet: true
+  tags: ["cis", "assert", "always"]
+
+- name: Assert DNF package manager is active
+  ansible.builtin.assert:
+    that:
+      - ansible_pkg_mgr in ['dnf', 'dnf5']
+    fail_msg: >-
+      The cis role requires the dnf package manager.
+      Active package manager is '{{ ansible_pkg_mgr | default('unknown') }}'.
+    quiet: true
+  tags: ["cis", "assert", "always"]
+
+- name: Assert systemd is the active init manager
+  ansible.builtin.assert:
+    that:
+      - ansible_service_mgr == 'systemd'
+    fail_msg: >-
+      The cis role manages systemd services. Active service manager is
+      '{{ ansible_service_mgr | default('unknown') }}' (expected 'systemd').
+    quiet: true
+  when:
+    - not (cis_allow_containers | default(false) | bool)
+    - ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+  tags: ["cis", "assert", "always"]
+
+- name: Verify target host effective user ID
+  ansible.builtin.command: id -u
+  register: _cis_effective_uid
+  changed_when: false
+  check_mode: false
+  tags: ["cis", "assert", "always"]
+
+- name: Assert effective root privileges
+  ansible.builtin.assert:
+    that:
+      - _cis_effective_uid.stdout | trim == '0'
+    fail_msg: "The cis role requires root privileges. Ensure 'become: true' is enabled."
+    quiet: true
+  tags: ["cis", "assert", "always"]
+
+- name: Assert valid cis_profile and cis_level
+  ansible.builtin.assert:
+    that:
+      - cis_profile in ['workstation', 'server']
+      - cis_level | int in [1, 2]
+    fail_msg: >-
+      Invalid CIS configuration: cis_profile='{{ cis_profile }}' (must be 'workstation' or 'server'),
+      cis_level='{{ cis_level }}' (must be 1 or 2).
+    quiet: true
+  tags: ["cis", "assert", "always"]
+
+- name: Assert CIS boolean gates are valid booleans
+  ansible.builtin.assert:
+    that:
+      - cis_assert_enabled is boolean
+      - cis_allow_containers is boolean
+      - cis_packages_enabled is boolean
+      - cis_hardening_enabled is boolean
+      - cis_hardening_auditd_enabled is boolean
+      - cis_hardening_sshd_enabled is boolean
+      - cis_hardening_crypto_enabled is boolean
+      - cis_hardening_limits_enabled is boolean
+      - cis_enforce_umask is boolean
+      - cis_disable_coredumps is boolean
+    fail_msg: "All CIS feature/hardening gates must be boolean values."
+    quiet: true
+  tags: ["cis", "assert", "always"]

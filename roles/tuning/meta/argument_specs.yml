@@ -56,6 +56,13 @@ argument_specs:
         type: bool
         description: State of irqbalance service.
         default: false
+      tuning_tuned_enabled:
+        type: bool
+        description: Enable tuned daemon and profile enforcement.
+        default: true
+      tuning_tuned_profile:
+        type: str
+        description: Active tuned profile (defaults to recommended_tuned_profile or throughput-performance).
       tuning_groups:
         type: list
         elements: str

@@ -1,0 +1,21 @@
+---
+- name: Install Terminal CLI Tools
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Load distribution CLI tool package list
+      ansible.builtin.include_vars:
+        file: "{{ lookup('ansible.builtin.first_found', _cli_tools_var_files) }}"
+      vars:
+        _cli_tools_var_files:
+          - "vars/cli_tools_{{ ansible_distribution }}.yml"
+          - "vars/cli_tools_EL.yml"
+      tags: ["cli-tools", "packages", "zsh"]
+
+    - name: Install terminal CLI tools
+      ansible.builtin.dnf:
+        name: "{{ _cli_tools_packages }}"
+        state: present
+      tags: ["cli-tools", "packages", "zsh"]

@@ -2,7 +2,7 @@
 # Pre-flight assertions for tools role (Fail-Fast Pattern)
 # Scope: the role owns host-level GUI utilities only (VS Code, system
 # Flatpaks, input-remapper); user-space toolchains live in roles/user and
-# baseline utilities in roles/common, so no target-user or Go toolchain
+# baseline utilities in playbooks/cli-tools.yml, so no target-user or Go toolchain
 # assertions remain here.
 
 - name: Assert Ansible facts are gathered

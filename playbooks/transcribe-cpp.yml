@@ -201,7 +201,7 @@
               - (_transcribe_build_prereqs.rc | default(1)) == 0
             fail_msg: >-
               The transcribe.cpp build toolchain is incomplete. Install git,
-              cmake, make, and gcc-c++ (dnf, or the common role developer
+              cmake, make, and gcc-c++ (dnf, or playbooks/dev-tools.yml
               package sets) before running this playbook.
             quiet: true
           when: >-

@@ -1,0 +1,110 @@
+---
+argument_specs:
+  main:
+    short_description: CIS baseline hardening role for Fedora and EL workstations/servers
+    description:
+      - Configures auditd, sshd, system crypto policy, umask, core dump limits, and security baseline packages.
+      - Enforces cis_profile (workstation | server), cis_level (1 | 2), and container/headless guards.
+    options:
+      cis_assert_enabled:
+        type: bool
+        default: true
+        description: Enable pre-flight assertions.
+      cis_allow_containers:
+        type: bool
+        default: false
+        description: Permit execution inside container guests (skips systemd init assertion).
+      cis_profile:
+        type: str
+        default: workstation
+        choices:
+          - workstation
+          - server
+        description: Target CIS profile.
+      cis_level:
+        type: int
+        default: 2
+        choices:
+          - 1
+          - 2
+        description: CIS benchmark level.
+      cis_packages_enabled:
+        type: bool
+        default: true
+        description: Install security baseline packages.
+      cis_hardening_enabled:
+        type: bool
+        default: true
+        description: Master gate for CIS hardening tasks.
+      cis_hardening_auditd_enabled:
+        type: bool
+        default: true
+        description: Enable auditd hardening (requires cis_level >= 2).
+      cis_hardening_sshd_enabled:
+        type: bool
+        default: true
+        description: Enable SSH daemon hardening and service.
+      cis_hardening_crypto_enabled:
+        type: bool
+        default: true
+        description: Enable system crypto policy enforcement.
+      cis_hardening_limits_enabled:
+        type: bool
+        default: true
+        description: Enable umask and core dump limits.
+      cis_auditd_max_log_file:
+        type: int
+        default: 32
+        description: Max audit log size in MB.
+      cis_auditd_num_logs:
+        type: int
+        default: 16
+        description: Number of rotated audit logs.
+      cis_auditd_space_left:
+        type: int
+        default: 75
+        description: Space left warning threshold in MB.
+      cis_auditd_admin_space_left:
+        type: int
+        default: 50
+        description: Admin space left threshold in MB.
+      cis_auditd_rules_immutable:
+        type: bool
+        default: false
+        description: Append -e 2 immutable flag to audit rules.
+      cis_sshd_permit_root_login:
+        type: str
+        default: "no"
+        description: SSH PermitRootLogin directive.
+      cis_sshd_client_alive_interval:
+        type: int
+        default: 300
+        description: SSH ClientAliveInterval in seconds.
+      cis_sshd_client_alive_count_max:
+        type: int
+        default: 3
+        description: SSH ClientAliveCountMax.
+      cis_sshd_max_auth_tries:
+        type: int
+        default: 4
+        description: SSH MaxAuthTries.
+      cis_crypto_policy:
+        type: str
+        default: DEFAULT
+        choices:
+          - DEFAULT
+          - FUTURE
+          - FIPS
+        description: System crypto policy.
+      cis_enforce_umask:
+        type: bool
+        default: true
+        description: Deploy /etc/profile.d/50-workstation-umask.sh.
+      cis_default_umask:
+        type: str
+        default: "027"
+        description: Restrictive umask value.
+      cis_disable_coredumps:
+        type: bool
+        default: true
+        description: Deploy /etc/security/limits.d/50-coredump-cis.conf.

@@ -1,8 +1,8 @@
 ---
 # tasks file for tools
-# Dispatches host-level GUI utilities: VS Code (real opt-in), system
-# Flatpaks, and input-remapper. User-space toolchains live in roles/user;
-# inxi/gitflow live in roles/common; homebrew was dropped.
+# Dispatches host-level utilities: gitflow, inxi, yadm, and GUI utilities
+# (VS Code, input-remapper under desktop/). System Flatpaks live in
+# playbooks/flatpak.yml; user-space toolchains live in roles/user.
 
 - name: Starting tools tasks
   ansible.builtin.debug:
@@ -14,22 +14,30 @@
   when: tools_assert_enabled | default(true) | bool
   tags: ["tools", "assert", "always"]
 
-- name: Include Flatpak management and application tasks
-  ansible.builtin.include_tasks: flatpak.yml
-  when:
-    - tools_install_gui_apps | default(false) | bool
-    - tools_install_flatpaks | default(false) | bool
-  tags: ["flathub", "flatpaks", "tools"]
+- name: Include gitflow installation tasks
+  ansible.builtin.include_tasks: gitflow.yml
+  when: tools_install_gitflow | default(true) | bool
+  tags: ["gitflow", "tools"]
+
+- name: Include inxi installation tasks
+  ansible.builtin.include_tasks: inxi.yml
+  when: tools_install_inxi | default(true) | bool
+  tags: ["inxi", "tools"]
+
+- name: Include yadm installation tasks
+  ansible.builtin.include_tasks: yadm.yml
+  when: tools_install_yadm | default(true) | bool
+  tags: ["yadm", "tools"]
 
 - name: Include input-remapper configuration tasks
-  ansible.builtin.include_tasks: input-remapper.yml
+  ansible.builtin.include_tasks: desktop/input-remapper.yml
   when:
     - tools_install_gui_apps | default(false) | bool
     - tools_install_input_remapper | default(false) | bool
   tags: ["input-remapper", "tools"]
 
 - name: Include Visual Studio Code installation tasks
-  ansible.builtin.include_tasks: vscode.yml
+  ansible.builtin.include_tasks: desktop/vscode.yml
   when:
     - tools_install_gui_apps | default(false) | bool
     - tools_vscode_install_method != 'none'

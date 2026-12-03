@@ -1,0 +1,46 @@
+---
+# ==============================================================================
+# Hardware Capability Auto-Detection
+# Detects virtualization, chassis type, CPU, and GPU vendor (NVIDIA/Intel/AMD)
+# Exports reusable Ansible facts for tuned profiles and downstream roles.
+# ==============================================================================
+
+- name: Perform hardware capability auto-detection
+  check_mode: false
+  tags: ["base", "hardware", "always"]
+  block:
+    - name: Run hardware capability probes
+      ansible.builtin.include_tasks: hardware_probes.yml
+
+    - name: Resolve hardware auto-detection facts
+      ansible.builtin.set_fact:
+        detected_gpu_vendor: "{{ _base_gpu_vendor_stat.stdout | default('none') | trim }}"
+        has_cuda: "{{ (_base_cuda_stat.rc | default(1)) == 0 }}"
+        has_vulkan: "{{ (_base_vulkan_stat.rc | default(1)) == 0 }}"
+        is_virtual_guest: "{{ (ansible_virtualization_role | default('')) == 'guest' }}"
+        detected_chassis_type: "{{ ansible_chassis_type | default('desktop') | lower }}"
+
+    - name: Calculate recommended tuned profile
+      ansible.builtin.set_fact:
+        recommended_tuned_profile: >-
+          {{
+            'virtual-guest'
+            if is_virtual_guest | bool
+            else (
+              'balanced'
+              if (detected_chassis_type in ['laptop', 'notebook', 'portable', 'subnotebook', 'convertible'])
+              else (
+                'accelerator-performance'
+                if ((detected_gpu_vendor == 'nvidia') or (has_cuda | bool))
+                else 'throughput-performance'
+              )
+            )
+          }}
+
+    - name: Display detected hardware capabilities
+      ansible.builtin.debug:
+        msg:
+          - "Host: {{ inventory_hostname }} ({{ ansible_architecture }})"
+          - "Chassis: {{ detected_chassis_type }} | Virtual Guest: {{ is_virtual_guest }}"
+          - "GPU Vendor: {{ detected_gpu_vendor }} | CUDA: {{ has_cuda }} | Vulkan: {{ has_vulkan }}"
+          - "Recommended Tuned Profile: {{ recommended_tuned_profile }}"

@@ -1,12 +1,22 @@
 ---
 # defaults file for tools
-# Defines default configuration and feature flags for host-level GUI
-# utilities. User-space toolchains moved to roles/user (bun, go, cargo,
-# gnome/vscode extensions); inxi and gitflow moved to roles/common;
-# homebrew was dropped from the migration surface entirely.
+# Defines default configuration and feature flags for host-level CLI
+# and GUI utilities. System Flatpaks moved to playbooks/flatpak.yml;
+# user-space toolchains live in roles/user.
 
 # Control pre-flight assertions (Fail-Fast Pattern)
 tools_assert_enabled: true
+
+# -- Host CLI Utilities --
+tools_install_inxi: true
+
+tools_install_gitflow: true
+tools_gitflow_force_install: false
+tools_gitflow_build_dir: "/tmp/gitflow-avh"
+
+tools_install_yadm: true
+tools_yadm_url: "https://github.com/TheLocehiliosan/yadm/raw/master/yadm"
+tools_yadm_force_install: false
 
 # -- Graphical Desktop Tools & Applications --
 
@@ -20,29 +30,6 @@ tools_install_gui_apps: >-
 # the extension list lives in roles/user as user_vscode_extensions)
 tools_vscode_install_method: "none"
 tools_vscode_force_install: false
-
-# System Flatpaks and Flathub Remote
-tools_install_flatpaks: "{{ tools_install_gui_apps | default(false) | bool }}"
-tools_system_flatpaks:
-  - app.devsuite.Ptyxis
-  - com.discordapp.Discord
-  - com.github.tchx84.Flatseal
-  - com.google.Chrome
-  - com.ranfdev.DistroShelf
-  - com.saivert.pwvucontrol
-  - io.dbeaver.DBeaverCommunity
-  - io.github.dvlv.boxbuddyrs
-  - io.github.flattool.Warehouse
-  - io.github.tanaybhomia.Whisp
-  - io.github.vikdevelop.SaveDesktop
-  - io.podman_desktop.PodmanDesktop
-  - org.audacityteam.Audacity
-  - org.cutwire.Drift
-  - org.darktable.Darktable
-  - org.easycoding.TunedSwitcher
-  - org.mozilla.firefox
-  - org.remmina.Remmina
-  - org.upscayl.Upscayl
 
 # input-remapper
 tools_install_input_remapper: "{{ tools_install_gui_apps | default(false) | bool }}"

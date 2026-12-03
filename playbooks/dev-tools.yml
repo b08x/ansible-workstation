@@ -1,0 +1,21 @@
+---
+- name: Install System Development Toolchains
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Load distribution development toolchain package list
+      ansible.builtin.include_vars:
+        file: "{{ lookup('ansible.builtin.first_found', _dev_tools_var_files) }}"
+      vars:
+        _dev_tools_var_files:
+          - "vars/dev_tools_{{ ansible_distribution }}.yml"
+          - "vars/dev_tools_EL.yml"
+      tags: ["dev-tools", "packages"]
+
+    - name: Install system development toolchains
+      ansible.builtin.dnf:
+        name: "{{ _dev_tools_packages }}"
+        state: present
+      tags: ["dev-tools", "packages"]

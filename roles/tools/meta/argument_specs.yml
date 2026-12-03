@@ -3,12 +3,40 @@
 
 argument_specs:
   main:
-    short_description: Tools role managing host-level GUI utilities (VS Code, system Flatpaks, input-remapper).
+    short_description: Tools role managing host-level CLI and GUI utilities (gitflow, inxi, yadm, VS Code, input-remapper).
     options:
       tools_assert_enabled:
         type: bool
         description: Enable pre-flight environment, platform, and privilege assertions.
         default: true
+      tools_install_inxi:
+        type: bool
+        description: Install inxi system information tool.
+        default: true
+      tools_install_gitflow:
+        type: bool
+        description: Install gitflow-avh (COPR on Fedora/EL10+, source on EL9).
+        default: true
+      tools_gitflow_force_install:
+        type: bool
+        description: Force gitflow source rebuild.
+        default: false
+      tools_gitflow_build_dir:
+        type: str
+        description: Scratch build directory for gitflow source build.
+        default: /tmp/gitflow-avh
+      tools_install_yadm:
+        type: bool
+        description: Install yadm dotfile manager.
+        default: true
+      tools_yadm_url:
+        type: str
+        description: Standalone yadm fallback download URL.
+        default: https://github.com/TheLocehiliosan/yadm/raw/master/yadm
+      tools_yadm_force_install:
+        type: bool
+        description: Force standalone yadm binary download.
+        default: false
       tools_install_gui_apps:
         type: bool
         description: >-
@@ -33,32 +61,6 @@ argument_specs:
         type: bool
         description: Force install VS Code even if the code binary exists.
         default: false
-      tools_install_flatpaks:
-        type: bool
-        description: Enable Flatpak package, Flathub remote, and Flatpak application installations.
-        default: "{{ tools_install_gui_apps | default(false) | bool }}"
-      tools_system_flatpaks:
-        type: list
-        elements: str
-        description: List of system Flatpak application IDs to install.
-        default:
-          - com.github.tchx84.Flatseal
-          - io.github.flattool.Warehouse
-          - io.github.dvlv.boxbuddyrs
-          - com.ranfdev.DistroShelf
-          - org.easycoding.TunedSwitcher
-          - app.devsuite.Ptyxis
-          - io.github.vikdevelop.SaveDesktop
-          - io.podman_desktop.PodmanDesktop
-          - io.github.tanaybhomia.Whisp
-          - org.remmina.Remmina
-          - org.cutwire.Drift
-          - org.darktable.Darktable
-          - io.dbeaver.DBeaverCommunity
-          - com.saivert.pwvucontrol
-          - com.discordapp.Discord
-          - org.upscayl.Upscayl
-          - org.audacityteam.Audacity
       tools_install_input_remapper:
         type: bool
         description: Install and configure the input-remapper service.

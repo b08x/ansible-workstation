@@ -1,0 +1,63 @@
+---
+# tasks file for yadm in tools role
+
+- name: Install yadm package or fallback to standalone binary
+  tags: ["yadm", "tools"]
+  block:
+    - name: Install yadm RPM package via DNF
+      ansible.builtin.dnf:
+        name: yadm
+        state: present
+      register: _tools_yadm_rpm_install
+      when: not (tools_yadm_force_install | default(false) | bool)
+
+  rescue:
+    - name: Warn on yadm RPM package installation failure
+      ansible.builtin.debug:
+        msg: >-
+          Native yadm RPM package installation failed.
+          Falling back to downloading the standalone binary from GitHub.
+
+    - name: Mark yadm RPM installation as failed
+      ansible.builtin.set_fact:
+        _tools_yadm_rpm_failed: true
+
+- name: Ensure user local bin directory exists
+  ansible.builtin.file:
+    path: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin"
+    state: directory
+    mode: "0755"
+  become: true
+  become_user: "{{ user.name }}"
+  when: (_tools_yadm_rpm_failed | default(false) | bool) or (tools_yadm_force_install | default(false) | bool)
+  tags: ["yadm", "tools"]
+
+- name: Download yadm binary from upstream GitHub
+  ansible.builtin.get_url:
+    url: "{{ tools_yadm_url | default('https://github.com/TheLocehiliosan/yadm/raw/master/yadm') }}"
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin/yadm"
+    mode: "0755"
+    force: "{{ tools_yadm_force_install | default(false) | bool }}"
+  become: true
+  become_user: "{{ user.name }}"
+  when: (_tools_yadm_rpm_failed | default(false) | bool) or (tools_yadm_force_install | default(false) | bool)
+  tags: ["yadm", "tools"]
+
+- name: Check for yadm executable availability
+  ansible.builtin.command: which yadm
+  environment:
+    PATH: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_env.PATH | default('') }}"
+  register: _tools_yadm_verify
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags: ["yadm", "tools"]
+
+- name: Assert yadm executable is present
+  ansible.builtin.assert:
+    that:
+      - (_tools_yadm_verify.rc | default(1)) == 0
+    fail_msg: "yadm is not available after package installation and fallback attempt."
+    success_msg: "yadm successfully verified at {{ _tools_yadm_verify.stdout | default('unknown') }}"
+    quiet: false
+  tags: ["yadm", "tools"]

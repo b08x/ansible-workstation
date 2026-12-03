@@ -1,0 +1,8 @@
+---
+# Distribution specific variables for Fedora
+_networking_distro_packages:
+  - bind-utils
+  - net-tools
+  - bridge-utils
+  - iptables-nft
+  - dnsmasq

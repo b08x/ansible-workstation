@@ -52,7 +52,7 @@
 # pull_enable_containerd: true
 
 # ==============================================================================
-# Tier 2 — Role: common (31 variables)
+# Tier 2 — Role: cis (replacing common)
 # ==============================================================================
 
 # Enable pre-flight environment, platform, and privilege assertions
@@ -777,7 +777,7 @@
 # user_firstboot_marker_machine_tags:
 #   - system
 #   - repos
-#   - common
+#   - cis
 #   - tuning
 #   - networking
 #   - gpu

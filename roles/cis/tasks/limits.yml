@@ -1,0 +1,24 @@
+---
+# tasks file for umask and system limits in roles/cis
+
+- name: Deploy workstation default umask profile script
+  ansible.builtin.copy:
+    dest: /etc/profile.d/50-workstation-umask.sh
+    mode: "0644"
+    backup: true
+    content: |
+      # Managed by Ansible roles/cis (CIS Level {{ cis_level | default(2) }} {{ cis_profile | default('workstation') | capitalize }})
+      umask {{ cis_default_umask | default('027') }}
+  when: cis_enforce_umask | default(true) | bool
+  tags: ["cis", "hardening", "limits"]
+
+- name: Deploy core dump prevention limits
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/50-coredump-cis.conf
+    mode: "0644"
+    backup: true
+    content: |
+      # Managed by Ansible roles/cis (CIS Level {{ cis_level | default(2) }} {{ cis_profile | default('workstation') | capitalize }})
+      * hard core 0
+  when: cis_disable_coredumps | default(true) | bool
+  tags: ["cis", "hardening", "limits"]

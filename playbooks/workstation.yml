@@ -2,8 +2,14 @@
 - name: Distribution Repositories and System Update
   ansible.builtin.import_playbook: repositories.yml
 
-- name: System Provisioning and Common Configuration
-  ansible.builtin.import_playbook: common.yml
+- name: Base System Provisioning and CIS Hardening
+  ansible.builtin.import_playbook: base.yml
+
+- name: Terminal CLI Tools
+  ansible.builtin.import_playbook: cli-tools.yml
+
+- name: System Development Toolchains
+  ansible.builtin.import_playbook: dev-tools.yml
 
 - name: System Configuration
   ansible.builtin.import_playbook: system.yml
@@ -14,10 +20,13 @@
 - name: Host Tools
   ansible.builtin.import_playbook: tools.yml
 
-# Play ordering note: Host Tools runs BEFORE User Workstation Setup,
-# mirroring local.yml (tools in the system play, user provisioning last),
-# so user-space toolchains in roles/user can build against whichever
-# system packages tools/common just installed.
+- name: System Flatpaks and Flathub
+  ansible.builtin.import_playbook: flatpak.yml
+
+# Play ordering note: Host Tools and System Development Toolchains run BEFORE
+# User Workstation Setup, mirroring local.yml (tools in the system play, user
+# provisioning last), so user-space toolchains in roles/user can build against
+# whichever system packages base/dev-tools/tools just installed.
 - name: User Workstation Setup
   ansible.builtin.import_playbook: user.yml
 

@@ -17,6 +17,8 @@ tuning_rtirq_enabled: true
 tuning_rtkit_enabled: true
 tuning_cpupower_enabled: "{{ ansible_distribution == 'Fedora' }}"
 tuning_irqbalance_enabled: false
+tuning_tuned_enabled: true
+tuning_tuned_profile: "{{ recommended_tuned_profile | default('throughput-performance') }}"
 
 # ----------------------------------------------------------------------------
 # User Groups Configuration

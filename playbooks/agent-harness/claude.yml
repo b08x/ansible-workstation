@@ -42,7 +42,7 @@
         fail_msg: >-
           npm was not found in PATH and the Claude Code binary is not installed
           at {{ claude_local_bin }}/claude (or claude_force_install is true).
-          Install nodejs/npm via the base role (roles/common) before running
+          Install nodejs/npm via playbooks/dev-tools.yml before running
           this playbook.
         quiet: false
       when: >-

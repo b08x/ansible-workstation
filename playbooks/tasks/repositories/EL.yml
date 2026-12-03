@@ -102,7 +102,7 @@
 - name: Enable Syncopated COPR repository
   tags: ["copr", "repositories", "repos"]
   when:
-    - ansible_distribution_major_version == '10'
+    - (ansible_distribution_major_version | int) >= 10
     - enable_syncopated_copr | default(true) | bool
   block:
     - name: Check if syncopated COPR is already enabled

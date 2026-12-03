@@ -1,0 +1,18 @@
+---
+# tasks file for crypto policy enforcement in roles/cis
+
+- name: Query active system crypto policy
+  ansible.builtin.command: update-crypto-policies --show
+  register: _cis_crypto_policy_current
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags: ["cis", "hardening", "crypto"]
+
+- name: Enforce declarative system crypto policy
+  ansible.builtin.command: "update-crypto-policies --set {{ cis_crypto_policy | default('DEFAULT') }}"
+  when:
+    - _cis_crypto_policy_current.rc == 0
+    - (cis_crypto_policy | default('DEFAULT')) not in _cis_crypto_policy_current.stdout
+  changed_when: true
+  tags: ["cis", "hardening", "crypto"]

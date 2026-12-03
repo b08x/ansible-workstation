@@ -10,7 +10,7 @@ Every dispatched task runs as the workstation user via `apply: become: true, bec
 
 **From yadm `bootstrap.d` — migration complete.** This task surface migrated from the yadm bootstrap scripts with behavior parity. The seed manifests (`cargo-packages.txt`, `gnome-extensions.txt`, `vscode-extensions.txt`) no longer exist in the yadm tree, so the values in `defaults/main.yml` are now the live manifests. The bootstrap-time fallback no longer exists either: `bootstrap.d/` now contains only `01-ruby.sh`, `02-ansible-pull.sh`, `03-zsh.sh`, `80-install-user-flatpaks.sh`, `85-rubymine.sh`, and `90-obsidian-flatpak-setup.sh`.
 
-**From [`roles/tools`](../tools/README.md).** This role absorbed the divested CLI toolchains: Bun (now `~/.bun/bin/bun`, user space), the Go toolchain, cargo and its crates, GNOME Shell extensions, and VS Code extension management. Homebrew was dropped entirely; no role installs it. `inxi` and `gitflow-avh` moved to [`roles/common`](../common/README.md). The VS Code _binary_ remains in [`roles/tools`](../tools/README.md) as a real opt-in (`tools_install_vscode: false`); this role only manages extensions, and only when its opt-in gate is enabled.
+**From [`roles/tools`](../tools/README.md).** This role absorbed the divested CLI toolchains: Bun (now `~/.bun/bin/bun`, user space), the Go toolchain, cargo and its crates, GNOME Shell extensions, and VS Code extension management. Homebrew was dropped entirely; no role installs it. `inxi` and `gitflow-avh` moved to [`roles/tools`](../tools/README.md). The VS Code _binary_ remains in [`roles/tools`](../tools/README.md) as a real opt-in (`tools_install_vscode: false`); this role only manages extensions, and only when its opt-in gate is enabled.
 
 ## 🗺️ Overview & Architecture
 
@@ -83,7 +83,7 @@ marker entirely alone, and `user_firstboot_marker_force: true` is its
 skip-if-present override — partial-tag runs never write it regardless. The
 include runs with `become: true, become_user: root` (ADR-6), unlike the rest
 of the dispatcher. The suite is `user`-scoped: `--tags firstboot,user` selects
-it (it no longer matches `common`). `assert.yml` extends the fail-fast gate to
+it (it no longer matches `base`). `assert.yml` extends the fail-fast gate to
 the firstboot surface: each `user_firstboot_files` entry must reference an
 existing source under `files/firstboot/` with an SSOT-shaped destination
 (`/usr/local/bin` 0755 or `/etc/profile.d`/`/etc/xdg/autostart` 0644), the

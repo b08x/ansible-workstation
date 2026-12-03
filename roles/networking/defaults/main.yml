@@ -3,3 +3,6 @@
 
 # Pre-flight assertions
 networking_assert_enabled: true
+
+# Feature flags
+networking_packages_enabled: true

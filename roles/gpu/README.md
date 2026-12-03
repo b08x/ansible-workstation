@@ -8,7 +8,7 @@ Optional host GPU compute stacks: the Intel oneAPI toolkit (pinned MKL/compiler 
 
 Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `gpu` role operates at **Layer 1 (Ansible Machine Orchestration)** to deploy vendor repositories, kernel driver packages, kernel command-line arguments, systemd services, and CDI container integration owned by the host.
 
-The role was carved out of `roles/tools` (which previously carried the Intel tasks) and extended with the NVIDIA stack ported from the sibling `osbuild` repository's `nvidia` blueprint component. It runs in the **System Configuration** play of `playbooks/workstation.yml`, after `common` (which exports `detected_gpu_vendor` with the `always` tag); the standalone `playbooks/transcribe-cpp.yml` probes for oneAPI and CUDA as a consumer, never an installer.
+The role was carved out of `roles/tools` (which previously carried the Intel tasks) and extended with the NVIDIA stack ported from the sibling `osbuild` repository's `nvidia` blueprint component. It runs in the **System Configuration** play of `playbooks/workstation.yml`, after `base` (which exports `detected_gpu_vendor` with the `always` tag); the standalone `playbooks/transcribe-cpp.yml` probes for oneAPI and CUDA as a consumer, never an installer.
 
 ```
 +--------------------------------------------------------------------------+
@@ -46,12 +46,12 @@ The role was carved out of `roles/tools` (which previously carried the Intel tas
 > no repositories, packages, or files.
 
 > [!IMPORTANT]
-> **Soft dependency on `roles/common`.** `common`'s hardware detection
+> **Soft dependency on `playbooks/base.yml`.** `base`'s hardware detection
 > (tagged `always`) exports `detected_gpu_vendor`. When the `gpu` role runs
 > without it (standalone invocation, `--skip-tags always`): when
 > `gpu_install_nvidia` is true and `detected_gpu_vendor` is undefined, the
-> assert step re-probes the vendor with an identical copy of `common`'s PCI
-> sysfs scan (`roles/common/tasks/hardware.yml` — `/sys/bus/pci/devices/*`,
+> assert step re-probes the vendor with an identical copy of `base`'s PCI
+> sysfs scan (`playbooks/tasks/hardware_probes.yml` — `/sys/bus/pci/devices/*`,
 > class `0x03*`; `0x10de`→nvidia, `0x1002`→amd, `0x8086`→intel).
 > Intel-only runs perform no vendor probe. When NVIDIA install
 > is enabled but the detected vendor is not `nvidia`, the role prints a
@@ -72,7 +72,7 @@ The role implements ten of the repository's 15 Ansible Design Patterns (canon nu
   `gpu_nvidia_provider_preflight: false` — a provider section left at
   `enabled=0` is invisible to the preflight, and repo files not ending in
   `.repo` are never read), GPU vendor fallback probe, and a Secure Boot (`mokutil --sb-state`) check that warns — never fails — about the manual MOK enrollment step.
-3. **Distro-Switching Pattern (`first_found`)**: The `_gpu_distro_nvidia_persistenced` default is loaded from `vars/<Distro>-<major>.yml` (Fedora-43/44, Rocky-9/10, AlmaLinux-9/10) via the `lookup('ansible.builtin.first_found')` shape used by `common` and `tuning`; the Negativo 17 repository URLs replace the former per-distro CUDA repo path and GPG key.
+3. **Distro-Switching Pattern (`first_found`)**: The `_gpu_distro_nvidia_persistenced` default is loaded from `vars/<Distro>-<major>.yml` (Fedora-43/44, Rocky-9/10, AlmaLinux-9/10) via the `lookup('ansible.builtin.first_found')` shape used by `cis` and `tuning`; the Negativo 17 repository URLs replace the former per-distro CUDA repo path and GPG key.
 4. **Tag-as-Select**: Every task and include carries the `gpu` role tag plus feature tags (`intel`, `intel_oneapi`, `nvidia`, `assert`, `distro`) and the playbook-level `system` domain tag.
 5. **Block-as-Unit**: Mutating groups (Intel graphics, Intel oneAPI, NVIDIA stack, CDI configuration) run as `block:` units; the Intel groups keep their `block/rescue` diagnostic structure with human-readable failure messages.
 6. **Handler Notification**: Kernel argument and nouveau blacklist changes notify `gpu rebuild initramfs` (`dracut -f --regenerate-all`) and `gpu flag reboot required` (touches `/var/run/reboot-required`, read by the post-flight reboot assessment in `playbooks/workstation.yml`). The role never calls `ansible.builtin.reboot`.
@@ -254,9 +254,9 @@ one-owner rule.
 
 ### 1. Inclusion in Orchestration Playbooks (`playbooks/workstation.yml`)
 
-As established above, the role runs after `common`'s `always`-tagged detection; the excerpt below shows only the System Configuration play.
+As established above, the role runs after `base`'s `always`-tagged detection; the excerpt below shows only the System Configuration play.
 
-Excerpt — the System Configuration play (`playbooks/workstation.yml`): the play also sets `gather_facts: false`, gathers facts via an unprivileged `pre_tasks` setup, and runs four further roles; `common` runs in the preceding play.
+Excerpt — the System Configuration play (`playbooks/workstation.yml`): the play also sets `gather_facts: false`, gathers facts via an unprivileged `pre_tasks` setup, and runs four further roles; `base` runs in the preceding play.
 
 ```yaml
 - name: System Configuration

@@ -1,11 +1,6 @@
 ---
 # tasks file for tuning
 
-- name: Starting system tuning tasks
-  ansible.builtin.debug:
-    msg: "Starting system tuning tasks"
-  tags: ["tuning", "always"]
-
 - name: Validate pre-flight assertions and platform support
   ansible.builtin.include_tasks: assert.yml
   when: tuning_assert_enabled | default(true) | bool
@@ -50,6 +45,11 @@
 - name: Configure cpupower
   ansible.builtin.include_tasks: cpupower.yml
   tags: ["tuning", "cpupower"]
+
+- name: Configure tuned daemon and profile
+  ansible.builtin.include_tasks: tuned.yml
+  when: tuning_tuned_enabled | default(true) | bool
+  tags: ["tuning", "tuned"]
 
 - name: Flush tuning handlers immediately
   ansible.builtin.meta: flush_handlers

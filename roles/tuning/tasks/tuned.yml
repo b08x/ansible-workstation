@@ -1,0 +1,57 @@
+---
+# ==============================================================================
+# Tuned Daemon Management and Profile Activation
+# Uses recommended_tuned_profile from hardware auto-detection by default.
+# ==============================================================================
+
+- name: Resolve effective tuned profile
+  ansible.builtin.set_fact:
+    _tuning_effective_tuned_profile: >-
+      {{
+        tuning_tuned_profile
+        if (tuning_tuned_profile is defined and tuning_tuned_profile | length > 0)
+        else (recommended_tuned_profile | default('throughput-performance'))
+      }}
+  tags: ["tuning", "tuned", "always"]
+
+- name: Assert tuned profile validity
+  ansible.builtin.assert:
+    that:
+      - _tuning_effective_tuned_profile is defined
+      - _tuning_effective_tuned_profile | length > 0
+    fail_msg: "_tuning_effective_tuned_profile must be defined when tuning_tuned_enabled is true"
+    quiet: true
+  when: tuning_tuned_enabled | default(true) | bool
+  tags: ["tuning", "tuned", "always"]
+
+- name: Enable and start tuned service
+  ansible.builtin.systemd:
+    name: tuned
+    state: started
+    enabled: "{{ tuning_tuned_enabled | default(true) | bool }}"
+  when: ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+  ignore_errors: "{{ ansible_check_mode }}"
+  tags: ["tuning", "tuned"]
+
+- name: Wait for tuned daemon to become ready on DBus
+  ansible.builtin.command: tuned-adm active
+  register: _tuning_tuned_active
+  retries: 6
+  delay: 2
+  until: _tuning_tuned_active.rc == 0
+  changed_when: false
+  failed_when: false
+  when:
+    - tuning_tuned_enabled | default(true) | bool
+    - ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+  tags: ["tuning", "tuned"]
+
+- name: Set active tuned profile
+  ansible.builtin.command: "tuned-adm profile {{ _tuning_effective_tuned_profile }}"
+  register: _tuning_tuned_set_profile
+  changed_when: true
+  when:
+    - tuning_tuned_enabled | default(true) | bool
+    - ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+    - _tuning_effective_tuned_profile not in (_tuning_tuned_active.stdout | default(''))
+  tags: ["tuning", "tuned"]
