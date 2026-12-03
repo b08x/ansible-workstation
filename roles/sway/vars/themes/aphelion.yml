@@ -22,7 +22,7 @@ _sway_distro_theme_palette:
   accent: "#5294e2"
   urgent: "#ea515d"
   warning: "#ebcb8b"
-  border_focused: "#52e265"
+  border_focused: "#526fe2"
   color_scheme: "prefer-dark"
   selection_bg: "#5294e2"
   selection_fg: "#101319"
@@ -35,6 +35,6 @@ _sway_distro_theme_palette:
   icon_theme: "Yaru-dark"
   cursor_theme: "Adwaita"
   kvantum_theme: "KvArcDark"
-  gui_font: "Hack 12"
+  gui_font: "Hack 10"
   term_font: "JetBrains Mono"
   term_font_size: 10

@@ -18,4 +18,7 @@ priority=80
 excludepkgs=nvidia-* akmod-nvidia xorg-x11-drv-nvidia* ffmpeg* mpv* libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
 
 [fedora]
-excludepkgs=mpv* ffmpeg-free
+excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
+
+[updates]
+excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*

@@ -1,9 +1,10 @@
 # 02-appearance.conf - Window styling, borders, gaps, and SwayFX effects
 font {{ sway_font | default('pango:monospace 10') }}
 
-default_border pixel 1
-default_floating_border pixel 1
-hide_edge_borders none
+for_window [class=".*"] border none
+default_border none
+default_floating_border none
+hide_edge_borders smart
 smart_borders off
 
 gaps inner 4

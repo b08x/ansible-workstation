@@ -54,6 +54,6 @@ sway_font: "Hack:monospace 10"
 
 sway_gtk_theme: "Yaru-dark"
 sway_icon_theme: "Yaru-dark"
-sway_gui_font: "Hack 12"
+sway_gui_font: "Hack 10"
 sway_term_font: "Hack"
 sway_term_font_size: 10

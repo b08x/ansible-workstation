@@ -27,7 +27,7 @@ _common_distro_packages:
   - pinentry-tty
   - policycoreutils-python-utils
   - ruby-devel
-  - ruby-build-all
+  - ruby-build
   - ruby-build-rbenv
   - ranger
   - rsync

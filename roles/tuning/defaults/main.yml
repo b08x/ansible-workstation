@@ -88,7 +88,7 @@ tuning_udev_audio_pm_ctl_path: /usr/local/bin/audio-pm-ctl
 # ----------------------------------------------------------------------------
 tuning_zram_device: zram0
 tuning_zram_compression_algorithm: zstd
-tuning_zram_size: ram
+tuning_zram_size: min(ram, 8192)
 tuning_zram_swap_priority: 100
 tuning_zram_fs_type: swap
 tuning_zram_swappiness: 150
