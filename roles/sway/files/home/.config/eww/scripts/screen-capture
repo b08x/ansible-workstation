@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+unit=eww-region-recorder.service
+has() { command -v "$1" >/dev/null; }
+recording() { systemctl --user is-active --quiet "$unit"; }
+notify() {
+    printf '%s\n' "$1" >&2
+    if has notify-send; then notify-send "Screen capture" "$1" || :; fi
+}
+trap 'notify "Capture failed (line $LINENO). See journalctl --user -u eww-screenshot -u eww-region-recorder."' ERR
+
+case "${1:-}" in
+    status)
+        photo=false video=false active=false
+        if has slurp && has grim && has systemd-run; then photo=true; fi
+        if recording; then
+            active=true video=true
+        elif has slurp && has wf-recorder && has rofi && has systemd-run; then
+            video=true
+        fi
+        printf '{"photo":%s,"video":%s,"recording":%s}\n' "$photo" "$video" "$active"
+        exit ;;
+    photo|video)
+        if [[ "$1" == video ]] && recording; then
+            systemctl --user --no-block stop "$unit"
+            exit
+        fi
+        [[ "$1" == video ]] || unit=eww-screenshot.service
+        # Return to Eww before closing the widget or waiting for input.
+        env_args=(--setenv=WAYLAND_DISPLAY)
+        if [[ -n "${SWAYSOCK:-}" ]]; then env_args+=(--setenv=SWAYSOCK); fi
+        systemd-run --user --no-block --quiet --collect --unit="$unit" --property=Type=exec \
+            --property=KillSignal=SIGINT "${env_args[@]}" -- "$0" pick "$1"
+        exit ;;
+    pick) ;;
+    *) exit 2 ;;
+esac
+
+exec 9>"${XDG_RUNTIME_DIR:?}/eww-region-picker.lock"
+if ! flock -n 9; then notify "A capture selector is already open."; exit 0; fi
+"$(dirname "$0")/manage" hide sidebar
+
+# A picker returns 1 on Escape. Preserve other errors in the unit journal.
+pick() {
+    local rc
+    if selection=$("$@"); then
+        [[ -n "$selection" ]] || exit 0
+        return 0
+    else
+        rc=$?
+    fi
+    if (( rc == 1 )); then exit 0; fi
+    notify "Selection failed ($rc). Check the capture unit journal."
+    exit "$rc"
+}
+
+stamp=$(date +%Y-%m-%d_%H-%M-%S-%N)
+if [[ "$2" == photo ]]; then
+    pick slurp
+    dir="$HOME/Images/Screenshots"
+    mkdir -p -- "$dir"
+    file="$dir/Screenshot-$stamp.png"
+    tmp=$(mktemp "$dir/.screenshot-XXXXXXXX")
+    trap 'rm -f -- "$tmp"' EXIT
+    grim -t png -g "$selection" "$tmp"
+    mv -- "$tmp" "$file"
+    notify "Saved $file"
+    exit
+fi
+
+choose() { rofi -dmenu -no-custom -i -p "$1"; }
+pick choose 'Record' < <(printf '%s\n' 'Full screen' 'Window' 'Region')
+args=()
+case "$selection" in
+    'Full screen')
+        pick slurp -o -r -f '%o'
+        args+=(-o "$selection") ;;
+    Window)
+        tree=$(swaymsg -rt get_tree)
+        boxes=$(jq -r '.. | objects | select(.visible == true and (.app_id != null or .window != null)) |
+            .rect | "\(.x),\(.y) \(.width)x\(.height)"' <<<"$tree")
+        if [[ -z "$boxes" ]]; then notify "No visible windows to select."; exit 0; fi
+        pick slurp -r -f '%x,%y %wx%h' <<<"$boxes"
+        args+=(-g "$selection") ;;
+    Region)
+        pick slurp
+        args+=(-g "$selection") ;;
+    *) exit 0 ;;
+esac
+pick choose 'Recording audio' < <(printf '%s\n' 'No audio' 'Default audio input')
+if [[ "$selection" == 'Default audio input' ]]; then args+=(-a); fi
+
+dir="$HOME/Videos/Screencasts"
+mkdir -p -- "$dir"
+file="$dir/Recording-$stamp.mkv"
+flock -u 9
+notify "Recording to $file. Use the Recorder tile to stop."
+exec wf-recorder "${args[@]}" -f "$file"

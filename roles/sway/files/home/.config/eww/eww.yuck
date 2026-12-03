@@ -30,6 +30,10 @@
 (defpoll date_info :interval "60s"
   "date '+%a %b %d'")
 
+(defpoll capture_info :interval "2s"
+  :initial "{\"photo\":false,\"video\":false,\"recording\":false}"
+  "~/.config/eww/scripts/screen-capture status")
+
 ;; Visibility state variables
 (defvar sidebar_visible false)
 (defvar powermenu_visible false)

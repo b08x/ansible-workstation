@@ -67,6 +67,7 @@
         - idle-toggle
         - brightness-set
         - audio-control
+        - screen-capture
         - daemons/bluetooth-status
         - daemons/network-status
         - daemons/audio-status

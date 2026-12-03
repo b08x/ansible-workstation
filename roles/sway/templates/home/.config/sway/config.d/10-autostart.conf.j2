@@ -7,6 +7,9 @@ exec {
 }
 
 {% if (sway_bar_engine | default('waybar')) == 'eww' %}
+# Start tray clients once the Eww StatusNotifier host has registered.
+exec /usr/libexec/sway-systemd/wait-sni-ready && systemctl --user start sway-xdg-autostart.target
+
 # Autostart Eww daemon and bar widgets
 exec_always {
     $eww/init
