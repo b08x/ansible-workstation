@@ -95,7 +95,7 @@ same marker), so both paths converge exactly once.
 Before you commit, verify the change the way the repository verifies itself.
 
 ```bash
-# Molecule (common role: builds Fedora + AlmaLinux containers, converges twice)
+# Molecule (cis role: builds Fedora + AlmaLinux containers, converges twice)
 molecule test
 
 # Lint

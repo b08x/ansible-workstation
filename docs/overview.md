@@ -12,7 +12,7 @@ and [`build-process.md`](build-process.md). For day-to-day operations, see [`usa
 At the functional layer, this repository is an Ansible control repository that converges a
 **Fedora 44 / AlmaLinux 10 / Rocky Linux 10** host into a developer workstation across 14 modular roles:
 
-- **System Foundations & Hardening**: System baselines, DNF5 packaging, and CIS L2 hardening (`roles/common`).
+- **System Foundations & Hardening**: System baselines (`playbooks/base.yml`), DNF5/EL10 repositories (`playbooks/repositories.yml`), and CIS L2 hardening (`roles/cis`).
 - **Low-Latency & Kernel Tuning**: Real-time audio sysctl, cpupower drop-ins, and reboot-safe ZRAM swap allocation (`roles/tuning`).
 - **Networking & Virtualization**: NetworkManager baseline profiles (`roles/networking`) and KVM/QEMU virtualization (`roles/libvirt`).
 - **Containers**: Isolated runtimes across containerd, nerdctl, and rootless Podman (`roles/containerd`).
@@ -161,7 +161,7 @@ modular roles, and architectural invariants drive two complementary operational 
 ```
                     ┌─────────────────────────────────────────┐
                     │    Unified Feature Sets & Ansible Roles │
-                    │   (common, tuning, networking, gpu...)  │
+                    │     (cis, tuning, networking, gpu...)   │
                     └────────────────────┬────────────────────┘
                                          │
                     ┌────────────────────┴────────────────────┐
@@ -223,7 +223,7 @@ workstation/
 │   ├── tts.yml                # Text-to-speech services (Whisper / Piper)
 │   └── agent-harness/         # Dedicated agent CLI provisioning (Claude, Antigravity, Crush, OpenCode)
 ├── roles/
-│   ├── common/                # System baseline, hardening, DNF5 repos, Molecule tests
+│   ├── cis/                   # CIS Level 2 hardening (auditd, sshd, crypto, PAM/limits)
 │   ├── tuning/                # Real-time audio sysctl, cpupower drop-ins, reboot-safe ZRAM
 │   ├── networking/            # NetworkManager profiles, DNS, firewalld baseline
 │   ├── containerd/            # Isolated container engines (containerd, nerdctl, rootless Podman)
