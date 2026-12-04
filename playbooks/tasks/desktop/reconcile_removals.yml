@@ -23,12 +23,13 @@
   when: _desktop_state_stat.stat.exists | default(false)
   tags: ["desktop", "system", "reconcile"]
 
-- name: Parse existing desktop state and compute removals
+- name: Parse existing desktop state
   ansible.builtin.set_fact:
     _desktop_state_existing: >-
       {{
         (_desktop_state_raw.content | b64decode | from_json)
-        if (_desktop_state_stat.stat.exists | default(false)) else {}
+        if (_desktop_state_stat.stat.exists | default(false))
+        else {'managed_desktops': [], 'login_manager': none, 'in_progress': none}
       }}
   tags: ["desktop", "system", "reconcile"]
 
@@ -36,9 +37,9 @@
   ansible.builtin.set_fact:
     _desktop_to_remove: >-
       {{
-        ((_desktop_state_existing.managed_desktops | default([])) +
-         (_desktop_state_existing.in_progress.removing | default([])
-          if (_desktop_state_existing.in_progress is mapping) else []))
+        ((_desktop_state_existing.get('managed_desktops') | default([], true)) +
+         (_desktop_state_existing.get('in_progress').get('removing') | default([], true)
+          if (_desktop_state_existing.get('in_progress') is mapping) else []))
         | unique | difference(_desktop_selected)
       }}
   tags: ["desktop", "system", "reconcile"]

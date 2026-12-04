@@ -4,8 +4,8 @@
 - name: Build in-progress desktop state payload
   ansible.builtin.set_fact:
     _desktop_in_progress_state:
-      managed_desktops: "{{ _desktop_state_existing.managed_desktops | default([]) }}"
-      login_manager: "{{ _desktop_state_existing.login_manager | default(_desktop_login_manager) }}"
+      managed_desktops: "{{ _desktop_state_existing.get('managed_desktops') | default([], true) }}"
+      login_manager: "{{ _desktop_state_existing.get('login_manager') | default(_desktop_login_manager, true) }}"
       in_progress:
         target_desktops: "{{ _desktop_selected }}"
         removing: "{{ _desktop_to_remove }}"

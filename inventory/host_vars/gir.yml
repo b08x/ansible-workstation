@@ -1,5 +1,8 @@
 ---
-desktop_environment: gnome
+desktop_environments: 
+  - gnome
+  - sway
+
 gpu_install_nvidia: true
 
 tuning_cpupower_governor: powersave
@@ -8,3 +11,48 @@ tuning_cpupower_max_freq: 3100MHz # or "3800MHz"
 tuning_irqbalance_enabled: false
 
 containerd_engine: podman
+
+# Enable third-party package repositories (RPM Fusion, COPR, etc.)
+enable_third_party_repos: true
+
+# Ordered PATH directories for workstation user shell profile
+workstation_path_dirs:
+  - "{{ ansible_user_dir }}/.local/bin"
+  - "{{ ansible_user_dir }}/.cargo/bin"
+  - "{{ ansible_user_dir }}/go/bin"
+  - "{{ ansible_user_dir }}/.bun/bin"
+  - "/usr/local/bin"
+  - "/usr/bin"
+  - "/bin"
+
+# Prompt for reboot when kernel/system changes require a restart
+workstation_prompt_reboot: true
+
+sway_bar_engine: "eww"
+
+tuning_cpupower_governor: powersave
+tuning_cpupower_min_freq: "400MHz"
+tuning_cpupower_max_freq: "3800MHz"
+tuning_irqbalance_enabled: false
+
+theme_name: yaru
+
+tools_vscode_install_method: rpm
+user_install_vscode_extensions: true
+
+sway_font: "Hack:monospace 10"
+
+sway_gtk_theme: "Yaru-dark"
+sway_icon_theme: "Yaru-dark"
+sway_gui_font: "Hack 10"
+sway_term_font: "Hack"
+sway_term_font_size: 10
+
+
+nas_nfs_exports:
+  - path: "{{ user.home }}/Archive"
+    create_dir: true
+    is_root: false
+  - path: "{{ user.home }}/Workspace"
+    create_dir: false
+    is_root: false

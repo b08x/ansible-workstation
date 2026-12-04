@@ -26,8 +26,6 @@ A retrospective account:
 
 This Ansible control repository converges a Fedora 44 / AlmaLinux 10 / Rocky Linux 10 x86_64 host into a fully configured developer workstation, across fourteen modular roles: system services, daemon configuration, desktop environments (GNOME / COSMIC / Sway), developer toolchains, and container engines — idempotent by contract.
 
-
-
 **Prerequisites**: ansible-core >= 2.15 (verified 2.18–2.20), Python 3.12+ (3.14 aligned), x86_64, root required for the system play.
 
 **Note**: this repository provisions the maintainer's own machines (tinybot, gir, soundbot in `inventory/hosts.yml`). Running it against your hardware requires editing the inventory and `host_vars/` first.
@@ -89,7 +87,7 @@ Specific subsystems can be filtered cleanly using primary functional tags:
 Through guided context engineering across multiple agentic coding harnesses (OpenCode, Claude Code, Antigravity, Charm Crush, and Mistral Vibe), models operated across vanilla configurations, runtime-invoked skills, tailored persona designs, and multi-agent workflows. Within the local code-insights analytics database (`~/.code-insights/data.db`), the entire experiment is recorded — and the first figure worth reconciling is not what the models' tokens were *estimated* to cost, but what actually landed on the invoice. Actual invoiced cost vs. what the same activity would look like if it were all priced at per-token API rates:
 
 | Tool | Real Billing | Active Window | Months | Actual Spend | Sessions | Actual $/Session | Est. at Per-Token API Rates |
-|:-----|:-------------|:--------------|:------:|-------------:|---------:|-----------------:|------------:|
+| :----- | :------------- | :-------------- | :------: | -------------: | ---------: | -----------------: | ------------: |
 | claude-code | $20/mo sub | Mar 13 – Nov 4 | ~8 | ~$160 | 609 | ≈$0.26 | $7,626.80 |
 | codex-cli | $20/mo sub | Feb 14 – Dec 3 | ~10 | ~$200 | 45 | ≈$4.44 | $0.00 † |
 | gemini-cli → antigravity | $20/mo sub | Jan 30 – Dec 3 | ~11 | ~$220 | 1,860 | ≈$0.12 | $8,426.69 |
@@ -127,7 +125,7 @@ A heuristic query matching 76 project lineage path patterns captures 1,643 recor
 The corpus also supports a linguistic dissection of the harness that wrote the largest lineage bill. The instrument: a nine-marker explicit flattery family — `you're absolutely right`, `you're right`, `you are absolutely right`, `you are right`, `you're correct`, `you are correct`, `great question`, `good question`, `excellent question` — matched as case-insensitive ASCII substrings against every prose-bearing assistant message in the corpus. No word-boundary anchoring, so every count is a lower bound. Normalized per 1,000 prose messages, across every harness with a denominator above 500:
 
 | Harness | Marker Messages | Prose Messages | Markers per 1,000 |
-|:--------|----------------:|---------------:|------------------:|
+| :-------- | ----------------: | ---------------: | ------------------: |
 | claude-code | 131 | 16,454 | 7.96 |
 | antigravity | 123 | 23,929 | 5.14 |
 | opencode | 32 | 9,928 | 3.22 |
@@ -141,7 +139,7 @@ The corpus also supports a linguistic dissection of the harness that wrote the l
 claude-code tops the table at 7.96 markers per 1,000 prose messages — 2.3 per 1,000 if the denominator includes all 56,881 recorded assistant rows, most of which are tool-call frames with no prose at all. The 131 marker messages carry 135 marker occurrences, and the family distribution is not subtle:
 
 | Marker | Occurrences | Share |
-|:-------|------------:|------:|
+| :------- | ------------: | ------: |
 | `you're absolutely right` | 55 | 40.7% |
 | `you're right` | 69 | 51.1% |
 | `you're/you are correct` | 2 | 1.5% |
@@ -254,7 +252,7 @@ A stock Fedora Server install is the only starting point this repository assumes
 The primary focus going forward is complexity reduction — finding strategies and patterns to shrink these roles, backed by measurement rather than intuition. The instrument is [radon-ansible-metrics](https://github.com/b08x/radon-ansible-metrics), an updated fork of `ansible-metrics` that statically scores Ansible files without executing them. Despite the name, its `readability_score` is a complexity score: the sum of seven structural factors:
 
 | Category | What it measures |
-|:---------|:-----------------|
+| :--------- | :----------------- |
 | `blocks` | Nested block/rescue/always structures |
 | `conditionals` | `when` clauses and complex conditionals |
 | `loops` | `loop` / `with_*` constructs |
@@ -266,7 +264,7 @@ The primary focus going forward is complexity reduction — finding strategies a
 The first full measurement is checked in at [ansible-metrics-readability.csv](ansible-metrics-readability.csv) — all 131 task files in the repository, scored:
 
 | Score Range | Complexity | Files | Typical residents |
-|:-----------:|:-----------|------:|:------------------|
+| :-----------: | :----------- | ------: | :------------------ |
 | 0–3 | Low — simple tasks, pure parameter passing | 51 | `roles/nas/tasks/rsync/*`, `roles/nas/tasks/samba/main.yml` |
 | 4–8 | Medium — typical roles, some conditionals/loops | 39 | the working middle of the repo |
 | 9–15 | High — complex conditionals, loops, Jinja2 | 31 | the candidates for decomposition |
@@ -304,15 +302,19 @@ System initialization is consolidated under single-role ownership in `roles/user
 ## 🔧 Working on the Repository
 
 - **Linting & Code Quality**: Pre-commit hooks enforce formatting across Python, YAML, and Ansible:
+
   ```bash
   pre-commit run --all-files
   ansible-lint
   ```
+
 - **Syntax & Check Mode**:
+
   ```bash
   ansible-playbook --syntax-check playbooks/workstation.yml local.yml
   ansible-playbook playbooks/workstation.yml --tags assert --check
   ```
+
 - **Testing**:
   - `pytest -vvv -n 2`: Parallel test suite execution for callback utilities and metrics.
   - Molecule scenarios live in `extensions/molecule/` and test convergence idempotency in containers.
@@ -325,7 +327,7 @@ System initialization is consolidated under single-role ownership in `roles/user
 The repository is organized into fourteen cohesive roles under `roles/`:
 
 | Role | Purpose | Distribution Support | Fail-Fast Pre-Flight Assertions |
-|:-----|:--------|:---------------------|:--------------------------------|
+| :----- | :-------- | :--------------------- | :-------------------------------- |
 | [roles/cis](roles/cis/README.md) | CIS Level 2 hardening: auditd, sshd, crypto policies, PAM/limits, security packages | Fedora 44, AlmaLinux 10, Rocky Linux 10 | OS family, package manager (`dnf`/`dnf5`), effective root (`id -u == 0`) |
 | [roles/tuning](roles/tuning/README.md) | Low-latency audio, ZRAM swap generation, sysctl, cpupower drop-ins | Fedora 44, AlmaLinux 10, Rocky Linux 10 | Effective root, init system (`systemd`), hardware memory checks |
 | [roles/networking](roles/networking/README.md) | NetworkManager profiles, DNS, interface bindings, firewall baseline | Fedora 44, AlmaLinux 10, Rocky Linux 10 | NetworkManager presence, firewall state |
@@ -344,7 +346,7 @@ The repository is organized into fourteen cohesive roles under `roles/`:
 ### Companion Repositories
 
 | Repository | Purpose | Pipeline Status |
-|:-----------|:--------|:----------------|
+| :----------- | :-------- | :---------------- |
 | [osbuild](https://gitlab.com/syncopatedX/osbuild) | Declarative image composition: ISO, appliance, disk images, realtime progress TUI | ISO pipeline functional; bootc pipeline in progress |
 | [rpmbuild](https://gitlab.com/syncopatedX/rpmbuild) | Native RPM packaging: rpm_dev role, mock build chroots | Maintained |
 | [llmops](https://gitlab.com/syncopatedX/llmops) | LLM telemetry and remediation: Dify, Langfuse, Hermes, Ollama | Maintained |
