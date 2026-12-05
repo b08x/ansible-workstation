@@ -77,3 +77,33 @@ sway_extra_config: ""
 # Idle management (swayidle / swaylock)
 sway_idle_lock_timeout: 300
 sway_idle_dpms_timeout: 600
+
+# Menu command SSOT (composed from sway_menu and sway_app_grid_enabled)
+sway_menu_command: >-
+  {{ 'rofi -show drun -show-icons -theme ~/.config/rofi/app-grid.rasi'
+     if (sway_app_grid_enabled | default(false) | bool)
+     else (sway_menu | default('rofi -show drun')) }}
+
+# Workspace to output mapping
+sway_workspace_output_map: {}
+
+# Mako notification daemon settings
+sway_mako_default_timeout: 10000
+sway_mako_width: 400
+sway_mako_height: 200
+sway_mako_border_size: 3
+sway_mako_padding: 20
+sway_mako_margin: 20
+
+# Whisp dictation window settings
+sway_whisp_app_id: ""
+sway_whisp_spawn_command: ""
+sway_whisp_toggle_key: "$mod+Shift+w"
+sway_whisp_float_size: "480 200"
+
+# EWW dictation toggle widget commands
+sway_eww_dictation_paste_command: ""
+sway_eww_dictation_postprocess_command: ""
+
+# EWW menu button icon (distro-driven)
+sway_eww_menu_icon: "{{ '󰻛' if ansible_distribution == 'Fedora' else '󰣇' }}"

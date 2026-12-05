@@ -63,3 +63,32 @@
       and sway_greetd_command must be a non-empty string.
     quiet: true
   tags: ["sway", "assert", "always"]
+
+- name: Assert valid Sway usability round 1 configuration
+  ansible.builtin.assert:
+    that:
+      - sway_menu_command is defined and sway_menu_command is string and sway_menu_command | trim | length > 0
+      - sway_workspace_output_map is defined and sway_workspace_output_map is mapping
+      - sway_workspace_output_map.keys() | length == 0 or sway_workspace_output_map.keys() | map('trim') | map('length') | min > 0
+      - sway_workspace_output_map.values() | length == 0 or sway_workspace_output_map.values() | map('trim') | map('length') | min > 0
+      - sway_mako_default_timeout | int > 0 and sway_mako_width | int > 0
+      - sway_mako_height | int > 0 and sway_mako_border_size | int > 0
+      - sway_mako_padding | int > 0 and sway_mako_margin | int > 0
+      - sway_whisp_app_id is string and sway_whisp_app_id is match('^[A-Za-z0-9._-]*$')
+      - sway_whisp_spawn_command is string
+      - sway_whisp_toggle_key is string and sway_whisp_toggle_key | trim | length > 0
+      - sway_whisp_float_size is string and sway_whisp_float_size is match('^\\d+ \\d+$')
+      - sway_eww_dictation_paste_command is string
+      - sway_eww_dictation_postprocess_command is string
+      - sway_eww_menu_icon is string and sway_eww_menu_icon | trim | length > 0
+    fail_msg: >-
+      Invalid Sway usability round 1 configuration:
+      sway_menu_command must be a non-empty string,
+      sway_workspace_output_map must be a dict with non-empty string keys/values (or empty),
+      all sway_mako_* values must be positive integers,
+      sway_whisp_app_id must match ^[A-Za-z0-9._-]*$,
+      sway_whisp_toggle_key must be non-empty,
+      sway_whisp_float_size must match ^\d+ \d+$,
+      sway_eww_menu_icon must be a non-empty string.
+    quiet: true
+  tags: ["sway", "assert", "always"]

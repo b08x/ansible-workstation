@@ -206,3 +206,67 @@ argument_specs:
         type: int
         default: 600
         description: Inactivity timeout in seconds before turning off displays via DPMS.
+      sway_menu_command:
+        type: str
+        default: >-
+          {{ 'rofi -show drun -show-icons -theme ~/.config/rofi/app-grid.rasi'
+             if (sway_app_grid_enabled | default(false) | bool)
+             else (sway_menu | default('rofi -show drun')) }}
+        description: Composed SSOT launcher command; uses app-grid theme when sway_app_grid_enabled is true, otherwise uses sway_menu.
+      sway_workspace_output_map:
+        type: dict
+        default: {}
+        description: Mapping of workspace names to Sway output names (e.g. 1 to HDMI-A-1, 6 to eDP-1).
+      sway_mako_default_timeout:
+        type: int
+        default: 10000
+        description: Default timeout in milliseconds for Mako notifications.
+      sway_mako_width:
+        type: int
+        default: 400
+        description: Width in pixels for Mako notification windows.
+      sway_mako_height:
+        type: int
+        default: 200
+        description: Height in pixels for Mako notification windows.
+      sway_mako_border_size:
+        type: int
+        default: 3
+        description: Border size in pixels for Mako notification windows.
+      sway_mako_padding:
+        type: int
+        default: 20
+        description: Padding in pixels for Mako notification windows.
+      sway_mako_margin:
+        type: int
+        default: 20
+        description: Margin in pixels for Mako notification windows.
+      sway_whisp_app_id:
+        type: str
+        default: ""
+        description: Whisp application window matcher (Sway app_id regex). Empty string disables Whisp floating rule and toggle binding.
+      sway_whisp_spawn_command:
+        type: str
+        default: ""
+        description: Command to spawn Whisp when the window does not exist. Empty string means toggle-only (no spawn).
+      sway_whisp_toggle_key:
+        type: str
+        default: "$mod+Shift+w"
+        description: Keybinding for toggling the Whisp scratchpad window.
+      sway_whisp_float_size:
+        type: str
+        default: "480 200"
+        description: Geometry string (width height) for the Whisp floating window resize set.
+      sway_eww_dictation_paste_command:
+        type: str
+        default: ""
+        description: External CLI command for direct-paste dictation toggle. Must implement 'toggle' and 'status' subcommands. Empty string hides the widget.
+      sway_eww_dictation_postprocess_command:
+        type: str
+        default: ""
+        description: External CLI command for post-processing dictation toggle. Must implement 'toggle' and 'status' subcommands. Empty string hides the widget.
+      sway_eww_menu_icon:
+        type: str
+        default: >-
+          {{ '󰻛' if ansible_distribution == 'Fedora' else '󰣇' }}
+        description: Menu button glyph for EWW bar (distro-driven - Fedora uses U+F0EDB, others use U+F08C7).
