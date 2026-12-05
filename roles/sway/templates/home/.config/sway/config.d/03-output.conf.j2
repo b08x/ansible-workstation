@@ -1,5 +1,12 @@
 # 03-output.conf - Display output and background configuration
 output * bg {{ _sway_theme_palette.background }} solid_color
+{%- if sway_workspace_output_map | length > 0 %}
+
+# Workspace to output assignment (data-driven)
+{%- for workspace, output in sway_workspace_output_map.items() %}
+workspace {{ workspace }} output {{ output }}
+{%- endfor %}
+{%- endif %}
 
 # Lid switch handling
 bindswitch --reload --locked lid:on output eDP-1 disable
