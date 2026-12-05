@@ -25,7 +25,7 @@
          :spacing 10
       (button :class "menu-button"
               :onclick "rofi -show drun &"
-              "󰣇")
+              "{{ sway_eww_menu_icon }}")
       (workspaces))
 
     (box :class "bar-center"
@@ -79,6 +79,16 @@
               :onclick "~/.config/eww/scripts/idle-toggle &"
               :tooltip "${idle_info.active ? 'Idle lock active (click to inhibit)' : 'Idle lock inhibited (click to enable)'}"
               "${idle_info.active ? '󰌾' : '󰅶'}")
+      (button :class "toggle-btn dictation-paste-btn ${dictation_info.paste.enabled ? 'idle-active' : 'idle-inhibited'}"
+              :visible {dictation_info.paste.available}
+              :onclick "~/.config/eww/scripts/dictation-toggle paste &"
+              :tooltip "${dictation_info.paste.enabled ? 'Dictation paste ON (click to disable)' : 'Dictation paste OFF (click to enable)'}"
+              "${dictation_info.paste.enabled ? '󰍬' : '󰍭'}")
+      (button :class "toggle-btn dictation-postprocess-btn ${dictation_info.postprocess.enabled ? 'idle-active' : 'idle-inhibited'}"
+              :visible {dictation_info.postprocess.available}
+              :onclick "~/.config/eww/scripts/dictation-toggle postprocess &"
+              :tooltip "${dictation_info.postprocess.enabled ? 'Post-processing ON (click to disable)' : 'Post-processing OFF (click to enable)'}"
+              "${dictation_info.postprocess.enabled ? '󰔄' : '󰔅'}")
       (button :class "toggle-btn sidebar-btn"
               :onclick "~/.config/eww/scripts/manage toggle sidebar &"
               "󰒓"))))

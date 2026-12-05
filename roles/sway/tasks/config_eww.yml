@@ -37,41 +37,25 @@
       loop:
         - eww.yuck
         - windows/backdrop.yuck
-        - windows/bottom-bar.yuck
         - windows/sidebar.yuck
         - windows/powermenu.yuck
         - windows/workspaces.yuck
         - windows/calendar.yuck
         - windows/audio.yuck
 
-    - name: Render Eww stylesheet and widget colors
+    - name: Render Eww stylesheet, widget colors, and bottom bar
       ansible.builtin.template:
-        src: "home/.config/eww/{{ item }}.j2"
-        dest: "{{ _sway_eww_dir }}/{{ item }}"
+        src: "home/.config/eww/{{ item.src }}"
+        dest: "{{ _sway_eww_dir }}/{{ item.dest }}"
         mode: "0644"
       loop:
-        - eww.scss
-        - colors.scss
-        - colors.yuck
+        - { src: "eww.scss.j2", dest: "eww.scss" }
+        - { src: "colors.scss.j2", dest: "colors.scss" }
+        - { src: "colors.yuck.j2", dest: "colors.yuck" }
+        - { src: "windows/bottom-bar.yuck.j2", dest: "windows/bottom-bar.yuck" }
+      loop_control:
+        label: "{{ item.dest }}"
 
-    - name: Deploy Eww management and telemetry scripts
-      ansible.builtin.copy:
-        src: "home/.config/eww/scripts/{{ item }}"
-        dest: "{{ _sway_eww_dir }}/scripts/{{ item }}"
-        mode: "0755"
-      loop:
-        - brightness-common
-        - init
-        - manage
-        - do-powermenu-action
-        - idle-toggle
-        - brightness-set
-        - audio-control
-        - screen-capture
-        - daemons/bluetooth-status
-        - daemons/network-status
-        - daemons/audio-status
-        - daemons/idle-status
-        - daemons/workspaces-status
-        - daemons/brightness-status
-        - daemons/battery-status
+    - name: Deploy Eww scripts
+      ansible.builtin.include_tasks: config_eww_scripts.yml
+      tags: ["sway", "config", "eww", "scripts"]

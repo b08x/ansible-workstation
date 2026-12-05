@@ -1,0 +1,70 @@
+#!/bin/bash
+set -euo pipefail
+
+# Dictation status daemon for EWW bar
+# Emits ONE JSON line: {"paste":{"available":A,"enabled":P},"postprocess":{"available":B,"enabled":Q}}
+# NEVER exits non-zero; any parse failure degrades to false values
+
+# Source the environment file
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PARENT_DIR="$(dirname "$SCRIPT_DIR")"
+ENV_FILE="${PARENT_DIR}/dictation.env"
+
+# Default values
+PASTE_AVAILABLE=false
+PASTE_ENABLED=false
+POSTPROCESS_AVAILABLE=false
+POSTPROCESS_ENABLED=false
+
+# Try to source the environment file
+if [[ -f "$ENV_FILE" ]]; then
+    # Use source with error suppression
+    source "$ENV_FILE" 2>/dev/null || true
+fi
+
+# Check paste command availability
+if [[ -n "${DICTATION_PASTE_COMMAND:-}" ]]; then
+    PASTE_AVAILABLE=true
+    
+    # Check local state file for paste toggle
+    STATE_FILE="${HOME}/.local/state/eww-dictation/paste-state"
+    if [[ -f "$STATE_FILE" ]]; then
+        STATE="$(cat "$STATE_FILE" 2>/dev/null || echo "")"
+        if [[ "$STATE" == "enabled" ]]; then
+            PASTE_ENABLED=true
+        fi
+    fi
+fi
+
+# Check postprocess command availability
+if [[ -n "${DICTATION_POSTPROCESS_COMMAND:-}" ]]; then
+    POSTPROCESS_AVAILABLE=true
+    
+    # Read post-process state from Handy settings store
+    # File: ~/.local/share/com.pais.handy/settings_store.json
+    # Key path: settings.post_process_enabled
+    SETTINGS_FILE="${HOME}/.local/share/com.pais.handy/settings_store.json"
+    if [[ -f "$SETTINGS_FILE" ]]; then
+        # Try to parse JSON with jq, fall back to grep
+        if command -v jq >/dev/null 2>&1; then
+            POSTPROCESS_ENABLED=$(jq -r '.settings.post_process_enabled // false' "$SETTINGS_FILE" 2>/dev/null || echo "false")
+            if [[ "$POSTPROCESS_ENABLED" == "true" ]]; then
+                POSTPROCESS_ENABLED=true
+            else
+                POSTPROCESS_ENABLED=false
+            fi
+        else
+            # Fallback: use grep (less reliable but works)
+            if grep -q '"post_process_enabled": true' "$SETTINGS_FILE" 2>/dev/null; then
+                POSTPROCESS_ENABLED=true
+            fi
+        fi
+    fi
+fi
+
+# Emit JSON output
+# Use printf for reliable JSON generation (no jq dependency for output)
+printf '{"paste":{"available":%s,"enabled":%s},"postprocess":{"available":%s,"enabled":%s}}\n' \
+    "$PASTE_AVAILABLE" "$PASTE_ENABLED" "$POSTPROCESS_AVAILABLE" "$POSTPROCESS_ENABLED"
+
+exit 0

@@ -1,0 +1,85 @@
+#!/bin/bash
+set -euo pipefail
+
+# Dictation toggle script for EWW bar
+# Invoked by button click: dictation-toggle paste|postprocess
+# Sources dictation.env for command strings
+
+USAGE="Usage: $(basename "$0") <paste|postprocess>"
+
+if [[ $# -ne 1 ]]; then
+    echo "$USAGE" >&2
+    exit 1
+fi
+
+TOGGLE_TYPE="$1"
+
+# Validate toggle type
+if [[ "$TOGGLE_TYPE" != "paste" && "$TOGGLE_TYPE" != "postprocess" ]]; then
+    echo "$USAGE" >&2
+    exit 1
+fi
+
+# Source the environment file
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${SCRIPT_DIR}/dictation.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+    echo "Error: Environment file $ENV_FILE not found" >&2
+    exit 1
+fi
+
+source "$ENV_FILE"
+
+# Determine which command to use
+if [[ "$TOGGLE_TYPE" == "paste" ]]; then
+    COMMAND="$DICTATION_PASTE_COMMAND"
+    STATE_FILE="${HOME}/.local/state/eww-dictation/paste-state"
+else
+    COMMAND="$DICTATION_POSTPROCESS_COMMAND"
+    STATE_FILE=""
+fi
+
+# Check if command is available
+if [[ -z "$COMMAND" ]]; then
+    echo "Error: No command configured for $TOGGLE_TYPE toggle" >&2
+    exit 1
+fi
+
+# For paste toggle: maintain local state file
+if [[ "$TOGGLE_TYPE" == "paste" ]]; then
+    # Create state directory if needed
+    mkdir -p "$(dirname "$STATE_FILE")"
+    
+    # Read current state (default: disabled)
+    CURRENT_STATE="disabled"
+    if [[ -f "$STATE_FILE" ]]; then
+        CURRENT_STATE="$(cat "$STATE_FILE" 2>/dev/null || echo "disabled")"
+    fi
+    
+    # Toggle state
+    if [[ "$CURRENT_STATE" == "enabled" ]]; then
+        NEW_STATE="disabled"
+    else
+        NEW_STATE="enabled"
+    fi
+    
+    # Write new state BEFORE invoking command
+    # Note: This can drift if toggled via tray/CLI elsewhere - that's expected
+    echo "$NEW_STATE" > "$STATE_FILE"
+fi
+
+# Invoke the command verbatim - NO suffix (commands are complete CLI invocations)
+$COMMAND
+
+# Trigger EWW update if eww is available
+if command -v eww >/dev/null 2>&1; then
+    # Get fresh status JSON from the daemon script
+    DAEMON_SCRIPT="${SCRIPT_DIR}/daemons/dictation-status"
+    if [[ -x "$DAEMON_SCRIPT" ]]; then
+        STATUS_JSON="$($DAEMON_SCRIPT)"
+        eww update dictation_info="${STATUS_JSON}" &
+    fi
+fi
+
+exit 0
