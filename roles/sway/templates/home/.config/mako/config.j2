@@ -1,9 +1,9 @@
 # default config for the mako notification daemon
 layer=overlay
-width=400
-height=200
+width={{ sway_mako_width }}
+height={{ sway_mako_height }}
 font={{ _sway_theme_palette.gui_font }}
-border-size=3
+border-size={{ sway_mako_border_size }}
 border-color={{ _sway_theme_palette.accent }}
 text-color={{ _sway_theme_palette.foreground }}
 background-color={{ _sway_theme_palette.background }}
@@ -11,9 +11,9 @@ icons=1
 max-icon-size=48
 markup=1
 actions=1
-default-timeout=5000
-padding=20
-margin=20
+default-timeout={{ sway_mako_default_timeout }}
+padding={{ sway_mako_padding }}
+margin={{ sway_mako_margin }}
 
 [urgency=critical]
 border-color={{ _sway_theme_palette.urgent }}

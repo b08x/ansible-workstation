@@ -15,7 +15,7 @@
     - mako
   tags: ["sway", "config", "apps"]
 
-- name: Render toolkit settings and Mako notifications
+- name: Render toolkit settings
   ansible.builtin.template:
     src: "home/{{ item }}.j2"
     dest: "{{ user.home }}/{{ item }}"
@@ -28,5 +28,15 @@
     - .config/gtk-3.0/settings.ini
     - .config/gtk-4.0/settings.ini
     - .config/Kvantum/kvantum.kvconfig
-    - .config/mako/config
   tags: ["sway", "config", "apps"]
+
+- name: Render Mako notifications
+  ansible.builtin.template:
+    src: "home/.config/mako/config.j2"
+    dest: "{{ user.home }}/.config/mako/config"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+    backup: true
+  notify: Reload mako
+  tags: ["sway", "config", "apps", "mako"]
