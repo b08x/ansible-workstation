@@ -25,7 +25,7 @@ The repository is consolidated as a monolithic control repo:
 - **`inventory/`**: Single SSOT inventory directory:
   - `inventory/hosts.yml`: Primary inventory file (set in `ansible.cfg`).
   - `inventory/group_vars/`: Global and group definitions (`all.yml`, `dev.yml`, `workstations.yml`, `headless.yml`).
-  - `inventory/host_vars/`: Host-specific overrides (`gir.yml`, `gir-sway.yml`, `gir-virt.yml`, `studio-cosmic.yml`, `tinybot.yml`, `soundbot.yml`, `ninjabot.yml`).
+  - `inventory/host_vars/`: Host-specific overrides (`gir.yml`, `gir-virt.yml`, `studio-cosmic.yml`, `tinybot.yml`, `soundbot.yml`, `ninjabot.yml`).
 - **`plugins/`**: Repo-local plugins (`plugins/callback/llm_analyzer.py`, `plugins/callback_utils/`).
 
 ### 1.2 Target Hosts & Disposable Testbed Target
@@ -33,11 +33,11 @@ Hosts configured in `inventory/hosts.yml`:
 - **`gir`** (`192.168.41.10`): Live workstation host (`ansible_connection: local`).
 - **`tinybot`** (`192.168.41.11`): Secondary workstation / remote builder.
 - **`studio-cosmic`** (`192.168.41.23`): Workstation test host.
-- **`gir-sway`** (`192.168.41.58`): **Dedicated disposable VM testbed** for all playbook testing, role validation, and integration runs.
+- **`soundbot`** (`192.168.41.52`): Workstation test host.
 - **`ninjabot`**: Headless server target.
 
 > [!CRITICAL]
-> **Host Safety Invariant**: NEVER execute mutating runs against `localhost` or live production hosts (`gir`, `tinybot`). All mutating playbook tests, integration runs, and syntax executions must target the disposable VM testbed (`gir-sway`) or run in isolated container environments.
+> **Host Safety Invariant**: NEVER execute mutating runs against `localhost` or live production hosts (`gir`, `tinybot`). All mutating playbook tests, integration runs, and syntax executions must target isolated container environments.
 
 ---
 
@@ -343,7 +343,7 @@ The workstation ecosystem is structured into four distinct layers:
 3. **Ansible User Layer** (This repository - User context):
    - Owns developer tools, user environment dotfiles, toolchains (`uv`, `go`, `bun`, `cargo`), GNOME/COSMIC user settings, and application configs under `$HOME/.config/`.
 4. **Isolated / Ephemeral Testbed Layer**:
-   - Disposable testbed VM (`gir-sway`) and container sandboxes for hermetic execution.
+   - Container sandboxes for hermetic execution.
 
 ---
 
