@@ -30,6 +30,30 @@ workstation_prompt_reboot: true
 
 sway_bar_engine: "eww"
 
+# Workspace to output assignment: workspaces 1-5 → external DP-1 (DisplayPort; Samsung C27F591), 6-10 → eDP-1
+# DP-1 connector name live-verified via swaymsg -t get_outputs (NOT HDMI)
+sway_workspace_output_map:
+  "1": "DP-1"
+  "2": "DP-1"
+  "3": "DP-1"
+  "4": "DP-1"
+  "5": "DP-1"
+  "6": "eDP-1"
+  "7": "eDP-1"
+  "8": "eDP-1"
+  "9": "eDP-1"
+  "10": "eDP-1"
+
+# Whisp dictation window floating scratchpad (app_id live-confirmed via swaymsg -t get_tree)
+sway_whisp_app_id: "io.github.tanaybhomia.Whisp"
+sway_whisp_spawn_command: "flatpak run io.github.tanaybhomia.Whisp"
+
+# EWW dictation toggle widget commands (Handy dictation CLI integration)
+# paste toggle = transcription on/off (dictated text typed directly into active window)
+# postprocess toggle = AI post-processing on/off
+sway_eww_dictation_paste_command: "handy --toggle-transcription"
+sway_eww_dictation_postprocess_command: "handy --toggle-post-process"
+
 tuning_cpupower_governor: powersave
 tuning_cpupower_min_freq: "400MHz"
 tuning_cpupower_max_freq: "3800MHz"
@@ -47,7 +71,6 @@ sway_icon_theme: "Yaru-dark"
 sway_gui_font: "Hack 10"
 sway_term_font: "Hack"
 sway_term_font_size: 10
-
 
 nas_nfs_exports:
   - path: "{{ user.home }}/Archive"
