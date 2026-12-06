@@ -29,7 +29,7 @@
       (sidebar-tile :icon "󰂯" :title "Bluetooth" :detail {bt_info.status} :tip {bt_info.tooltip}
         :enabled {bt_info.available} :action "blueman-manager &"))
     (box :spacing 6
-      (sidebar-tile :icon "󰄀" :title "Screenshot" :detail "Select region" :tip "Save a region to ~/Images/Screenshots"
+      (sidebar-tile :icon "󰄀" :title "Screenshot" :detail "Choose source" :tip "Choose all screens, window, or region. Saves to ~/Images/Screenshots and copies to clipboard"
         :enabled {capture_info.photo} :action "~/.config/eww/scripts/screen-capture photo")
       (sidebar-tile :icon {capture_info.recording ? "■" : "●"} :title "Recorder"
         :detail {capture_info.recording ? "Stop recording" : "Choose source"}

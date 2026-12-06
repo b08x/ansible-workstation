@@ -13,7 +13,7 @@ trap 'notify "Capture failed (line $LINENO). See journalctl --user -u eww-screen
 case "${1:-}" in
     status)
         photo=false video=false active=false
-        if has slurp && has grim && has systemd-run; then photo=true; fi
+        if has slurp && has grim && has rofi && has systemd-run; then photo=true; fi
         if recording; then
             active=true video=true
         elif has slurp && has wf-recorder && has rofi && has systemd-run; then
@@ -26,12 +26,16 @@ case "${1:-}" in
             systemctl --user --no-block stop "$unit"
             exit
         fi
-        [[ "$1" == video ]] || unit=eww-screenshot.service
+        run_props=(--property=Type=exec --property=KillSignal=SIGINT)
+        if [[ "$1" == photo ]]; then
+            unit=eww-screenshot.service
+            run_props+=(--property=KillMode=process)
+        fi
         # Return to Eww before closing the widget or waiting for input.
         env_args=(--setenv=WAYLAND_DISPLAY)
         if [[ -n "${SWAYSOCK:-}" ]]; then env_args+=(--setenv=SWAYSOCK); fi
-        systemd-run --user --no-block --quiet --collect --unit="$unit" --property=Type=exec \
-            --property=KillSignal=SIGINT "${env_args[@]}" -- "$0" pick "$1"
+        systemd-run --user --no-block --quiet --collect --unit="$unit" \
+            "${run_props[@]}" "${env_args[@]}" -- "$0" pick "$1"
         exit ;;
     pick) ;;
     *) exit 2 ;;
@@ -55,21 +59,46 @@ pick() {
     exit "$rc"
 }
 
+choose() { rofi -dmenu -no-custom -i -p "$1"; }
+
+select_window() {
+    local tree boxes
+    tree=$(swaymsg -rt get_tree)
+    boxes=$(jq -r '.. | objects | select(.visible == true and (.app_id != null or .window != null)) |
+        .rect | "\(.x),\(.y) \(.width)x\(.height)"' <<<"$tree")
+    if [[ -z "$boxes" ]]; then notify "No visible windows to select."; exit 0; fi
+    pick slurp -r -f '%x,%y %wx%h' <<<"$boxes"
+}
+
 stamp=$(date +%Y-%m-%d_%H-%M-%S-%N)
 if [[ "$2" == photo ]]; then
-    pick slurp
+    pick choose 'Screenshot' < <(printf '%s\n' 'All screens' 'Window' 'Region')
+    grim_args=()
+    case "$selection" in
+        'All screens') ;;
+        Window)
+            select_window
+            grim_args+=(-g "$selection") ;;
+        Region)
+            pick slurp
+            grim_args+=(-g "$selection") ;;
+        *) exit 0 ;;
+    esac
     dir="$HOME/Images/Screenshots"
     mkdir -p -- "$dir"
     file="$dir/Screenshot-$stamp.png"
     tmp=$(mktemp "$dir/.screenshot-XXXXXXXX")
     trap 'rm -f -- "$tmp"' EXIT
-    grim -t png -g "$selection" "$tmp"
+    grim -t png "${grim_args[@]}" "$tmp"
     mv -- "$tmp" "$file"
-    notify "Saved $file"
+    if has wl-copy && wl-copy --type image/png < "$file"; then
+        notify "Saved $file and copied to clipboard"
+    else
+        notify "Saved $file"
+    fi
     exit
 fi
 
-choose() { rofi -dmenu -no-custom -i -p "$1"; }
 pick choose 'Record' < <(printf '%s\n' 'Full screen' 'Window' 'Region')
 args=()
 case "$selection" in
@@ -77,11 +106,7 @@ case "$selection" in
         pick slurp -o -r -f '%o'
         args+=(-o "$selection") ;;
     Window)
-        tree=$(swaymsg -rt get_tree)
-        boxes=$(jq -r '.. | objects | select(.visible == true and (.app_id != null or .window != null)) |
-            .rect | "\(.x),\(.y) \(.width)x\(.height)"' <<<"$tree")
-        if [[ -z "$boxes" ]]; then notify "No visible windows to select."; exit 0; fi
-        pick slurp -r -f '%x,%y %wx%h' <<<"$boxes"
+        select_window
         args+=(-g "$selection") ;;
     Region)
         pick slurp
