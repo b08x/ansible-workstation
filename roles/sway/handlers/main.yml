@@ -76,3 +76,14 @@
     - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
   listen: "Reload mako"
+
+- name: Reload eww
+  ansible.builtin.command: eww reload
+  become: true
+  become_user: "{{ user.name }}"
+  changed_when: false
+  failed_when: false
+  when:
+    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - not ansible_check_mode
+  listen: "Reload eww"

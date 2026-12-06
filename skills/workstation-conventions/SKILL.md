@@ -300,6 +300,11 @@ For system-wide default user configurations (e.g. desktop configs in `roles/cosm
 - User toolchains (`cargo`, `go`, `bun`, `uv`, shell dotfiles) execute in **user context** (`become_user: "{{ user.name }}"`).
 - Firstboot machine suite (`roles/user/tasks/firstboot.yml`) executes in **root context** (`become_user: root`), deploying `/usr/local/bin` and `/etc/profile.d` scripts, while writing the convergence marker to the primary user's home (`~/.initial-firstboot`).
 
+### 5.5 Jinja2 Whitespace Guardrail (trim_blocks=True vs {%-)
+- **Ansible Default Semantics**: `ansible.builtin.template` runs with `trim_blocks=True` and `lstrip_blocks=False` by default, which automatically strips the first newline *after* a `{% ... %}` block tag.
+- **Line-Fusion Hazard**: Pairing standalone control lines (`{% if %}`, `{% for %}`, `{% endif %}`, `{% endfor %}`) with left-trim delimiters (`{%-`) strips the *preceding* line's trailing `\n` as well, fusing adjacent directives, braces (`}`), or `#` comments onto a single line in line-oriented config files (e.g. Sway `.conf`, `.ini`, systemd units).
+- **Rule**: Never use standalone `{%-` tags in line-oriented templates under Ansible's default `trim_blocks=True`; use standard `{% ... %}` on standalone control lines, and reserve `{%-` / `-%}` strictly for inline scalar expressions (such as YAML folded/literal scalar variable definitions).
+
 ---
 
 ## 6. Modularity Budgets (Sandi Metz for Ansible)

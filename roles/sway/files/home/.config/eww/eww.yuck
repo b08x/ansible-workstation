@@ -43,7 +43,6 @@
 (defvar calendar_visible false)
 (defvar audio_visible false)
 (defvar idle_active true)
-(defvar dictation_info "{\"paste\":{\"available\":false,\"enabled\":false},\"postprocess\":{\"available\":false,\"enabled\":false}}")
 
 ;; Include window definitions
 (include "windows/backdrop.yuck")

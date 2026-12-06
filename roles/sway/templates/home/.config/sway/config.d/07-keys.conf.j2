@@ -96,7 +96,6 @@ bindsym $mod+Shift+KP_Insert move container to workspace $ws10
 # Scratchpad
 bindsym $mod+Shift+minus move scratchpad
 bindsym $mod+minus scratchpad show
-{%- if sway_whisp_app_id | default('') | length > 0 %}
+{% if sway_whisp_app_id | default('') | length > 0 %}
 bindsym {{ sway_whisp_toggle_key }} exec $sway/scratchpad-toggle '[app_id="^{{ sway_whisp_app_id }}$"]' '{{ sway_whisp_spawn_command }}'
-
-{%- endif %}
+{% endif %}

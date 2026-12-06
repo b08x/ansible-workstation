@@ -23,10 +23,10 @@ for_window {
     [title="Picture-in-Picture"] floating enable, sticky enable
     [title="Firefox — Sharing Indicator"] floating enable
 }
-{%- if sway_whisp_app_id | default('') | length > 0 %}
+{% if sway_whisp_app_id | default('') | length > 0 %}
 for_window [app_id="^{{ sway_whisp_app_id }}$"] floating enable, resize set {{ sway_whisp_float_size }}, move position center
+{% endif %}
 
-{%- endif %}
 # Per-app max render time for responsive input
 for_window [app_id="^foot$"] max_render_time 2
 for_window [app_id="^kitty$"] max_render_time 2

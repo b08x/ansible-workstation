@@ -10,6 +10,10 @@
       group: "{{ user.name }}"
       backup: true
       mode: "0755"
+    ansible.builtin.template:
+      owner: "{{ user.name }}"
+      group: "{{ user.name }}"
+      backup: true
   tags: ["sway", "config", "eww", "scripts"]
   block:
     - name: Deploy Eww core scripts
@@ -26,6 +30,7 @@
         - brightness-set
         - audio-control
         - screen-capture
+      notify: Reload eww
 
     - name: Deploy Eww daemon scripts
       ansible.builtin.copy:
@@ -41,21 +46,18 @@
         - brightness-status
         - battery-status
         - dictation-status
+      notify: Reload eww
 
     - name: Deploy Eww dictation toggle script
       ansible.builtin.copy:
         src: "home/.config/eww/scripts/dictation-toggle"
         dest: "{{ _sway_eww_dir }}/scripts/dictation-toggle"
-        owner: "{{ user.name }}"
-        group: "{{ user.name }}"
         mode: "0755"
-        backup: true
+      notify: Reload eww
 
     - name: Render Eww dictation environment
       ansible.builtin.template:
         src: "home/.config/eww/scripts/dictation.env.j2"
         dest: "{{ _sway_eww_dir }}/scripts/dictation.env"
-        owner: "{{ user.name }}"
-        group: "{{ user.name }}"
         mode: "0644"
-        backup: true
+      notify: Reload eww

@@ -42,6 +42,7 @@
         - windows/workspaces.yuck
         - windows/calendar.yuck
         - windows/audio.yuck
+      notify: Reload eww
 
     - name: Render Eww stylesheet, widget colors, and bottom bar
       ansible.builtin.template:
@@ -55,6 +56,7 @@
         - { src: "windows/bottom-bar.yuck.j2", dest: "windows/bottom-bar.yuck" }
       loop_control:
         label: "{{ item.dest }}"
+      notify: Reload eww
 
     - name: Deploy Eww scripts
       ansible.builtin.include_tasks: config_eww_scripts.yml
