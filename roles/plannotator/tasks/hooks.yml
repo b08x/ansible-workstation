@@ -1,0 +1,20 @@
+---
+- name: Merge plannotator hooks for Claude Code
+  ansible.builtin.include_tasks: hooks-claude.yml
+  when: plannotator_agents.claude_code | default(true) | bool
+  tags: ["plannotator", "ai-review", "hooks", "claude"]
+
+- name: Merge plannotator hooks for OpenCode
+  ansible.builtin.include_tasks: hooks-opencode.yml
+  when: plannotator_agents.opencode | default(true) | bool
+  tags: ["plannotator", "ai-review", "hooks", "opencode"]
+
+- name: Merge plannotator hooks for Codex
+  ansible.builtin.include_tasks: hooks-codex.yml
+  when: plannotator_agents.codex | default(true) | bool
+  tags: ["plannotator", "ai-review", "hooks", "codex"]
+
+- name: Merge plannotator hooks for Gemini CLI
+  ansible.builtin.include_tasks: hooks-gemini.yml
+  when: plannotator_agents.gemini_cli | default(true) | bool
+  tags: ["plannotator", "ai-review", "hooks", "gemini"]

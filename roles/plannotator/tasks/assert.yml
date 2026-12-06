@@ -1,0 +1,37 @@
+---
+- name: Assert Ansible facts are gathered for plannotator
+  ansible.builtin.assert:
+    that:
+      - ansible_system is defined
+      - ansible_architecture is defined
+    fail_msg: Ansible facts (ansible_system, ansible_architecture) must be gathered before running plannotator.
+    quiet: true
+  tags: ["plannotator", "ai-review", "assert", "always"]
+
+- name: Assert supported OS and CPU architecture for plannotator
+  ansible.builtin.assert:
+    that:
+      - ansible_system in ['Linux', 'Darwin']
+      - ansible_architecture in ['x86_64', 'aarch64', 'arm64']
+    fail_msg: "Unsupported platform {{ ansible_system }}/{{ ansible_architecture }} for plannotator."
+    quiet: true
+  tags: ["plannotator", "ai-review", "assert", "always"]
+
+- name: Assert primary workstation user SSOT is defined
+  ansible.builtin.assert:
+    that:
+      - user is defined
+      - user.name is defined
+      - user.name | length > 0
+    fail_msg: Tier 1 variable user.name must be defined and non-empty for plannotator.
+    quiet: true
+  tags: ["plannotator", "ai-review", "assert", "always"]
+
+- name: Assert plannotator install directory and version are configured
+  ansible.builtin.assert:
+    that:
+      - plannotator_install_dir | length > 0
+      - plannotator_version | length > 0
+    fail_msg: plannotator_install_dir and plannotator_version must be non-empty strings.
+    quiet: true
+  tags: ["plannotator", "ai-review", "assert", "always"]

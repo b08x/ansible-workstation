@@ -1,0 +1,51 @@
+---
+- name: Check if herdr binary is already installed
+  ansible.builtin.stat:
+    path: "{{ herdr_install_dir }}/herdr"
+  register: _herdr_bin_stat
+  tags: ["herdr", "ai-review", "install"]
+
+- name: Resolve herdr platform asset key
+  ansible.builtin.set_fact:
+    _herdr_asset_key: "{{ _herdr_os_map[ansible_system] }}-{{ _herdr_arch_map[ansible_architecture] }}"
+  when: not _herdr_bin_stat.stat.exists or (herdr_force_install | default(false) | bool)
+  tags: ["herdr", "ai-review", "install"]
+
+- name: Fetch herdr latest release metadata
+  ansible.builtin.uri:
+    url: "{{ _herdr_latest_json_url }}"
+    return_content: true
+  register: _herdr_release_meta
+  check_mode: false
+  when:
+    - not _herdr_bin_stat.stat.exists or (herdr_force_install | default(false) | bool)
+    - herdr_version == "latest"
+  tags: ["herdr", "ai-review", "install"]
+
+- name: Set herdr download coordinates from latest metadata
+  ansible.builtin.set_fact:
+    _herdr_download_url: "{{ _herdr_github_release_base }}/v{{ _herdr_release_meta.json.version }}/herdr-{{ _herdr_asset_key }}"
+    _herdr_download_checksum: "sha256:{{ _herdr_release_meta.json.sha256[_herdr_asset_key] }}"
+  when:
+    - not _herdr_bin_stat.stat.exists or (herdr_force_install | default(false) | bool)
+    - herdr_version == "latest"
+  tags: ["herdr", "ai-review", "install"]
+
+- name: Set herdr download coordinates for pinned version
+  ansible.builtin.set_fact:
+    _herdr_download_url: "{{ _herdr_github_release_base }}/v{{ herdr_version | regex_replace('^v', '') }}/herdr-{{ _herdr_asset_key }}"
+    _herdr_download_checksum: ""
+  when:
+    - not _herdr_bin_stat.stat.exists or (herdr_force_install | default(false) | bool)
+    - herdr_version != "latest"
+  tags: ["herdr", "ai-review", "install"]
+
+- name: Download herdr binary
+  ansible.builtin.get_url:
+    url: "{{ _herdr_download_url }}"
+    dest: "{{ herdr_install_dir }}/herdr"
+    mode: "0755"
+    checksum: "{{ _herdr_download_checksum if (_herdr_download_checksum | default('') | length > 0) else omit }}"
+  become: true
+  when: not _herdr_bin_stat.stat.exists or (herdr_force_install | default(false) | bool)
+  tags: ["herdr", "ai-review", "install"]

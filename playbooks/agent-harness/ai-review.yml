@@ -1,0 +1,19 @@
+---
+# Standalone controller playbook for AI review & multiplexing tools (Herdr + Plannotator).
+# Instantiates one primary role per play; privilege escalation is handled per-task inside each role.
+
+- name: Herdr Terminal Multiplexer
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: false
+  gather_facts: true
+  roles:
+    - role: herdr
+      tags: ["herdr", "ai-review"]
+
+- name: Plannotator AI Review & Agent Hooks
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: false
+  gather_facts: true
+  roles:
+    - role: plannotator
+      tags: ["plannotator", "ai-review"]

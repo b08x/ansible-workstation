@@ -30,5 +30,22 @@
 - name: User Workstation Setup
   ansible.builtin.import_playbook: user.yml
 
+- name: AI Review & Terminal Multiplexer (Opt-in)
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: false
+  gather_facts: true
+  tasks:
+    - name: Execute herdr role
+      ansible.builtin.include_role:
+        name: herdr
+      when: herdr_enabled | default(false) | bool
+      tags: ["ai-review", "herdr", "assert"]
+
+    - name: Execute plannotator role
+      ansible.builtin.include_role:
+        name: plannotator
+      when: plannotator_enabled | default(false) | bool
+      tags: ["ai-review", "plannotator", "assert"]
+
 - name: Post-flight Execution Assessment and Reboot Verification
   ansible.builtin.import_playbook: reboot-check.yml

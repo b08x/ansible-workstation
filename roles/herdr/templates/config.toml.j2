@@ -1,0 +1,21 @@
+# Managed by Ansible (roles/herdr) — do not edit manually
+onboarding = {{ herdr_config.onboarding | default(false) | lower }}
+
+[theme]
+name = "{{ herdr_config.theme.name | default('gruvbox') }}"
+auto_switch = {{ herdr_config.theme.auto_switch | default(false) | lower }}
+
+[keys]
+prefix = "{{ herdr_config.keys.prefix | default('ctrl+b') }}"
+
+[ui]
+sidebar_visible = {{ herdr_config.ui.sidebar_visible | default(true) | lower }}
+
+[terminal]
+shell_mode = "{{ herdr_config.terminal.shell_mode | default('auto') }}"
+new_cwd = "{{ herdr_config.terminal.new_cwd | default('follow') }}"
+
+[update]
+channel = "{{ herdr_config.update.channel | default('stable') }}"
+version_check = {{ herdr_config.update.version_check | default(true) | lower }}
+manifest_check = {{ herdr_config.update.manifest_check | default(true) | lower }}

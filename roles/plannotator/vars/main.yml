@@ -1,0 +1,13 @@
+---
+_plannotator_github_api_base: "https://api.github.com/repos/backnotprop/plannotator/releases"
+_plannotator_github_dl_base: "https://github.com/backnotprop/plannotator/releases/download"
+_plannotator_os_map:
+  Linux: "linux"
+  Darwin: "darwin"
+_plannotator_arch_map:
+  x86_64: "x64"
+  aarch64: "arm64"
+  arm64: "arm64"
+_plannotator_herdr_plugin_repo: "plannotator/herdr-annotate"
+_plannotator_herdr_plugin_subdir: ".config/herdr/plugins/config/annotate"
+_plannotator_hook_timeout: 345600

@@ -1,0 +1,33 @@
+---
+- name: Validate plannotator pre-flight assertions and platform support
+  ansible.builtin.include_tasks: assert.yml
+  when: plannotator_assert_enabled | default(true) | bool
+  tags: ["plannotator", "ai-review", "assert", "always"]
+
+- name: Resolve plannotator target user home directory
+  ansible.builtin.set_fact:
+    _plannotator_user_home: "{{ user.home | default(('/Users/' if ansible_system == 'Darwin' else '/home/') ~ user.name) }}"
+  when:
+    - plannotator_enabled | default(true) | bool
+    - user is defined and user.name is defined
+  tags: ["plannotator", "ai-review", "always"]
+
+- name: Install plannotator binary
+  ansible.builtin.include_tasks: install.yml
+  when: plannotator_enabled | default(true) | bool
+  tags: ["plannotator", "ai-review", "install"]
+
+- name: Configure plannotator user settings
+  ansible.builtin.include_tasks: config.yml
+  when: plannotator_enabled | default(true) | bool
+  tags: ["plannotator", "ai-review", "config"]
+
+- name: Merge plannotator hooks into agent configurations
+  ansible.builtin.include_tasks: hooks.yml
+  when: plannotator_enabled | default(true) | bool
+  tags: ["plannotator", "ai-review", "hooks"]
+
+- name: Install plannotator herdr bridge plugin
+  ansible.builtin.include_tasks: bridge.yml
+  when: plannotator_enabled | default(true) | bool
+  tags: ["plannotator", "ai-review", "bridge"]

@@ -647,3 +647,23 @@
           - "Home: {{ user.home | default('/home/' ~ workstation_user) }}"
           - "============================================================"
       tags: ["user"]
+
+# ==============================================================================
+# Play 5: AI Review & Terminal Multiplexer (Opt-in)
+# ==============================================================================
+- name: AI Review & Terminal Multiplexer
+  hosts: "{{ target_hosts | default('all') }}"
+  become: false
+  gather_facts: true
+  tasks:
+    - name: Execute herdr role
+      ansible.builtin.include_role:
+        name: herdr
+      when: herdr_enabled | default(false) | bool
+      tags: ["ai-review", "herdr", "assert"]
+
+    - name: Execute plannotator role
+      ansible.builtin.include_role:
+        name: plannotator
+      when: plannotator_enabled | default(false) | bool
+      tags: ["ai-review", "plannotator", "assert"]

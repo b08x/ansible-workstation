@@ -1,0 +1,29 @@
+---
+galaxy_info:
+  author: b08x
+  description: Install and configure Plannotator visual plan review tool, agent hooks, and Herdr bridge
+  company: Syncopated
+
+  license: MIT
+
+  min_ansible_version: "2.14"
+
+  platforms:
+    - name: Fedora
+      versions:
+        - all
+    - name: EL
+      versions:
+        - "9"
+        - "10"
+    - name: macOS
+      versions:
+        - all
+
+  galaxy_tags:
+    - plannotator
+    - ai
+    - review
+    - workstation
+
+dependencies: []

@@ -1,0 +1,22 @@
+---
+herdr_enabled: true
+herdr_assert_enabled: true
+herdr_version: "latest"
+herdr_install_dir: "/usr/local/bin"
+herdr_force_install: false
+herdr_config:
+  onboarding: false
+  theme:
+    name: "gruvbox"
+    auto_switch: false
+  keys:
+    prefix: "ctrl+b"
+  ui:
+    sidebar_visible: true
+  terminal:
+    shell_mode: "auto"
+    new_cwd: "follow"
+  update:
+    channel: "stable"
+    version_check: true
+    manifest_check: true
