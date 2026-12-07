@@ -6,7 +6,7 @@ Installs and configures [rkvm](https://github.com/htrefil/rkvm) (Rust KVM) in `s
 
 - **COPR Repository**: `rkvm-server`, `rkvm-client`, and `rkvm-certificate-gen` RPM packages are provided by the `b08x/syncopated` COPR repository. The role enables this repository automatically when `rkvm_copr_enabled: true`.
 - **Root Privileges**: Managing `/etc/rkvm`, `firewalld`, and system `systemd` units requires root (`become: true`).
-- **Shared Password**: `rkvm_password` must be non-empty whenever `rkvm_mode` is `server` or `client` (store secrets with `ansible-vault` in production).
+- **Shared Password**: `rkvm_password` must be non-empty whenever `rkvm_mode` is `server` or `client`. `inventory/host_vars/gir.yml` and `inventory/host_vars/soundbot.yml` default to `rkvm_password: "{{ vault_rkvm_password | default('CHANGE_ME_STRONG_SHARED_PASSWORD') }}"` — provide `vault_rkvm_password` via `ansible-vault` or `-e vault_rkvm_password=...` before running live deployments on `gir` and `soundbot`.
 
 ## Safety Warning: Input Lockout Test
 
@@ -53,5 +53,8 @@ See [`inventory/host_vars/rkvm-server.yml.example`](../../inventory/host_vars/rk
 ```bash
 # Syntax and pre-flight assertion check
 ansible-playbook playbooks/rkvm.yml --syntax-check
-ansible-playbook playbooks/rkvm.yml --tags assert --check -i inventory/hosts.yml --limit gir
+ansible-playbook playbooks/rkvm.yml --tags assert --check -i inventory/hosts.yml --limit gir,soundbot
+
+# Live deployment supplying vault_rkvm_password
+ansible-playbook playbooks/rkvm.yml -i inventory/hosts.yml --limit gir,soundbot -e vault_rkvm_password="<your-strong-shared-password>"
 ```

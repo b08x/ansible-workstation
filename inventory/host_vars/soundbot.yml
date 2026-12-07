@@ -57,3 +57,14 @@ sway_icon_theme: "Yaru-dark"
 sway_gui_font: "Hack 10"
 sway_term_font: "Hack"
 sway_term_font_size: 10
+
+# Software KVM Sharing (rkvm client -> gir)
+# Set vault_rkvm_password in ansible-vault or replace the default before live deploy.
+rkvm_mode: "client"
+rkvm_server_host: "192.168.41.10"
+rkvm_listen_port: 5258
+rkvm_password: "{{ vault_rkvm_password | default('CHANGE_ME_STRONG_SHARED_PASSWORD') }}"
+rkvm_output_mode: "uinput"
+rkvm_tls_enabled: false
+rkvm_service_enabled: true
+rkvm_service_state: "started"
