@@ -1,0 +1,20 @@
+---
+# Handlers for roles/rkvm
+
+- name: Restart rkvm-server
+  ansible.builtin.systemd:
+    name: "{{ rkvm_systemd_units.server }}"
+    state: restarted
+    daemon_reload: true
+  when:
+    - rkvm_mode == 'server'
+    - rkvm_service_state == 'started'
+
+- name: Restart rkvm-client
+  ansible.builtin.systemd:
+    name: "{{ rkvm_systemd_units.client }}"
+    state: restarted
+    daemon_reload: true
+  when:
+    - rkvm_mode == 'client'
+    - rkvm_service_state == 'started'

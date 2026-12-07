@@ -1,0 +1,13 @@
+---
+# Firewall configuration for roles/rkvm
+
+- name: Open rkvm listen port in firewalld
+  ansible.posix.firewalld:
+    port: "{{ rkvm_listen_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  when:
+    - rkvm_mode == 'server'
+    - rkvm_firewall_enabled | default(true) | bool
+  tags: ["rkvm", "firewall"]

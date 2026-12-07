@@ -1,0 +1,9 @@
+---
+- name: Configure rkvm Software KVM
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: rkvm
+      tags: ["rkvm"]

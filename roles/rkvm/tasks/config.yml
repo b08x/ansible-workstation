@@ -1,0 +1,37 @@
+---
+# Configuration deployment for roles/rkvm
+
+- name: Ensure rkvm configuration directory exists
+  ansible.builtin.file:
+    path: "{{ rkvm_config_dir }}"
+    state: directory
+    mode: "0750"
+  tags: ["rkvm", "config"]
+
+- name: Check required TLS certificate and key files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ [rkvm_tls_cert_path, rkvm_tls_key_path] if rkvm_mode == 'server' else [rkvm_tls_cert_path] }}"
+  register: _rkvm_tls_files
+  when: rkvm_tls_enabled | default(false) | bool
+  tags: ["rkvm", "config", "tls"]
+
+- name: Assert required TLS files exist
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: "Required TLS file '{{ item.item }}' does not exist."
+    quiet: true
+  loop: "{{ _rkvm_tls_files.results | default([]) }}"
+  when: rkvm_tls_enabled | default(false) | bool
+  tags: ["rkvm", "config", "tls"]
+
+- name: Deploy rkvm configuration file
+  ansible.builtin.template:
+    src: "{{ rkvm_mode }}.toml.j2"
+    dest: "{{ rkvm_config_files[rkvm_mode] }}"
+    mode: "0640"
+    backup: true
+  no_log: true
+  notify: "Restart rkvm-{{ rkvm_mode }}"
+  tags: ["rkvm", "config"]

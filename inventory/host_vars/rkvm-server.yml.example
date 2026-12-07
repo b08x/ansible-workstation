@@ -1,0 +1,21 @@
+---
+# Example host_vars for an rkvm server workstation
+# Copy to inventory/host_vars/<hostname>.yml and set a strong rkvm_password (or use ansible-vault).
+
+rkvm_mode: "server"
+rkvm_listen_address: "0.0.0.0"
+rkvm_listen_port: 5258
+rkvm_password: "CHANGE_ME_STRONG_SHARED_PASSWORD"
+
+rkvm_switch_keys:
+  - LeftCtrl
+  - LeftAlt
+
+rkvm_firewall_enabled: true
+rkvm_tls_enabled: false
+# rkvm_install_cert_gen: true
+# rkvm_tls_cert_path: "/etc/rkvm/cert.pem"
+# rkvm_tls_key_path: "/etc/rkvm/key.pem"
+
+rkvm_service_enabled: true
+rkvm_service_state: "started"

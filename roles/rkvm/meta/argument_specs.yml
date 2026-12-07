@@ -1,0 +1,87 @@
+---
+argument_specs:
+  main:
+    short_description: Configure rkvm server or client for software KVM sharing.
+    options:
+      rkvm_mode:
+        type: str
+        default: "none"
+        choices:
+          - "none"
+          - "server"
+          - "client"
+        description: Operating mode for rkvm on this host (none, server, or client).
+      rkvm_assert_enabled:
+        type: bool
+        default: true
+        description: Enable pre-flight environment, platform, privilege, and config assertions.
+      rkvm_copr_enabled:
+        type: bool
+        default: true
+        description: Enable the b08x/syncopated COPR repository before installing rkvm packages.
+      rkvm_copr_repo:
+        type: str
+        default: "b08x/syncopated"
+        description: COPR repository providing rkvm RPM packages.
+      rkvm_install_cert_gen:
+        type: bool
+        default: false
+        description: Install rkvm-certificate-gen package alongside the mode package.
+      rkvm_listen_address:
+        type: str
+        default: "0.0.0.0"
+        description: Bind address for rkvm-server.
+      rkvm_listen_port:
+        type: int
+        default: 5258
+        description: TCP port used by rkvm-server and targeted by rkvm-client.
+      rkvm_server_host:
+        type: str
+        default: ""
+        description: Hostname or IP address of the rkvm-server (required in client mode).
+      rkvm_password:
+        type: str
+        default: ""
+        description: Shared authentication password (required when rkvm_mode is server or client).
+      rkvm_switch_keys:
+        type: list
+        elements: str
+        default:
+          - LeftCtrl
+          - LeftAlt
+        description: Key combination used on the server to switch input between hosts.
+      rkvm_output_mode:
+        type: str
+        default: "uinput"
+        description: Virtual input output backend for rkvm-client.
+      rkvm_tls_enabled:
+        type: bool
+        default: false
+        description: Enable TLS encryption for rkvm server/client communication.
+      rkvm_tls_cert_path:
+        type: str
+        default: "/etc/rkvm/cert.pem"
+        description: Path to the TLS certificate file on disk.
+      rkvm_tls_key_path:
+        type: str
+        default: "/etc/rkvm/key.pem"
+        description: Path to the TLS private key file on disk (server mode).
+      rkvm_firewall_enabled:
+        type: bool
+        default: true
+        description: Open rkvm_listen_port/tcp in firewalld when running in server mode.
+      rkvm_service_enabled:
+        type: bool
+        default: true
+        description: Enable the rkvm systemd unit at boot.
+      rkvm_service_state:
+        type: str
+        default: "started"
+        choices:
+          - "started"
+          - "stopped"
+        description: Desired systemd service state for the rkvm unit.
+      rkvm_force_reconfigure:
+        type: bool
+        default: false
+        description: Force a service restart even if configuration files did not change.

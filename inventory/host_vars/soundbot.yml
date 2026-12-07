@@ -50,7 +50,7 @@ theme_name: yaru
 tools_vscode_install_method: rpm
 user_install_vscode_extensions: true
 
-sway_font: "Hack:monospace 10"
+sway_font: "Hack:monospace 12"
 
 sway_gtk_theme: "Yaru-dark"
 sway_icon_theme: "Yaru-dark"

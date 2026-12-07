@@ -1,0 +1,77 @@
+---
+# Pre-flight assertions for roles/rkvm (Fail-Fast Pattern)
+
+- name: Assert Ansible facts are gathered
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family is defined
+      - ansible_distribution is defined
+    fail_msg: "Ansible facts must be gathered before executing the rkvm role."
+    quiet: true
+  tags: ["rkvm", "assert", "always"]
+
+- name: Assert supported OS family
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == 'RedHat'
+    fail_msg: "The rkvm role requires a RedHat-family OS (got '{{ ansible_os_family }}')."
+    quiet: true
+  tags: ["rkvm", "assert", "always"]
+
+- name: Assert package manager is DNF
+  ansible.builtin.assert:
+    that:
+      - ansible_pkg_mgr in ['dnf', 'dnf5']
+    fail_msg: "The rkvm role requires dnf or dnf5 (got '{{ ansible_pkg_mgr }}')."
+    quiet: true
+  tags: ["rkvm", "assert", "always"]
+
+- name: Assert init manager is systemd
+  ansible.builtin.assert:
+    that:
+      - ansible_service_mgr == 'systemd'
+    fail_msg: "The rkvm role requires systemd (got '{{ ansible_service_mgr }}')."
+    quiet: true
+  tags: ["rkvm", "assert", "always"]
+
+- name: Verify target host effective user ID
+  ansible.builtin.command: id -u
+  register: _rkvm_effective_uid
+  changed_when: false
+  check_mode: false
+  tags: ["rkvm", "assert", "always"]
+
+- name: Assert target host execution privilege is root
+  ansible.builtin.assert:
+    that:
+      - _rkvm_effective_uid.stdout | trim == '0'
+    fail_msg: "The rkvm role requires root privileges (UID 0)."
+    quiet: true
+  tags: ["rkvm", "assert", "always"]
+
+- name: Assert rkvm_mode is valid
+  ansible.builtin.assert:
+    that:
+      - rkvm_mode in ['none', 'server', 'client']
+    fail_msg: "Invalid rkvm_mode '{{ rkvm_mode }}'. Must be 'none', 'server', or 'client'."
+    quiet: true
+  tags: ["rkvm", "assert", "always"]
+
+- name: Assert rkvm_password is set when rkvm is active
+  ansible.builtin.assert:
+    that:
+      - rkvm_password | default('') | length > 0
+    fail_msg: "rkvm_password must be non-empty when rkvm_mode is '{{ rkvm_mode }}'."
+    quiet: true
+  no_log: true
+  when: rkvm_mode != 'none'
+  tags: ["rkvm", "assert", "always"]
+
+- name: Assert rkvm_server_host is set for client mode
+  ansible.builtin.assert:
+    that:
+      - rkvm_server_host | default('') | length > 0
+    fail_msg: "rkvm_server_host must be non-empty when rkvm_mode is 'client'."
+    quiet: true
+  when: rkvm_mode == 'client'
+  tags: ["rkvm", "assert", "always"]

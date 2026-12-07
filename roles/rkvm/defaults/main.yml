@@ -1,0 +1,28 @@
+---
+# Default variables for roles/rkvm (Tier 2 role-scoped)
+
+rkvm_mode: "none"
+rkvm_assert_enabled: true
+
+rkvm_copr_enabled: true
+rkvm_copr_repo: "b08x/syncopated"
+rkvm_install_cert_gen: false
+
+rkvm_listen_address: "0.0.0.0"
+rkvm_listen_port: 5258
+rkvm_server_host: ""
+rkvm_password: ""
+
+rkvm_switch_keys:
+  - LeftCtrl
+  - LeftAlt
+rkvm_output_mode: "uinput"
+
+rkvm_tls_enabled: false
+rkvm_tls_cert_path: "/etc/rkvm/cert.pem"
+rkvm_tls_key_path: "/etc/rkvm/key.pem"
+
+rkvm_firewall_enabled: true
+rkvm_service_enabled: true
+rkvm_service_state: "started"
+rkvm_force_reconfigure: false

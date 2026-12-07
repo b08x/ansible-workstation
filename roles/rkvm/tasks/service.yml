@@ -1,0 +1,18 @@
+---
+# Systemd service management for roles/rkvm
+
+- name: Check rkvm systemd unit presence in check mode
+  ansible.builtin.stat:
+    path: "/usr/lib/systemd/system/{{ rkvm_systemd_units[rkvm_mode] }}"
+  register: _rkvm_service_unit
+  when: ansible_check_mode
+  tags: ["rkvm", "service"]
+
+- name: Manage rkvm systemd service
+  ansible.builtin.systemd:
+    name: "{{ rkvm_systemd_units[rkvm_mode] }}"
+    enabled: "{{ rkvm_service_enabled | default(true) | bool }}"
+    state: "{{ 'restarted' if (rkvm_force_reconfigure | default(false) | bool) else rkvm_service_state }}"
+    daemon_reload: true
+  when: not ansible_check_mode or (_rkvm_service_unit.stat.exists | default(false))
+  tags: ["rkvm", "service"]

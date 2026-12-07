@@ -47,5 +47,16 @@
       when: plannotator_enabled | default(false) | bool
       tags: ["ai-review", "plannotator", "assert"]
 
+- name: Software KVM Sharing (rkvm, Opt-in)
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Execute rkvm role
+      ansible.builtin.include_role:
+        name: rkvm
+      when: rkvm_mode | default('none') != 'none'
+      tags: ["rkvm", "assert"]
+
 - name: Post-flight Execution Assessment and Reboot Verification
   ansible.builtin.import_playbook: reboot-check.yml

@@ -1,0 +1,7 @@
+# Managed by Ansible (roles/rkvm)
+server = "{{ rkvm_server_host }}:{{ rkvm_listen_port }}"
+password = "{{ rkvm_password }}"
+output = "{{ rkvm_output_mode }}"
+{% if rkvm_tls_enabled | default(false) | bool %}
+certificate = "{{ rkvm_tls_cert_path }}"
+{% endif %}

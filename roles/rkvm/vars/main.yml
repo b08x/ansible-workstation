@@ -1,0 +1,12 @@
+---
+# Internal constants for roles/rkvm
+
+rkvm_config_dir: /etc/rkvm
+
+rkvm_config_files:
+  server: /etc/rkvm/server.toml
+  client: /etc/rkvm/client.toml
+
+rkvm_systemd_units:
+  server: rkvm-server.service
+  client: rkvm-client.service

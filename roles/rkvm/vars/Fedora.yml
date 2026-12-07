@@ -1,0 +1,10 @@
+---
+# Fedora package mapping for roles/rkvm
+
+rkvm_packages_map:
+  server:
+    - rkvm-server
+  client:
+    - rkvm-client
+
+rkvm_cert_gen_package: rkvm-certificate-gen

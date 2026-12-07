@@ -1,0 +1,22 @@
+---
+# Package installation for roles/rkvm
+
+- name: Enable COPR repository for rkvm packages
+  community.general.copr:
+    name: "{{ rkvm_copr_repo }}"
+    state: enabled
+  when: rkvm_copr_enabled | default(true) | bool
+  tags: ["rkvm", "install", "copr"]
+
+- name: Install rkvm package for configured mode
+  ansible.builtin.dnf:
+    name: "{{ rkvm_packages_map[rkvm_mode] }}"
+    state: present
+  tags: ["rkvm", "install", "packages"]
+
+- name: Install rkvm certificate generator package
+  ansible.builtin.dnf:
+    name: "{{ rkvm_cert_gen_package }}"
+    state: present
+  when: rkvm_install_cert_gen | default(false) | bool
+  tags: ["rkvm", "install", "packages"]

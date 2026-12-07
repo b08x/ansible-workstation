@@ -21,7 +21,7 @@ This began as groundwork for a specialty distribution around audio engineering a
 
 ## 🕰️ The gap
 
-I left IT roughly ten years ago after a burnout I wasn't able to recover from quickly. A decade is a significant amount of time in someone's life, and I'm not ashamed of any of it. Having said that, I don't care talk much about it these days, as it is a dark time in myife. But, in the light, for the past several years this repository has been a self-directed lab with a curriculum reinvented week to week — built for the experience rather than a finished artifact — so the timeline is approximate.
+I left IT roughly ten years ago after a burnout I wasn't able to recover from quickly. A decade is a significant amount of time in someone's life, and I'm not ashamed of any of it. Having said that, I don't care talk much about it these days, but if I did I would bascially be a mental health exercise in resolving the odd experience of what could best described as [psychedelic dysphoria](insert link to description). But, in the light, for the past several years this repository has been a self-directed lab with a curriculum reinvented week to week — built for the experience rather than a finished artifact — so the timeline is approximate.
 
 ## 🎯 The benefit for my own sake
 

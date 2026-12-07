@@ -1,0 +1,32 @@
+---
+# Task dispatcher for roles/rkvm
+
+- name: Validate pre-flight assertions and platform support
+  ansible.builtin.include_tasks: assert.yml
+  when: rkvm_assert_enabled | default(true) | bool
+  tags: ["rkvm", "assert", "always"]
+
+- name: Include distribution package variables
+  ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
+  when: rkvm_mode != 'none'
+  tags: ["rkvm", "distro"]
+
+- name: Install rkvm packages
+  ansible.builtin.include_tasks: install.yml
+  when: rkvm_mode != 'none'
+  tags: ["rkvm", "install"]
+
+- name: Configure rkvm
+  ansible.builtin.include_tasks: config.yml
+  when: rkvm_mode != 'none'
+  tags: ["rkvm", "config"]
+
+- name: Configure rkvm firewall
+  ansible.builtin.include_tasks: firewall.yml
+  when: rkvm_mode != 'none'
+  tags: ["rkvm", "firewall"]
+
+- name: Manage rkvm systemd service
+  ansible.builtin.include_tasks: service.yml
+  when: rkvm_mode != 'none'
+  tags: ["rkvm", "service"]
