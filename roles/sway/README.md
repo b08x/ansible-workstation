@@ -189,6 +189,8 @@ Units cleanly start when Sway initializes and terminate automatically upon sessi
 | `sway_volume_helper_path` | `"{{ user.home \| default('/home/' ~ user.name) }}/.local/bin/volume-helper"` | Destination path for WirePlumber volume helper script. |
 | `sway_config_custom_includes` | `[]` | List of optional glob paths for custom Sway includes. |
 | `sway_extra_config` | `""` | Extra configuration appended to `~/.config/sway/config`. |
+| `sway_ssh_agent_enabled` | `true` | Enable and (when a user systemd runtime bus is active) start the configured SSH agent systemd user socket. |
+| `sway_ssh_agent_socket` | `"gcr-ssh-agent.socket"` | Systemd user socket unit name to enable for `user.name`. |
 
 ---
 

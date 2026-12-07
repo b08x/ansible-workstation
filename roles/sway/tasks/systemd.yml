@@ -8,6 +8,7 @@
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0755"
+  when: sway_bar_engine == 'eww'
   tags: ["sway", "systemd"]
 
 - name: Deploy Sway user session systemd services
@@ -20,4 +21,76 @@
   loop:
     - eww.service
     - sway-telemetry.service
+  when: sway_bar_engine == 'eww'
+  tags: ["sway", "systemd"]
+
+- name: Check SSH agent systemd user unit presence
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "/usr/lib/systemd/user/{{ sway_ssh_agent_socket }}"
+    - "/etc/systemd/user/{{ sway_ssh_agent_socket }}"
+  register: _sway_ssh_agent_unit
+  when: sway_ssh_agent_enabled | bool
+  tags: ["sway", "systemd"]
+
+- name: Look up workstation user passwd entry
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ user.name }}"
+  register: _sway_user_passwd
+  when:
+    - sway_ssh_agent_enabled | bool
+    - _sway_ssh_agent_unit.results | selectattr('stat.exists', 'defined') | selectattr('stat.exists') | list | length > 0
+  tags: ["sway", "systemd"]
+
+- name: Check active user systemd runtime bus
+  ansible.builtin.stat:
+    path: "/run/user/{{ ansible_facts.getent_passwd[user.name][1] }}/bus"
+  register: _sway_user_runtime_bus
+  when:
+    - sway_ssh_agent_enabled | bool
+    - _sway_ssh_agent_unit.results | selectattr('stat.exists', 'defined') | selectattr('stat.exists') | list | length > 0
+    - user.name in (ansible_facts.getent_passwd | default({}))
+  tags: ["sway", "systemd"]
+
+- name: Check if SSH agent user socket is enabled
+  ansible.builtin.command:
+    argv: ["systemctl", "--user", "is-enabled", "{{ sway_ssh_agent_socket }}"]
+  become: true
+  become_user: "{{ user.name }}"
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  register: _sway_ssh_agent_is_enabled
+  when:
+    - sway_ssh_agent_enabled | bool
+    - _sway_ssh_agent_unit.results | selectattr('stat.exists', 'defined') | selectattr('stat.exists') | list | length > 0
+  tags: ["sway", "systemd"]
+
+- name: Enable SSH agent systemd user socket
+  ansible.builtin.command:
+    argv: ["systemctl", "--user", "enable", "{{ sway_ssh_agent_socket }}"]
+  become: true
+  become_user: "{{ user.name }}"
+  changed_when: true
+  when:
+    - sway_ssh_agent_enabled | bool
+    - _sway_ssh_agent_unit.results | selectattr('stat.exists', 'defined') | selectattr('stat.exists') | list | length > 0
+    - _sway_ssh_agent_is_enabled.rc != 0
+  tags: ["sway", "systemd"]
+
+- name: Start SSH agent systemd user socket
+  ansible.builtin.systemd:
+    name: "{{ sway_ssh_agent_socket }}"
+    scope: user
+    state: started
+  become: true
+  become_user: "{{ user.name }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[user.name][1] }}"
+  when:
+    - sway_ssh_agent_enabled | bool
+    - _sway_ssh_agent_unit.results | selectattr('stat.exists', 'defined') | selectattr('stat.exists') | list | length > 0
+    - _sway_user_runtime_bus.stat.exists | default(false)
   tags: ["sway", "systemd"]

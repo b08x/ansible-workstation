@@ -270,3 +270,11 @@ argument_specs:
         default: >-
           {{ '󰻛' if ansible_distribution == 'Fedora' else '󰣇' }}
         description: Menu button glyph for EWW bar (distro-driven - Fedora uses U+F0EDB, others use U+F08C7).
+      sway_ssh_agent_enabled:
+        type: bool
+        default: true
+        description: Enable and (when a user systemd runtime bus is active) start the configured SSH agent systemd user socket.
+      sway_ssh_agent_socket:
+        type: str
+        default: "gcr-ssh-agent.socket"
+        description: Systemd user socket unit name to enable for user.name.
