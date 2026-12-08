@@ -2,26 +2,26 @@
 
 import json
 import os
+
+# Add scripts directory to path
+import sys
 import tempfile
 from unittest import mock
 
 import pytest
 
-# Add scripts directory to path
-import sys
-
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
-from summarize_updates import (
-    build_opencode_command,
-    build_codex_command,
-    build_vibe_command,
+from summarize_updates import (  # noqa: E402
     build_agy_command,
+    build_codex_command,
+    build_opencode_command,
+    build_vibe_command,
+    format_prompt,
     get_runner_command,
-    runner_is_available,
     invoke_runner,
     load_payload,
-    format_prompt,
+    runner_is_available,
 )
 
 

@@ -96,11 +96,19 @@
           ansible.builtin.file:
             path: "{{ user.home }}/.cargo"
             state: directory
-            mode: '0700'
+            mode: "0700"
 
         - name: Read the temporary directory's mount options
           ansible.builtin.command:
-            argv: [findmnt, --noheadings, --output, OPTIONS, --target, "{{ user_cargo_tmpdir | default('/tmp') }}"]
+            argv:
+              [
+                findmnt,
+                --noheadings,
+                --output,
+                OPTIONS,
+                --target,
+                "{{ user_cargo_tmpdir | default('/tmp') }}",
+              ]
           register: cargo_tmp_mount
           changed_when: false
 
@@ -109,7 +117,7 @@
           ansible.builtin.file:
             path: "{{ user.home }}/.cargo/tmp"
             state: directory
-            mode: '0700'
+            mode: "0700"
           when: "'noexec' in cargo_tmp_mount.stdout.split(',')"
 
         - name: Prepare rustup when selected
@@ -136,11 +144,19 @@
                   ansible.builtin.get_url:
                     url: https://sh.rustup.rs
                     dest: "{{ rustup_installer.path }}"
-                    mode: '0600'
+                    mode: "0600"
 
                 - name: Install without changing shell configuration
                   ansible.builtin.command:
-                    argv: [/bin/sh, "{{ rustup_installer.path }}", -y, --no-modify-path, --profile, minimal]
+                    argv:
+                      [
+                        /bin/sh,
+                        "{{ rustup_installer.path }}",
+                        -y,
+                        --no-modify-path,
+                        --profile,
+                        minimal,
+                      ]
                   changed_when: true
 
             - name: Verify rustup and Cargo
@@ -177,7 +193,7 @@
             name: "{{ (user_cargo_crate_dnf_map | default({})).get(probe.item, probe.item) }}"
             state: present
           loop: "{{ crate_probes.results }}"
-          loop_control: {loop_var: probe, label: "{{ probe.item }}"}
+          loop_control: { loop_var: probe, label: "{{ probe.item }}" }
           when:
             - not probe.stdout or (user_cargo_force_crates | default(false) | bool)
             - probe.item in (user_cargo_crate_dnf_map | default({}))
@@ -198,7 +214,7 @@
             PATH: "{{ cargo_path }}"
             TMPDIR: "{{ cargo_tmpdir }}"
           loop: "{{ crate_probes.results }}"
-          loop_control: {loop_var: probe, label: "{{ probe.item }}"}
+          loop_control: { loop_var: probe, label: "{{ probe.item }}" }
           when:
             - not probe.stdout or (user_cargo_force_crates | default(false) | bool)
             - probe.item not in dnf_installed

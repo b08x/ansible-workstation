@@ -23,7 +23,8 @@
 
 - name: Enable and force-link display-manager.service to selected login manager
   ansible.builtin.command:
-    argv: ["systemctl", "enable", "--force", "{{ _desktop_login_manager }}.service"]
+    argv:
+      ["systemctl", "enable", "--force", "{{ _desktop_login_manager }}.service"]
   register: _desktop_dm_enable_result
   changed_when: _desktop_dm_enable_result.rc == 0
   when:

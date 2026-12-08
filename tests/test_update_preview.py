@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "plugins", "mod
 sys.modules["ansible.module_utils.basic"] = MagicMock()
 
 # Now we can import the module under test
-import update_preview as module_under_test
+import update_preview as module_under_test  # noqa: E402
 
 # Import UpdatePreviewError from the module
 UpdatePreviewError = module_under_test.UpdatePreviewError

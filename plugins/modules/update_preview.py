@@ -15,7 +15,6 @@ import subprocess
 
 from ansible.module_utils.basic import AnsibleModule
 
-
 __metaclass__ = type
 
 DOCUMENTATION = r"""
@@ -410,9 +409,8 @@ def _get_go_updates(user_home):
                 for bin_name in os.listdir(bin_dir):
                     bin_path = os.path.join(bin_dir, bin_name)
                     if os.path.isfile(bin_path) and os.access(bin_path, os.X_OK):
-                        stdout, stderr, rc = _run_command([bin_path, "--version"], check_rc=False)
+                        _, _, rc = _run_command([bin_path, "--version"], check_rc=False)
                         if rc == 0:
-                            version = stdout.strip().split("\n")[0] if stdout.strip() else ""
                             stdout2, stderr2, rc2 = _run_command(
                                 [go_path, "list", "-m", "-u", bin_name], check_rc=False
                             )
