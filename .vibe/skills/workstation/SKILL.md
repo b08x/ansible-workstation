@@ -1,7 +1,7 @@
 ---
 name: workstation
-description: "Project conventions for workstation: 14-role RedHat-family Ansible
-  control repo (cis/containerd/cosmic/gnome/gpu/libvirt/nas/networking/sway/theme/
+description: "Project conventions for workstation: 17-role RedHat-family Ansible
+  control repo (cis/containerd/cosmic/gnome/gpu/herdr/libvirt/nas/networking/plannotator/rkvm/sway/theme/
   tools/tts/tuning/user) with local.yml pull playbook + playbooks/workstation.yml
   import chain, a desktop_environment Tier 1 SSOT (none|gnome|cosmic|sway)
   dispatching theme/gnome/cosmic/sway, Tier 1 unprefixed vs Tier 2 role-prefixed
@@ -27,7 +27,7 @@ playbooks were decomposed into module playbooks.
 ```
 local.yml                     # root entry playbook for ansible-pull / local convergence
 playbooks/
-  workstation.yml             # FULL provisioning: pure import chain (see Play order)
+  workstation.yml             # FULL provisioning with two opt-in role plays (see Play order)
   repositories.yml            # DNF conf, third-party repos, negativo17, full upgrade
   base.yml                    # pre-flight (sudoers, hardware auto-detect) + cis role
   cli-tools.yml, dev-tools.yml # dnf installs from playbooks/vars/{cli,dev}_tools_*.yml
@@ -46,8 +46,8 @@ playbooks/
                               #   codex, crush, hermes, mistral-vibe, opencode (+ README)
   agent-tools/                # README placeholder only
   _argspec/                   # gitignored example pair
-roles/                        # 14 roles: cis, containerd, cosmic, gnome, gpu, libvirt,
-                              #   nas, networking, sway, theme, tools, tts, tuning, user
+roles/                        # 17 roles: cis, containerd, cosmic, gnome, gpu, herdr, libvirt,
+                              #   nas, networking, plannotator, rkvm, sway, theme, tools, tts, tuning, user
 inventory/
   hosts.yml                   # the only inventory (default in ansible.cfg)
   group_vars/                 # all.yml, dev.yml, headless.yml, workstations.yml
@@ -89,16 +89,29 @@ requirements.yml              # community.general, ansible.posix 1.4.0, ansible.
 .github/workflows/tests.yml   # CI
 ```
 
-## Role structure (14 roles)
+## RKVM discovery baseline (December 7)
+
+The standalone entry point is `playbooks/rkvm.yml`. The workstation controller
+also invokes the role when the inventory mode is active. The pull entry point
+`local.yml` initially had no rkvm dispatch. The package map lives in
+`roles/rkvm/vars/Fedora.yml`. The two assigned inventory hosts are gir (server)
+and soundbot (client). The Sway role deploys Eww files and executable scripts
+from explicit lists in `config_eww.yml` and `config_eww_scripts.yml`, and
+renders the bottom bar from `templates/home/.config/eww/windows/bottom-bar.yuck.j2`.
+The Fedora target in the Vagrantfile and the Podman devcontainer are available
+definitions. Tests and playbook validations must execute inside isolated
+environments. Use a disposable graphical guest for device or UI exercises.
+
+## Role structure (17 roles)
 
 Standard skeleton: `defaults/main.yml`, `tasks/main.yml` (dispatcher),
 `tasks/assert.yml`, `meta/main.yml` + `meta/argument_specs.yml`, `vars/`.
 Deviations verified at HEAD:
 
 - `handlers/main.yml` present in cis, containerd, cosmic, gnome, gpu,
-  libvirt, nas, sway, tools, tuning; **absent** in networking, theme, tts,
+  herdr, libvirt, nas, rkvm, sway, tools, tuning; **absent** in networking, plannotator, theme, tts,
   user.
-- `meta/argument_specs.yml` present in **all 14 roles**.
+- `meta/argument_specs.yml` present in **all 17 roles**.
 - `tests/` directory present in containerd, libvirt, nas, networking,
   tools, tts, tuning, user; absent in cis, cosmic, gnome, gpu, sway, theme.
 - **No role ships a molecule scenario** (`roles/*/molecule` does not exist;
@@ -109,13 +122,27 @@ Deviations verified at HEAD:
   (dist-then-family lookup); `sway` carries `AlmaLinux.yml` + `Fedora.yml`
   (EL falls back to AlmaLinux.yml) **plus** `vars/themes/*.yml`
   (11 palettes).
-- Sandi Metz budgets (measured at HEAD): every `tasks/*.yml` file is <= 96
-  lines (maxima: `user/assert.yml` 96, `libvirt/assert.yml` 94,
-  `gpu/nvidia_legacy.yml` 91, `tuning/assert.yml` 89, `sway/greetd.yml` 89).
-  Decomposition is deep: user 25 task files, tuning 13, sway 12, gpu 11;
-  dispatchers carry 2-10 named tasks. `local.yml` is **not** a pure
-  controller (pre-flight + repository tasks are inline); `workstation.yml`
-  **is** a pure import chain.
+Task-file baseline at the start of rkvm widget work, including nested tasks.
+
+| Role | Longest task file | Lines | Most named tasks in any file |
+|---|---|---:|---:|
+| cis | `assert.yml` | 88 | 8 |
+| containerd | `docker.yml` | 82 | 10 |
+| cosmic | `environment.yml` | 86 | 8 |
+| gnome | `extensions_enable.yml` | 72 | 8 |
+| gpu | `nvidia_legacy.yml` | 91 | 9 |
+| herdr | `install.yml` | 51 | 6 |
+| libvirt | `assert.yml` | 94 | 9 |
+| nas | `assert.yml` | 88 | 8 |
+| networking | `assert.yml` | 44 | 4 |
+| plannotator | `hooks-codex.yml` | 81 | 6 |
+| rkvm | `assert.yml` | 77 | 9 |
+| sway | `assert_config.yml` | 99 | 10 |
+| theme | `assert.yml` | 85 | 9 |
+| tools | `desktop/input-remapper.yml` | 74 | 10 |
+| tts | `assert.yml` | 27 | 2 |
+| tuning | `assert.yml` | 89 | 11 |
+| user | `assert.yml` | 96 | 11 |
 
 - `roles/cis`: the CIS-L2 hardening core that absorbed the *security* half
   of the dissolved `common` role. Dispatcher gates: `cis_packages_enabled`
@@ -378,7 +405,7 @@ setup pre_task.
 
 ## Play order — `playbooks/workstation.yml`
 
-Pure `import_playbook` chain (workstation.yml contains no raw plays):
+Playbooks and inline plays execute in the following order:
 1. `repositories.yml` — DNF conf, distro repos (first_found
    `tasks/repositories/{dist}.yml|EL.yml`), negativo17, `dnf * latest`
 2. `base.yml` — sudoers requiretty, `/etc/system-release` symlink,
@@ -395,7 +422,9 @@ Pure `import_playbook` chain (workstation.yml contains no raw plays):
    `tools_install_flatpaks: false`, `tools_system_flatpaks: []` — real
    lists belong in inventory)
 9. `user.yml` — become_user `user.name`, PATH-injected, role `user`
-10. `reboot-check.yml` — `needs-restarting -r` + `/var/run/reboot-required`
+10. Inline opt-in herdr and plannotator play.
+11. Inline opt-in rkvm play.
+12. `reboot-check.yml` — `needs-restarting -r` + `/var/run/reboot-required`
     -> `system_reboot_required`; pause + `ansible.builtin.reboot` only
     when `workstation_prompt_reboot` (default false in
     group_vars/all.yml)
@@ -602,7 +631,7 @@ Cautions (all verified in ansible.cfg at HEAD):
   in the role roster paragraph is also stale (predates the dissolution;
   the desktop-environment paragraph in the same file is current).
 - CRITICAL (AGENTS.md): never execute mutating runs against the live
-  workstation host — validation uses `--check` or disposable
+  workstation host. All validations, including `--check`, run inside disposable
   VMs/containers.
 
 ## Layer Boundaries

@@ -573,6 +573,143 @@ menu {
       }
     }
   }
+
+  .output-layout-open-btn {
+    background-color: rgba($accent, 0.16);
+    color: $accent;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: bold;
+
+    &:hover {
+      background-color: rgba($accent, 0.28);
+      color: $xfg;
+    }
+  }
+}
+
+.output-hotplug-banner {
+  background-color: rgba($x2, 0.14);
+  border: 1px solid rgba($x2, 0.35);
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: $x2;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.outputs-layout-modal {
+  @include popup-surface;
+  padding: 16px;
+
+  .layout-preview-frame {
+    background-color: rgba($x8, 0.35);
+    border: 1px solid $x8;
+    border-radius: 8px;
+    padding: 6px;
+  }
+
+  .layout-preview-bg {
+    min-width: 420px;
+    min-height: 120px;
+  }
+
+  .layout-preview-node {
+    background-color: rgba($x8, 0.75);
+    border: 1px solid $x7;
+    border-radius: 6px;
+    padding: 4px 6px;
+
+    &.primary {
+      border-color: $accent;
+      background-color: rgba($accent, 0.18);
+    }
+
+    &.focused {
+      border-width: 2px;
+    }
+
+    .layout-node-name {
+      font-size: 11px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .layout-node-pos {
+      font-size: 9px;
+      color: $x7;
+    }
+  }
+
+  .layout-output-row {
+    background-color: rgba($x8, 0.4);
+    border-radius: 8px;
+    padding: 10px;
+
+    &.inactive {
+      opacity: 0.72;
+    }
+
+    .output-name {
+      font-size: 13px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .output-meta {
+      font-size: 11px;
+      color: $x7;
+    }
+
+    .output-toggle-btn {
+      background-color: $x8;
+      color: $x7;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: bold;
+
+      &:hover {
+        background-color: rgba($accent, 0.2);
+        color: $xfg;
+      }
+
+      &.active {
+        background-color: rgba($x2, 0.2);
+        color: $x2;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+      }
+    }
+  }
+
+  .output-row-label {
+    font-size: 11px;
+    color: $x7;
+    min-width: 40px;
+  }
+
+  .output-chip {
+    background-color: $x8;
+    color: $x7;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+
+    &:hover {
+      background-color: rgba($accent, 0.2);
+      color: $xfg;
+    }
+
+    &.active {
+      background-color: rgba($accent, 0.25);
+      color: $accent;
+      font-weight: bold;
+    }
+  }
 }
 
 // Network Popup Styles

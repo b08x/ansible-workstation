@@ -59,7 +59,7 @@ theme_name: yaru
 tools_vscode_install_method: rpm
 user_install_vscode_extensions: true
 
-sway_font: "Hack:monospace 10"
+sway_font: "Hack:monospace 12"
 
 sway_gtk_theme: "Yaru-dark"
 sway_icon_theme: "Yaru-dark"
@@ -76,11 +76,10 @@ nas_nfs_exports:
     is_root: false
 
 # Software KVM Sharing (rkvm server)
-# Set vault_rkvm_password in ansible-vault or replace the default before live deploy.
 rkvm_mode: "server"
 rkvm_listen_address: "0.0.0.0"
 rkvm_listen_port: 5258
-rkvm_password: "{{ vault_rkvm_password | default('CHANGE_ME_STRONG_SHARED_PASSWORD') }}"
+rkvm_password: "{{ vault_rkvm_password | default('syncopated') }}"
 rkvm_switch_keys:
   - LeftCtrl
   - LeftAlt

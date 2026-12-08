@@ -1,24 +1,36 @@
 #!/bin/bash
 set -euo pipefail
 
-python3 - <<'EOF'
+exec python3 - "$@" <<'EOF'
 import json
+import os
 import shutil
 import subprocess
+import sys
+import time
 
 
-def emit_fallback() -> None:
-    print(
-        json.dumps(
-            {
-                "available": False,
-                "active_count": 0,
-                "total_count": 0,
-                "summary": "Unavailable",
-                "outputs": [],
-            }
-        )
-    )
+RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+NO_AUTOLAYOUT_FLAG = os.path.join(RUNTIME_DIR, "eww-outputs-no-autolayout")
+PREVIEW_W = 420
+PREVIEW_H = 120
+PREVIEW_PAD = 10
+
+
+def auto_layout_enabled() -> bool:
+    return not os.path.exists(NO_AUTOLAYOUT_FLAG)
+
+
+def fallback_payload(hotplug_message: str = "") -> dict:
+    return {
+        "available": False,
+        "active_count": 0,
+        "total_count": 0,
+        "summary": "Unavailable",
+        "auto_layout": auto_layout_enabled(),
+        "hotplug_message": hotplug_message,
+        "outputs": [],
+    }
 
 
 def format_mode_label(mode: dict) -> str:
@@ -37,120 +49,253 @@ def format_mode_value(mode: dict) -> str:
     return f"{w}x{h}"
 
 
-if not shutil.which("swaymsg"):
-    emit_fallback()
-    raise SystemExit(0)
+def compute_preview_rects(outputs: list) -> None:
+    active_outs = [o for o in outputs if o["active"] and o["width"] > 0 and o["height"] > 0]
+    if not active_outs:
+        for o in outputs:
+            o.update({"preview_x": 0, "preview_y": 0, "preview_w": 0, "preview_h": 0})
+        return
 
-res = subprocess.run(
-    ["swaymsg", "-r", "-t", "get_outputs"],
-    capture_output=True,
-    text=True,
-    check=False,
-)
-if res.returncode != 0 or not res.stdout.strip():
-    emit_fallback()
-    raise SystemExit(0)
+    min_x = min(o["x"] for o in active_outs)
+    min_y = min(o["y"] for o in active_outs)
+    max_x = max(o["x"] + o["width"] for o in active_outs)
+    max_y = max(o["y"] + o["height"] for o in active_outs)
 
-try:
-    raw_outputs = json.loads(res.stdout)
-except json.JSONDecodeError:
-    emit_fallback()
-    raise SystemExit(0)
+    span_w = max(1, max_x - min_x)
+    span_h = max(1, max_y - min_y)
 
-if not isinstance(raw_outputs, list) or not raw_outputs:
-    emit_fallback()
-    raise SystemExit(0)
+    inner_w = PREVIEW_W - (2 * PREVIEW_PAD)
+    inner_h = PREVIEW_H - (2 * PREVIEW_PAD)
+    scale = min(inner_w / span_w, inner_h / span_h)
 
-active_count = sum(1 for o in raw_outputs if o.get("active"))
-outputs = []
+    used_w = span_w * scale
+    used_h = span_h * scale
+    offset_x = PREVIEW_PAD + (inner_w - used_w) / 2.0
+    offset_y = PREVIEW_PAD + (inner_h - used_h) / 2.0
 
-for out in raw_outputs:
-    name = (out.get("name") or "").strip()
-    if not name:
-        continue
-
-    active = bool(out.get("active", False))
-    focused = bool(out.get("focused", False))
-    model = (out.get("model") or "").strip()
-    label = f"{name} · {model}" if model and model.lower() != "unknown" else name
-
-    scale_raw = out.get("scale", 1.0)
-    try:
-        scale_num = float(scale_raw)
-        scale_str = f"{scale_num:g}"
-    except (TypeError, ValueError):
-        scale_str = "1"
-
-    transform = (out.get("transform") or "normal").strip()
-    cur_mode = out.get("current_mode") or {}
-    cur_mode_label = format_mode_label(cur_mode) if cur_mode.get("width") else "Off"
-    cur_mode_val = format_mode_value(cur_mode) if cur_mode.get("width") else ""
-
-    rect = out.get("rect") or {}
-    pos_str = f"{rect.get('x', 0)},{rect.get('y', 0)}"
-
-    seen_modes = {}
-    for m in out.get("modes") or []:
-        w = int(m.get("width", 0))
-        h = int(m.get("height", 0))
-        refresh = int(m.get("refresh", 0))
-        if w <= 0 or h <= 0:
+    for o in outputs:
+        if not o["active"] or o["width"] <= 0 or o["height"] <= 0:
+            o.update({"preview_x": 0, "preview_y": 0, "preview_w": 0, "preview_h": 0})
             continue
-        mlabel = format_mode_label(m)
-        mval = format_mode_value(m)
-        is_cur = (
-            bool(cur_mode)
-            and int(cur_mode.get("width", 0)) == w
-            and int(cur_mode.get("height", 0)) == h
-            and abs(int(cur_mode.get("refresh", 0)) - refresh) < 500
-        )
-        key = (w, h, round(refresh / 1000))
-        existing = seen_modes.get(key)
-        if existing is None or is_cur:
-            seen_modes[key] = {
-                "label": mlabel,
-                "value": mval,
-                "active": is_cur,
-                "_sort": (w * h, refresh),
+        pw = max(44, int(round(o["width"] * scale)))
+        ph = max(28, int(round(o["height"] * scale)))
+        px = int(round(offset_x + (o["x"] - min_x) * scale))
+        py = int(round(offset_y + (o["y"] - min_y) * scale))
+        o.update({"preview_x": px, "preview_y": py, "preview_w": pw, "preview_h": ph})
+
+
+def build_payload(hotplug_message: str = "") -> dict:
+    if not shutil.which("swaymsg"):
+        return fallback_payload(hotplug_message)
+
+    res = subprocess.run(
+        ["swaymsg", "-r", "-t", "get_outputs"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0 or not res.stdout.strip():
+        return fallback_payload(hotplug_message)
+
+    try:
+        raw_outputs = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return fallback_payload(hotplug_message)
+
+    if not isinstance(raw_outputs, list) or not raw_outputs:
+        return fallback_payload(hotplug_message)
+
+    active_count = sum(1 for o in raw_outputs if o.get("active"))
+    outputs = []
+
+    for out in raw_outputs:
+        name = (out.get("name") or "").strip()
+        if not name:
+            continue
+
+        active = bool(out.get("active", False))
+        focused = bool(out.get("focused", False))
+        model = (out.get("model") or "").strip()
+        label = f"{name} · {model}" if model and model.lower() != "unknown" else name
+
+        scale_raw = out.get("scale", 1.0)
+        try:
+            scale_num = float(scale_raw)
+            scale_str = f"{scale_num:g}"
+        except (TypeError, ValueError):
+            scale_str = "1"
+
+        transform = (out.get("transform") or "normal").strip()
+        cur_mode = out.get("current_mode") or {}
+        cur_mode_label = format_mode_label(cur_mode) if cur_mode.get("width") else "Off"
+        cur_mode_val = format_mode_value(cur_mode) if cur_mode.get("width") else ""
+
+        rect = out.get("rect") or {}
+        rx = int(rect.get("x", 0))
+        ry = int(rect.get("y", 0))
+        rw = int(rect.get("width", 0))
+        rh = int(rect.get("height", 0))
+        pos_str = f"{rx},{ry}"
+
+        seen_modes = {}
+        for m in out.get("modes") or []:
+            w = int(m.get("width", 0))
+            h = int(m.get("height", 0))
+            refresh = int(m.get("refresh", 0))
+            if w <= 0 or h <= 0:
+                continue
+            mlabel = format_mode_label(m)
+            mval = format_mode_value(m)
+            is_cur = (
+                bool(cur_mode)
+                and int(cur_mode.get("width", 0)) == w
+                and int(cur_mode.get("height", 0)) == h
+                and abs(int(cur_mode.get("refresh", 0)) - refresh) < 500
+            )
+            key = (w, h, round(refresh / 1000))
+            existing = seen_modes.get(key)
+            if existing is None or is_cur:
+                seen_modes[key] = {
+                    "label": mlabel,
+                    "value": mval,
+                    "active": is_cur,
+                    "_sort": (w * h, refresh),
+                }
+
+        sorted_modes = sorted(seen_modes.values(), key=lambda x: x["_sort"], reverse=True)
+        top_modes = sorted_modes[:8]
+        if cur_mode_val and not any(m["active"] for m in top_modes):
+            cur_entry = next((m for m in sorted_modes if m["active"]), None)
+            if cur_entry:
+                top_modes = [cur_entry] + top_modes[:7]
+        for m in top_modes:
+            m.pop("_sort", None)
+
+        outputs.append(
+            {
+                "name": name,
+                "label": label,
+                "active": active,
+                "can_disable": active and active_count > 1,
+                "focused": focused,
+                "is_primary": active and rx == 0 and ry == 0,
+                "scale": scale_str,
+                "transform": transform,
+                "mode": cur_mode_label,
+                "mode_value": cur_mode_val,
+                "position": pos_str,
+                "x": rx,
+                "y": ry,
+                "width": rw,
+                "height": rh,
+                "modes": top_modes,
             }
+        )
 
-    sorted_modes = sorted(seen_modes.values(), key=lambda x: x["_sort"], reverse=True)
-    top_modes = sorted_modes[:8]
-    if cur_mode_val and not any(m["active"] for m in top_modes):
-        cur_entry = next((m for m in sorted_modes if m["active"]), None)
-        if cur_entry:
-            top_modes = [cur_entry] + top_modes[:7]
-    for m in top_modes:
-        m.pop("_sort", None)
+    compute_preview_rects(outputs)
 
-    outputs.append(
-        {
-            "name": name,
-            "label": label,
-            "active": active,
-            "can_disable": active and active_count > 1,
-            "focused": focused,
-            "scale": scale_str,
-            "transform": transform,
-            "mode": cur_mode_label,
-            "mode_value": cur_mode_val,
-            "position": pos_str,
-            "modes": top_modes,
-        }
-    )
+    total_count = len(outputs)
+    if total_count > 1:
+        summary = f"{active_count}/{total_count} active"
+    elif outputs and outputs[0]["active"]:
+        summary = outputs[0]["mode"]
+    else:
+        summary = "Off"
 
-total_count = len(outputs)
-summary = f"{active_count}/{total_count} active" if total_count > 1 else (outputs[0]["mode"] if outputs and outputs[0]["active"] else "Off")
+    return {
+        "available": total_count > 0,
+        "active_count": active_count,
+        "total_count": total_count,
+        "summary": summary,
+        "auto_layout": auto_layout_enabled(),
+        "hotplug_message": hotplug_message,
+        "outputs": outputs,
+    }
 
-print(
-    json.dumps(
-        {
-            "available": total_count > 0,
-            "active_count": active_count,
-            "total_count": total_count,
-            "summary": summary,
-            "outputs": outputs,
-        }
-    )
-)
+
+def emit(payload: dict) -> None:
+    print(json.dumps(payload), flush=True)
+
+
+def notify_user(title: str, body: str) -> None:
+    if not shutil.which("notify-send"):
+        return
+    try:
+        subprocess.Popen(
+            ["notify-send", "-a", "Displays", "-u", "normal", title, body],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        pass
+
+
+def open_layout_modal() -> None:
+    manage_script = os.path.expanduser("~/.config/eww/scripts/manage")
+    if not os.path.isfile(manage_script):
+        return
+    try:
+        subprocess.Popen(
+            [manage_script, "show", "outputs-layout"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        pass
+
+
+def run_listen() -> None:
+    hotplug_message = ""
+    payload = build_payload(hotplug_message)
+    emit(payload)
+    prev_names = {o["name"] for o in payload["outputs"]}
+
+    while True:
+        if not shutil.which("swaymsg"):
+            time.sleep(2)
+            continue
+
+        proc = subprocess.Popen(
+            ["swaymsg", "-m", "-t", "subscribe", '["output"]'],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            bufsize=1,
+        )
+        if proc.stdout is None:
+            time.sleep(1)
+            continue
+
+        for line in proc.stdout:
+            if not line.strip():
+                continue
+            payload = build_payload(hotplug_message)
+            curr_names = {o["name"] for o in payload["outputs"]}
+            added = sorted(curr_names - prev_names)
+            removed = sorted(prev_names - curr_names)
+
+            if added:
+                hotplug_message = f"Connected: {', '.join(added)}"
+                payload["hotplug_message"] = hotplug_message
+                notify_user("Display Connected", ", ".join(added))
+                if len(curr_names) > 1 and auto_layout_enabled():
+                    open_layout_modal()
+            elif removed:
+                hotplug_message = f"Disconnected: {', '.join(removed)}"
+                payload["hotplug_message"] = hotplug_message
+                notify_user("Display Disconnected", ", ".join(removed))
+
+            prev_names = curr_names
+            emit(payload)
+
+        proc.wait()
+        time.sleep(1)
+
+
+if "--listen" in sys.argv[1:]:
+    run_listen()
+else:
+    emit(build_payload())
 EOF

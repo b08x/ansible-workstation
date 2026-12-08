@@ -1,0 +1,57 @@
+#!/usr/bin/python3 -I
+"""Local operator and unattended provisioning entry point for rkvm."""
+import json
+import os
+import sys
+
+sys.path.insert(0, "/usr/local/lib/rkvm-manager")
+import rkvm_core as core
+import rkvm_settings
+
+
+def main(args):
+    if not args:
+        raise ValueError("Specify a manager operation")
+    action, *operands = args
+    if action == "status" and not operands:
+        print(json.dumps(core.status()))
+        return
+    if action == "read-seed" and len(operands) == 1 and os.geteuid() != 0:
+        try:
+            sys.stdout.write(rkvm_settings.read_seed(operands[0]))
+        except FileNotFoundError:
+            sys.exit(3)
+        return
+    if os.geteuid() != 0:
+        raise PermissionError("This operation needs local operator authorization")
+    if action not in {"apply", "start", "stop", "converge", "pair", "approve", "peers",
+                      "connect", "disconnect", "resume"}:
+        raise ValueError("Unknown manager operation")
+    managed = core.load_managed()
+    with core.locked():
+        state = core.read_json(core.STATE, {})
+        if action in {"apply", "start", "stop", "converge"} and not operands:
+            draft = None
+            if action == "apply":
+                data = sys.stdin.buffer.read(16385)
+                if len(data) > 16384:
+                    raise ValueError("Settings request exceeds size limit")
+                draft = json.loads(data)
+            changed = core.lifecycle(managed, state, action, draft)
+            if action == "stop" and managed["mode"] == "server":
+                import rkvm_peers
+                rkvm_peers.stop_session(managed)
+            print("changed" if changed else "ok")
+            return
+        import rkvm_peers
+        if action == "resume" and not operands and managed["mode"] == "server":
+            core.lifecycle(managed, state, "start")
+        print(json.dumps(rkvm_peers.dispatch(action, operands, managed)))
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except (OSError, ValueError, RuntimeError, TimeoutError, KeyError) as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)

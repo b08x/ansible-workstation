@@ -2,10 +2,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+NO_AUTOLAYOUT_FLAG="${RUNTIME_DIR}/eww-outputs-no-autolayout"
 
 action="${1:-}"
 output_name="${2:-}"
 arg="${3:-}"
+arg2="${4:-}"
 
 refresh_eww() {
     if command -v eww >/dev/null 2>&1; then
@@ -19,6 +22,23 @@ validate_output_name() {
         exit 1
     fi
 }
+
+validate_int() {
+    if [[ ! "$1" =~ ^-?[0-9]+$ ]]; then
+        echo "Invalid integer '$1'" >&2
+        exit 1
+    fi
+}
+
+if [ "$action" = "toggle-autolayout" ]; then
+    if [ -e "$NO_AUTOLAYOUT_FLAG" ]; then
+        rm -f "$NO_AUTOLAYOUT_FLAG"
+    else
+        : > "$NO_AUTOLAYOUT_FLAG"
+    fi
+    refresh_eww
+    exit 0
+fi
 
 command -v swaymsg >/dev/null 2>&1 || exit 0
 
@@ -76,8 +96,241 @@ print("no" if (is_target_active and len(active) <= 1) else "yes")
         swaymsg output "$output_name" mode "$arg" >/dev/null
         refresh_eww
         ;;
+    position)
+        [ -n "$output_name" ] && [ -n "$arg" ] && [ -n "$arg2" ] || { echo "Missing arguments" >&2; exit 1; }
+        validate_output_name "$output_name"
+        validate_int "$arg"
+        validate_int "$arg2"
+        swaymsg output "$output_name" pos "$arg" "$arg2" >/dev/null
+        refresh_eww
+        ;;
+    primary)
+        [ -n "$output_name" ] || { echo "Missing output name" >&2; exit 1; }
+        validate_output_name "$output_name"
+        python3 - "$output_name" <<'PYEOF'
+import json
+import subprocess
+import sys
+
+target = sys.argv[1]
+subprocess.run(["swaymsg", "output", target, "enable"], capture_output=True, check=False)
+outs = json.loads(subprocess.check_output(["swaymsg", "-r", "-t", "get_outputs"], text=True))
+active = [o for o in outs if o.get("active") and o.get("name")]
+target_out = next((o for o in active if o["name"] == target), None)
+if not target_out:
+    sys.exit(0)
+
+t_rect = target_out.get("rect") or {}
+dx = int(t_rect.get("x", 0))
+dy = int(t_rect.get("y", 0))
+
+cmds = []
+for o in active:
+    r = o.get("rect") or {}
+    nx = int(r.get("x", 0)) - dx
+    ny = int(r.get("y", 0)) - dy
+    cmds.append(f"output {o['name']} pos {nx} {ny}")
+
+# Normalize so all coordinates stay non-negative
+min_x = min(int((o.get("rect") or {}).get("x", 0)) - dx for o in active)
+min_y = min(int((o.get("rect") or {}).get("y", 0)) - dy for o in active)
+if min_x < 0 or min_y < 0:
+    # Place target at (0,0) and flow remaining outputs to its right
+    cmds = [f"output {target} pos 0 0"]
+    cur_x = int(t_rect.get("width", 1920))
+    for o in active:
+        if o["name"] == target:
+            continue
+        r = o.get("rect") or {}
+        cmds.append(f"output {o['name']} pos {cur_x} 0")
+        cur_x += int(r.get("width", 1920))
+
+subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
+subprocess.run(["swaymsg", "focus", "output", target], capture_output=True, check=False)
+PYEOF
+        refresh_eww
+        ;;
+    layout)
+        preset="${output_name}"
+        primary_pref="${arg}"
+        [ -n "$preset" ] || { echo "Missing layout preset" >&2; exit 1; }
+        if [ -n "$primary_pref" ]; then
+            validate_output_name "$primary_pref"
+        fi
+        python3 - "$preset" "$primary_pref" <<'PYEOF'
+import json
+import subprocess
+import sys
+
+preset = sys.argv[1]
+primary_pref = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ""
+
+outs = json.loads(subprocess.check_output(["swaymsg", "-r", "-t", "get_outputs"], text=True))
+if not outs:
+    sys.exit(0)
+
+if preset in ("extend-right", "extend-left", "stack-above", "stack-below", "mirror"):
+    for o in outs:
+        if o.get("name") and not o.get("active"):
+            subprocess.run(["swaymsg", "output", o["name"], "enable"], capture_output=True, check=False)
+    outs = json.loads(subprocess.check_output(["swaymsg", "-r", "-t", "get_outputs"], text=True))
+
+active = [o for o in outs if o.get("active") and o.get("name")]
+if not active:
+    sys.exit(0)
+
+def pick_primary(candidates):
+    if primary_pref:
+        m = next((o for o in candidates if o["name"] == primary_pref), None)
+        if m:
+            return m
+    m = next((o for o in candidates if (o.get("rect") or {}).get("x", 0) == 0 and (o.get("rect") or {}).get("y", 0) == 0), None)
+    if m:
+        return m
+    m = next((o for o in candidates if o.get("focused")), None)
+    return m or candidates[0]
+
+primary = pick_primary(active)
+others = [o for o in active if o["name"] != primary["name"]]
+
+def dims(o):
+    r = o.get("rect") or {}
+    return max(1, int(r.get("width", 1920))), max(1, int(r.get("height", 1080)))
+
+cmds = []
+if preset == "extend-right":
+    x = 0
+    for o in [primary] + others:
+        w, _ = dims(o)
+        cmds.append(f"output {o['name']} pos {x} 0")
+        x += w
+elif preset == "extend-left":
+    ordered = list(reversed(others)) + [primary]
+    x = 0
+    for o in ordered:
+        w, _ = dims(o)
+        cmds.append(f"output {o['name']} pos {x} 0")
+        x += w
+elif preset == "stack-below":
+    y = 0
+    for o in [primary] + others:
+        _, h = dims(o)
+        cmds.append(f"output {o['name']} pos 0 {y}")
+        y += h
+elif preset == "stack-above":
+    ordered = list(reversed(others)) + [primary]
+    y = 0
+    for o in ordered:
+        _, h = dims(o)
+        cmds.append(f"output {o['name']} pos 0 {y}")
+        y += h
+elif preset == "mirror":
+    for o in active:
+        cmds.append(f"output {o['name']} pos 0 0")
+elif preset == "primary-only":
+    if not others:
+        sys.exit(0)
+    cmds.append(f"output {primary['name']} enable pos 0 0")
+    for o in others:
+        cmds.append(f"output {o['name']} disable")
+elif preset == "external-only":
+    externals = [o for o in outs if o.get("name") and not o["name"].startswith("eDP")]
+    internals = [o for o in outs if o.get("name") and o["name"].startswith("eDP")]
+    if not externals:
+        sys.exit(0)
+    x = 0
+    for o in externals:
+        subprocess.run(["swaymsg", "output", o["name"], "enable"], capture_output=True, check=False)
+    outs = json.loads(subprocess.check_output(["swaymsg", "-r", "-t", "get_outputs"], text=True))
+    for o in [x_out for x_out in outs if x_out.get("name") in {e["name"] for e in externals}]:
+        w, _ = dims(o)
+        cmds.append(f"output {o['name']} pos {x} 0")
+        x += w
+    for o in internals:
+        cmds.append(f"output {o['name']} disable")
+else:
+    print(f"Unknown layout preset '{preset}'", file=sys.stderr)
+    sys.exit(1)
+
+if cmds:
+    subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
+PYEOF
+        refresh_eww
+        ;;
+    place)
+        [ -n "$output_name" ] && [ -n "$arg" ] || { echo "Missing arguments" >&2; exit 1; }
+        validate_output_name "$output_name"
+        direction="$arg"
+        anchor_pref="$arg2"
+        if [ -n "$anchor_pref" ]; then
+            validate_output_name "$anchor_pref"
+        fi
+        python3 - "$output_name" "$direction" "$anchor_pref" <<'PYEOF'
+import json
+import subprocess
+import sys
+
+target_name, direction, anchor_pref = sys.argv[1], sys.argv[2], sys.argv[3]
+outs = json.loads(subprocess.check_output(["swaymsg", "-r", "-t", "get_outputs"], text=True))
+active = [o for o in outs if o.get("active") and o.get("name")]
+target = next((o for o in active if o["name"] == target_name), None)
+if not target:
+    sys.exit(0)
+
+positions = {}
+sizes = {}
+for o in active:
+    r = o.get("rect") or {}
+    positions[o["name"]] = [int(r.get("x", 0)), int(r.get("y", 0))]
+    sizes[o["name"]] = (max(1, int(r.get("width", 1920))), max(1, int(r.get("height", 1080))))
+
+if direction in ("nudge-left", "nudge-right", "nudge-up", "nudge-down"):
+    step = 100
+    x, y = positions[target_name]
+    if direction == "nudge-left":
+        x -= step
+    elif direction == "nudge-right":
+        x += step
+    elif direction == "nudge-up":
+        y -= step
+    elif direction == "nudge-down":
+        y += step
+    positions[target_name] = [x, y]
+else:
+    others = [o for o in active if o["name"] != target_name]
+    if not others:
+        sys.exit(0)
+    anchor = next((o for o in others if o["name"] == anchor_pref), None) if anchor_pref else None
+    if not anchor:
+        anchor = next((o for o in others if positions[o["name"]] == [0, 0]), others[0])
+    ax, ay = positions[anchor["name"]]
+    aw, ah = sizes[anchor["name"]]
+    tw, th = sizes[target_name]
+
+    if direction == "right-of":
+        positions[target_name] = [ax + aw, ay]
+    elif direction == "left-of":
+        positions[target_name] = [ax - tw, ay]
+    elif direction == "below":
+        positions[target_name] = [ax, ay + ah]
+    elif direction == "above":
+        positions[target_name] = [ax, ay - th]
+    else:
+        print(f"Unknown direction '{direction}'", file=sys.stderr)
+        sys.exit(1)
+
+min_x = min(pos[0] for pos in positions.values())
+min_y = min(pos[1] for pos in positions.values())
+cmds = [
+    f"output {name} pos {pos[0] - min_x} {pos[1] - min_y}"
+    for name, pos in positions.items()
+]
+subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
+PYEOF
+        refresh_eww
+        ;;
     *)
-        echo "Usage: $0 {toggle <output>|scale <output> <factor>|transform <output> <normal|90|180|270|...>|mode <output> <WxH@RHz>}" >&2
+        echo "Usage: $0 {toggle|scale|transform|mode|position|primary|layout|place|toggle-autolayout} ..." >&2
         exit 1
         ;;
 esac
