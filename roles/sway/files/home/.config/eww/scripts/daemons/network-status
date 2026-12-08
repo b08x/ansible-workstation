@@ -3,12 +3,9 @@ set -euo pipefail
 
 python3 - <<'EOF'
 import json
+import re
 import shutil
 import subprocess
-
-
-def emit(status: str, name: str, kind: str) -> None:
-    print(json.dumps({"status": status, "name": name, "kind": kind}))
 
 
 def unescape_nmcli(val: str) -> str:
@@ -24,6 +21,13 @@ def unescape_nmcli(val: str) -> str:
     return "".join(out)
 
 
+def split_nmcli(line: str, expected_max: int = 0) -> list[str]:
+    parts = re.split(r"(?<!\\):", line)
+    if expected_max > 0 and len(parts) > expected_max:
+        parts = parts[: expected_max - 1] + [":".join(parts[expected_max - 1 :])]
+    return [unescape_nmcli(p) for p in parts]
+
+
 def map_kind(dev_type: str) -> str | None:
     if dev_type in ("802-3-ethernet", "ethernet"):
         return "ethernet"
@@ -32,10 +36,49 @@ def map_kind(dev_type: str) -> str | None:
     return None
 
 
+def wifi_icon(signal: int) -> str:
+    if signal >= 75:
+        return "󰤨"
+    if signal >= 50:
+        return "󰤥"
+    if signal >= 25:
+        return "󰤢"
+    return "󰤟"
+
+
+def emit_fallback() -> None:
+    print(
+        json.dumps(
+            {
+                "status": "down",
+                "name": "Disconnected",
+                "kind": "disconnected",
+                "available": False,
+                "wifi_available": False,
+                "wifi_enabled": False,
+                "ethernet": [],
+                "wifi_networks": [],
+                "vpn_connections": [],
+            }
+        )
+    )
+
+
 if not shutil.which("nmcli"):
-    emit("down", "Disconnected", "disconnected")
+    emit_fallback()
     raise SystemExit(0)
 
+gen_res = subprocess.run(
+    ["nmcli", "-t", "general", "status"],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+if gen_res.returncode != 0:
+    emit_fallback()
+    raise SystemExit(0)
+
+# Active connections
 res = subprocess.run(
     ["nmcli", "-t", "-f", "TYPE,DEVICE,STATE,NAME", "connection", "show", "--active"],
     capture_output=True,
@@ -46,14 +89,15 @@ active_conns = []
 for line in res.stdout.splitlines():
     if not line:
         continue
-    parts = line.split(":", 3)
+    parts = split_nmcli(line, 4)
     if len(parts) < 4:
         continue
-    ctype, dev, state, raw_name = parts
+    ctype, dev, state, name = parts
     if state != "activated" or ctype == "loopback":
         continue
-    active_conns.append((ctype, dev, unescape_nmcli(raw_name)))
+    active_conns.append((ctype, dev, name))
 
+# Device status
 dev_res = subprocess.run(
     ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device", "status"],
     capture_output=True,
@@ -61,14 +105,17 @@ dev_res = subprocess.run(
     check=False,
 )
 phys_kinds = []
+wifi_available = False
 for line in dev_res.stdout.splitlines():
     if not line:
         continue
-    parts = line.split(":", 2)
+    parts = split_nmcli(line, 3)
     if len(parts) < 3:
         continue
     dev, dtype, dstate = parts
     kind = map_kind(dtype)
+    if kind == "wifi":
+        wifi_available = True
     if kind and dstate == "connected":
         phys_kinds.append((dev, kind))
 
@@ -89,9 +136,121 @@ for ctype, _dev, name in active_conns:
         break
 
 if primary_name and primary_kind:
-    emit("up", primary_name, primary_kind)
+    top_status, top_name, top_kind = "up", primary_name, primary_kind
 elif phys_kinds:
-    emit("up", phys_kinds[0][0], phys_kinds[0][1])
+    top_status, top_name, top_kind = "up", phys_kinds[0][0], phys_kinds[0][1]
 else:
-    emit("down", "Disconnected", "disconnected")
+    top_status, top_name, top_kind = "down", "Disconnected", "disconnected"
+
+# Wi-Fi radio state
+wifi_enabled = False
+if wifi_available:
+    radio_res = subprocess.run(
+        ["nmcli", "radio", "wifi"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    wifi_enabled = radio_res.stdout.strip() == "enabled"
+
+# Saved connection profiles (ethernet, wifi, vpn/wireguard)
+saved_wifi = set()
+ethernet_conns = []
+vpn_conns = []
+all_conn_res = subprocess.run(
+    ["nmcli", "-t", "-f", "NAME,TYPE,DEVICE,STATE", "connection", "show"],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+for line in all_conn_res.stdout.splitlines():
+    if not line:
+        continue
+    parts = split_nmcli(line, 4)
+    if len(parts) < 4:
+        continue
+    cname, ctype, cdev, cstate = parts
+    is_active = cstate == "activated"
+    if ctype == "802-11-wireless":
+        saved_wifi.add(cname)
+    elif ctype == "802-3-ethernet":
+        ethernet_conns.append(
+            {
+                "name": cname,
+                "device": cdev if cdev and cdev != "--" else "",
+                "active": is_active,
+            }
+        )
+    elif ctype in ("vpn", "wireguard"):
+        vpn_conns.append(
+            {
+                "name": cname,
+                "type": ctype,
+                "active": is_active,
+            }
+        )
+
+# Wi-Fi scan list (no active rescan on 5s poll)
+wifi_networks = []
+if wifi_available and wifi_enabled:
+    wifi_res = subprocess.run(
+        ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "no"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    by_ssid = {}
+    for line in wifi_res.stdout.splitlines():
+        if not line:
+            continue
+        parts = split_nmcli(line, 4)
+        if len(parts) < 4:
+            continue
+        in_use_raw, ssid, sig_raw, security = parts
+        ssid = ssid.strip()
+        if not ssid:
+            continue
+        active = in_use_raw.strip() == "*"
+        try:
+            signal = int(sig_raw.strip() or 0)
+        except ValueError:
+            signal = 0
+        sec_clean = security.strip()
+        if sec_clean == "--":
+            sec_clean = ""
+        secured = bool(sec_clean)
+        saved = ssid in saved_wifi
+
+        prev = by_ssid.get(ssid)
+        if prev is None or (active and not prev["active"]) or (not prev["active"] and signal > prev["signal"]):
+            by_ssid[ssid] = {
+                "ssid": ssid,
+                "signal": signal,
+                "security": sec_clean if sec_clean else "Open",
+                "secured": secured,
+                "active": active,
+                "saved": saved,
+                "icon": wifi_icon(signal),
+            }
+
+    wifi_networks = sorted(
+        by_ssid.values(),
+        key=lambda n: (not n["active"], not n["saved"], -n["signal"], n["ssid"].lower()),
+    )
+
+print(
+    json.dumps(
+        {
+            "status": top_status,
+            "name": top_name,
+            "kind": top_kind,
+            "available": True,
+            "wifi_available": wifi_available,
+            "wifi_enabled": wifi_enabled,
+            "ethernet": ethernet_conns,
+            "wifi_networks": wifi_networks,
+            "vpn_connections": vpn_conns,
+        }
+    )
+)
 EOF

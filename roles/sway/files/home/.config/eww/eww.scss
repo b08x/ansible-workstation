@@ -431,3 +431,268 @@ menu {
     }
   }
 }
+
+// Shared popup header/empty helpers
+.popup-header {
+  .popup-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: $accent;
+  }
+
+  .popup-subtitle {
+    font-size: 11px;
+    color: $x7;
+  }
+
+  .popup-close-btn {
+    background-color: $x8;
+    color: $xfg;
+    border-radius: 6px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 12px;
+
+    &:hover {
+      background-color: rgba($urgent, 0.25);
+      color: $urgent;
+    }
+  }
+}
+
+.popup-empty {
+  color: $x7;
+  font-size: 12px;
+  padding: 12px 6px;
+}
+
+// Outputs (Displays) Popup Styles
+.outputs-popup {
+  @include popup-surface;
+  padding: 14px;
+
+  .output-card {
+    background-color: rgba($x8, 0.4);
+    border-radius: 8px;
+    padding: 10px;
+
+    &.inactive {
+      opacity: 0.72;
+    }
+  }
+
+  .output-card-header {
+    .output-name {
+      font-size: 13px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .output-meta {
+      font-size: 11px;
+      color: $x7;
+    }
+
+    .output-toggle-btn {
+      background-color: $x8;
+      color: $x7;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: bold;
+
+      &:hover {
+        background-color: rgba($accent, 0.2);
+        color: $xfg;
+      }
+
+      &.active {
+        background-color: rgba($x2, 0.2);
+        color: $x2;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+      }
+    }
+  }
+
+  .output-row-label {
+    font-size: 11px;
+    color: $x7;
+    min-width: 48px;
+  }
+
+  .output-chip {
+    background-color: $x8;
+    color: $x7;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+
+    &:hover {
+      background-color: rgba($accent, 0.2);
+      color: $xfg;
+    }
+
+    &.active {
+      background-color: rgba($accent, 0.25);
+      color: $accent;
+      font-weight: bold;
+    }
+  }
+
+  .output-modes-list {
+    .output-mode-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: $x7;
+      font-size: 11px;
+
+      &:hover {
+        background-color: $x8;
+        color: $xfg;
+      }
+
+      &.active {
+        background-color: rgba($accent, 0.2);
+        color: $accent;
+        font-weight: bold;
+      }
+    }
+  }
+}
+
+// Network Popup Styles
+.network-popup {
+  @include popup-surface;
+  padding: 14px;
+
+  .network-action-btn,
+  .network-wifi-toggle {
+    background-color: $x8;
+    color: $x7;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: bold;
+
+    &:hover {
+      background-color: rgba($accent, 0.2);
+      color: $xfg;
+    }
+
+    &.active {
+      background-color: rgba($x2, 0.2);
+      color: $x2;
+    }
+  }
+
+  .network-status-banner {
+    background-color: rgba($accent, 0.15);
+    color: $accent;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .network-password-box {
+    background-color: rgba($x8, 0.55);
+    border: 1px solid rgba($accent, 0.35);
+    border-radius: 8px;
+    padding: 10px;
+
+    .network-password-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .network-password-input {
+      background-color: $xbg;
+      border: 1px solid $x8;
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: $xfg;
+      font-size: 12px;
+
+      &:focus {
+        border-color: $accent;
+      }
+    }
+
+    .network-prompt-btn {
+      background-color: $x8;
+      color: $xfg;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: bold;
+
+      &:hover {
+        background-color: rgba($accent, 0.25);
+      }
+
+      &.primary {
+        background-color: $accent;
+        color: $xbg;
+
+        &:hover {
+          background-color: $x12;
+        }
+      }
+    }
+  }
+
+  .network-section {
+    background-color: rgba($x8, 0.4);
+    border-radius: 8px;
+    padding: 8px;
+  }
+
+  .network-item {
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: $xfg;
+    font-size: 12px;
+
+    &:hover {
+      background-color: $x8;
+    }
+
+    &.active {
+      background-color: rgba($x2, 0.18);
+      color: $x2;
+      font-weight: bold;
+    }
+
+    .network-item-icon {
+      color: $accent;
+      min-width: 18px;
+    }
+
+    .network-item-lock {
+      color: $x7;
+      font-size: 11px;
+    }
+
+    .network-item-badge {
+      color: $x7;
+      font-size: 11px;
+    }
+  }
+
+  .network-editor-btn {
+    background-color: $x8;
+    color: $xfg;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: bold;
+
+    &:hover {
+      background-color: $accent;
+      color: $xbg;
+    }
+  }
+}

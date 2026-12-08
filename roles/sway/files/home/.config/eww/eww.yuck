@@ -6,8 +6,13 @@
                  :initial "{\"available\": false, \"powered\": false, \"connected\": 0, \"device\": \"\", \"status\": \"Unavailable\", \"tooltip\": \"No Bluetooth adapter detected\"}"
   "~/.config/eww/scripts/daemons/bluetooth-status")
 
-(defpoll net_info :interval "5s" :initial "{\"status\": \"down\", \"name\": \"Disconnected\", \"kind\": \"disconnected\"}"
+(defpoll net_info :interval "5s"
+                  :initial "{\"status\": \"down\", \"name\": \"Disconnected\", \"kind\": \"disconnected\", \"available\": false, \"wifi_available\": false, \"wifi_enabled\": false, \"ethernet\": [], \"wifi_networks\": [], \"vpn_connections\": []}"
   "~/.config/eww/scripts/daemons/network-status")
+
+(defpoll outputs_info :interval "5s"
+                      :initial "{\"available\": false, \"active_count\": 0, \"total_count\": 0, \"summary\": \"Unavailable\", \"outputs\": []}"
+  "~/.config/eww/scripts/daemons/outputs-status")
 
 (defpoll audio_info :interval "1s" :initial "{\"available\": false, \"sink\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"source\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"sinks\": [], \"sources\": []}"
   "~/.config/eww/scripts/daemons/audio-status")
@@ -42,6 +47,11 @@
 (defvar powermenu_visible false)
 (defvar calendar_visible false)
 (defvar audio_visible false)
+(defvar outputs_visible false)
+(defvar network_visible false)
+(defvar net_connect_ssid "")
+(defvar net_password "")
+(defvar net_status_msg "")
 (defvar idle_active true)
 
 ;; Include window definitions
@@ -52,3 +62,5 @@
 (include "windows/powermenu.yuck")
 (include "windows/calendar.yuck")
 (include "windows/audio.yuck")
+(include "windows/outputs.yuck")
+(include "windows/network.yuck")

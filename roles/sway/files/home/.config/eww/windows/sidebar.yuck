@@ -25,9 +25,14 @@
       (button :tooltip "Close sidebar" :onclick "~/.config/eww/scripts/manage hide sidebar" "󰅖"))
     (box :spacing 6
       (sidebar-tile :icon "󰈀" :title "Network" :detail {net_info.name} :tip {net_info.name}
-        :enabled true :action "nm-connection-editor &")
+        :enabled true :action "~/.config/eww/scripts/manage show network-popup &")
       (sidebar-tile :icon "󰂯" :title "Bluetooth" :detail {bt_info.status} :tip {bt_info.tooltip}
         :enabled {bt_info.available} :action "blueman-manager &"))
+    (box :spacing 6
+      (sidebar-tile :icon "󰍹" :title "Displays" :detail {outputs_info.summary} :tip "Configure Sway display outputs, scale, rotation, and mode"
+        :enabled {outputs_info.available} :action "~/.config/eww/scripts/manage show outputs-popup &")
+      (sidebar-tile :icon "󰕾" :title "Audio" :detail {audio_info.sink.volume} :tip "Output and input audio controls"
+        :enabled {audio_info.available} :action "~/.config/eww/scripts/manage show audio-popup &"))
     (box :spacing 6
       (sidebar-tile :icon "󰄀" :title "Screenshot" :detail "Choose source" :tip "Choose all screens, window, or region. Saves to ~/Images/Screenshots and copies to clipboard"
         :enabled {capture_info.photo} :action "~/.config/eww/scripts/screen-capture photo")

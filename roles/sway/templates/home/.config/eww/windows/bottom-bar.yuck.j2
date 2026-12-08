@@ -55,10 +55,17 @@
                :text "${battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}")
         (label :class "status-text" :text "${battery_info.capacity}%"))
       (button :class "status-pill net-pill"
-              :onclick "nm-connection-editor &"
+              :onclick "~/.config/eww/scripts/manage toggle network-popup &"
               :tooltip "${net_info.name} (${net_info.status})"
         (label :class "status-icon"
                :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"))
+      (button :class "status-pill outputs-pill"
+              :visible {outputs_info.available}
+              :onclick "~/.config/eww/scripts/manage toggle outputs-popup &"
+              :tooltip "Displays: ${outputs_info.summary}"
+        (status-pill-content
+          :icon "󰍹"
+          :text "${outputs_info.active_count}"))
       (eventbox :onscroll "~/.config/eww/scripts/audio-control volume sink {} &"
         (button :class "status-pill audio-pill ${audio_info.sink.muted ? 'muted' : ''}"
                 :onclick "~/.config/eww/scripts/manage toggle audio-popup &"

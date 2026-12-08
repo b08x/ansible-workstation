@@ -1,0 +1,132 @@
+(defwindow network-popup
+  :monitor 0
+  :geometry (geometry :x "16px"
+                      :y "44px"
+                      :width "360px"
+                      :height "1px"
+                      :anchor "bottom right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
+  :namespace "eww-network"
+  (network-popup-widget))
+
+(defwidget network-popup-widget []
+  (box :class "network-popup"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 10
+    (box :class "popup-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 8
+      (label :class "popup-title"
+             :halign "start"
+             :hexpand true
+             :text "󰖩 Networks")
+      (button :class "network-action-btn"
+              :visible {net_info.wifi_available && net_info.wifi_enabled}
+              :tooltip "Rescan Wi-Fi networks"
+              :onclick "~/.config/eww/scripts/network-control rescan &"
+              "󰑐")
+      (button :class "network-wifi-toggle ${net_info.wifi_enabled ? 'active' : ''}"
+              :visible {net_info.wifi_available}
+              :tooltip {net_info.wifi_enabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on"}
+              :onclick "~/.config/eww/scripts/network-control toggle-wifi &"
+              "${net_info.wifi_enabled ? 'Wi-Fi On' : 'Wi-Fi Off'}")
+      (button :class "popup-close-btn"
+              :tooltip "Close"
+              :onclick "~/.config/eww/scripts/manage hide network-popup &"
+              "󰅖"))
+
+    (label :class "network-status-banner"
+           :visible {net_status_msg != ""}
+           :wrap true
+           :halign "start"
+           :text "${net_status_msg}")
+
+    (box :class "network-password-box"
+         :visible {net_connect_ssid != ""}
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 6
+      (label :class "network-password-title"
+             :halign "start"
+             :limit-width 36
+             :text "Connect to ${net_connect_ssid}")
+      (input :class "network-password-input"
+             :password true
+             :value net_password
+             :onchange "${EWW_CMD} update net_password='{}'"
+             :onaccept "~/.config/eww/scripts/network-control connect-wifi '${net_connect_ssid}' '{}' &")
+      (box :orientation "horizontal"
+           :spacing 6
+        (button :class "network-prompt-btn primary"
+                :onclick "~/.config/eww/scripts/network-control connect-wifi '${net_connect_ssid}' '${net_password}' &"
+                "Connect")
+        (button :class "network-prompt-btn"
+                :onclick "~/.config/eww/scripts/network-control cancel-prompt &"
+                "Cancel")))
+
+    (box :class "network-section"
+         :visible {arraylength(net_info.ethernet) > 0 || arraylength(net_info.vpn_connections) > 0}
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 4
+      (for eth in {net_info.ethernet}
+        (button :class "network-item ${eth.active ? 'active' : ''}"
+                :onclick "~/.config/eww/scripts/network-control toggle-conn '${eth.name}' &"
+          (box :orientation "horizontal" :space-evenly false :spacing 8
+            (label :class "network-item-icon" :text "󰈀")
+            (label :class "network-item-name" :halign "start" :hexpand true :limit-width 22 :text {eth.name})
+            (label :class "network-item-badge" :text {eth.active ? "Connected" : "Off"}))))
+      (for vpn in {net_info.vpn_connections}
+        (button :class "network-item ${vpn.active ? 'active' : ''}"
+                :onclick "~/.config/eww/scripts/network-control toggle-conn '${vpn.name}' &"
+          (box :orientation "horizontal" :space-evenly false :spacing 8
+            (label :class "network-item-icon" :text "󰒃")
+            (label :class "network-item-name" :halign "start" :hexpand true :limit-width 22 :text {vpn.name})
+            (label :class "network-item-badge" :text {vpn.active ? "VPN Active" : "VPN"})))))
+
+    (box :class "network-section"
+         :visible {net_info.wifi_available}
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 6
+      (label :class "popup-empty"
+             :visible {!net_info.wifi_enabled}
+             :text "Wi-Fi radio is turned off")
+      (label :class "popup-empty"
+             :visible {net_info.wifi_enabled && arraylength(net_info.wifi_networks) == 0}
+             :text "No Wi-Fi networks found")
+      (scroll :class "network-list-scroll"
+              :visible {net_info.wifi_enabled && arraylength(net_info.wifi_networks) > 0}
+              :vscroll true
+              :hscroll false
+              :height 200
+        (box :class "network-list"
+             :orientation "vertical"
+             :space-evenly false
+             :spacing 4
+          (for net in {net_info.wifi_networks}
+            (button :class "network-item ${net.active ? 'active' : ''}"
+                    :onclick {net.active
+                      ? "~/.config/eww/scripts/network-control disconnect-wifi &"
+                      : ((net.saved || !net.secured)
+                          ? "~/.config/eww/scripts/network-control connect-wifi '${net.ssid}' &"
+                          : "~/.config/eww/scripts/network-control prompt-wifi '${net.ssid}' &")}
+                    :tooltip {net.active
+                      ? "Click to disconnect"
+                      : (net.saved
+                          ? "Click to connect (saved profile)"
+                          : (net.secured ? "Click to enter password (${net.security})" : "Click to connect (open network)"))}
+              (box :orientation "horizontal" :space-evenly false :spacing 8
+                (label :class "network-item-icon" :text {net.icon})
+                (label :class "network-item-name" :halign "start" :hexpand true :limit-width 20 :text {net.ssid})
+                (label :class "network-item-lock" :visible {net.secured} :text "󰌾")
+                (label :class "network-item-badge"
+                       :text {net.active ? "Connected" : (net.saved ? "Saved" : "${net.signal}%")}) ))))))
+
+    (button :class "network-editor-btn"
+            :onclick "~/.config/eww/scripts/manage hide network-popup && nm-connection-editor &"
+            "󰒓 Open Connection Editor")))

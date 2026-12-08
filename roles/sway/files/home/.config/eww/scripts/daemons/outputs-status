@@ -1,0 +1,156 @@
+#!/bin/bash
+set -euo pipefail
+
+python3 - <<'EOF'
+import json
+import shutil
+import subprocess
+
+
+def emit_fallback() -> None:
+    print(
+        json.dumps(
+            {
+                "available": False,
+                "active_count": 0,
+                "total_count": 0,
+                "summary": "Unavailable",
+                "outputs": [],
+            }
+        )
+    )
+
+
+def format_mode_label(mode: dict) -> str:
+    w = int(mode.get("width", 0))
+    h = int(mode.get("height", 0))
+    hz = round(int(mode.get("refresh", 0)) / 1000)
+    return f"{w}x{h}@{hz}Hz"
+
+
+def format_mode_value(mode: dict) -> str:
+    w = int(mode.get("width", 0))
+    h = int(mode.get("height", 0))
+    refresh_mhz = int(mode.get("refresh", 0))
+    if refresh_mhz > 0:
+        return f"{w}x{h}@{refresh_mhz / 1000:.3f}Hz"
+    return f"{w}x{h}"
+
+
+if not shutil.which("swaymsg"):
+    emit_fallback()
+    raise SystemExit(0)
+
+res = subprocess.run(
+    ["swaymsg", "-r", "-t", "get_outputs"],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+if res.returncode != 0 or not res.stdout.strip():
+    emit_fallback()
+    raise SystemExit(0)
+
+try:
+    raw_outputs = json.loads(res.stdout)
+except json.JSONDecodeError:
+    emit_fallback()
+    raise SystemExit(0)
+
+if not isinstance(raw_outputs, list) or not raw_outputs:
+    emit_fallback()
+    raise SystemExit(0)
+
+active_count = sum(1 for o in raw_outputs if o.get("active"))
+outputs = []
+
+for out in raw_outputs:
+    name = (out.get("name") or "").strip()
+    if not name:
+        continue
+
+    active = bool(out.get("active", False))
+    focused = bool(out.get("focused", False))
+    model = (out.get("model") or "").strip()
+    label = f"{name} · {model}" if model and model.lower() != "unknown" else name
+
+    scale_raw = out.get("scale", 1.0)
+    try:
+        scale_num = float(scale_raw)
+        scale_str = f"{scale_num:g}"
+    except (TypeError, ValueError):
+        scale_str = "1"
+
+    transform = (out.get("transform") or "normal").strip()
+    cur_mode = out.get("current_mode") or {}
+    cur_mode_label = format_mode_label(cur_mode) if cur_mode.get("width") else "Off"
+    cur_mode_val = format_mode_value(cur_mode) if cur_mode.get("width") else ""
+
+    rect = out.get("rect") or {}
+    pos_str = f"{rect.get('x', 0)},{rect.get('y', 0)}"
+
+    seen_modes = {}
+    for m in out.get("modes") or []:
+        w = int(m.get("width", 0))
+        h = int(m.get("height", 0))
+        refresh = int(m.get("refresh", 0))
+        if w <= 0 or h <= 0:
+            continue
+        mlabel = format_mode_label(m)
+        mval = format_mode_value(m)
+        is_cur = (
+            bool(cur_mode)
+            and int(cur_mode.get("width", 0)) == w
+            and int(cur_mode.get("height", 0)) == h
+            and abs(int(cur_mode.get("refresh", 0)) - refresh) < 500
+        )
+        key = (w, h, round(refresh / 1000))
+        existing = seen_modes.get(key)
+        if existing is None or is_cur:
+            seen_modes[key] = {
+                "label": mlabel,
+                "value": mval,
+                "active": is_cur,
+                "_sort": (w * h, refresh),
+            }
+
+    sorted_modes = sorted(seen_modes.values(), key=lambda x: x["_sort"], reverse=True)
+    top_modes = sorted_modes[:8]
+    if cur_mode_val and not any(m["active"] for m in top_modes):
+        cur_entry = next((m for m in sorted_modes if m["active"]), None)
+        if cur_entry:
+            top_modes = [cur_entry] + top_modes[:7]
+    for m in top_modes:
+        m.pop("_sort", None)
+
+    outputs.append(
+        {
+            "name": name,
+            "label": label,
+            "active": active,
+            "can_disable": active and active_count > 1,
+            "focused": focused,
+            "scale": scale_str,
+            "transform": transform,
+            "mode": cur_mode_label,
+            "mode_value": cur_mode_val,
+            "position": pos_str,
+            "modes": top_modes,
+        }
+    )
+
+total_count = len(outputs)
+summary = f"{active_count}/{total_count} active" if total_count > 1 else (outputs[0]["mode"] if outputs and outputs[0]["active"] else "Off")
+
+print(
+    json.dumps(
+        {
+            "available": total_count > 0,
+            "active_count": active_count,
+            "total_count": total_count,
+            "summary": summary,
+            "outputs": outputs,
+        }
+    )
+)
+EOF

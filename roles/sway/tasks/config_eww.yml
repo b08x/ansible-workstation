@@ -42,6 +42,8 @@
         - windows/workspaces.yuck
         - windows/calendar.yuck
         - windows/audio.yuck
+        - windows/outputs.yuck
+        - windows/network.yuck
       notify: Reload eww
 
     - name: Render Eww stylesheet, widget colors, and bottom bar

@@ -1,0 +1,108 @@
+#!/bin/bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+action="${1:-}"
+arg1="${2:-}"
+arg2="${3:-}"
+
+refresh_eww() {
+    if command -v eww >/dev/null 2>&1; then
+        eww update net_info="$("${SCRIPT_DIR}/daemons/network-status")" >/dev/null 2>&1 || true
+    fi
+}
+
+set_eww_vars() {
+    if command -v eww >/dev/null 2>&1; then
+        eww update "$@" >/dev/null 2>&1 || true
+    fi
+}
+
+command -v nmcli >/dev/null 2>&1 || exit 0
+
+case "$action" in
+    toggle-wifi)
+        current="$(nmcli radio wifi 2>/dev/null || echo "disabled")"
+        if [ "$current" = "enabled" ]; then
+            nmcli radio wifi off >/dev/null 2>&1 || true
+        else
+            nmcli radio wifi on >/dev/null 2>&1 || true
+            sleep 0.5
+            nmcli device wifi rescan >/dev/null 2>&1 || true
+        fi
+        set_eww_vars net_connect_ssid="" net_password="" net_status_msg=""
+        refresh_eww
+        ;;
+    rescan)
+        set_eww_vars net_status_msg="Scanning for Wi-Fi networks..."
+        nmcli device wifi rescan >/dev/null 2>&1 || true
+        set_eww_vars net_status_msg=""
+        refresh_eww
+        ;;
+    prompt-wifi)
+        [ -n "$arg1" ] || { echo "Missing SSID" >&2; exit 1; }
+        set_eww_vars net_connect_ssid="$arg1" net_password="" net_status_msg=""
+        ;;
+    cancel-prompt)
+        set_eww_vars net_connect_ssid="" net_password="" net_status_msg=""
+        ;;
+    connect-wifi)
+        [ -n "$arg1" ] || { echo "Missing SSID" >&2; exit 1; }
+        set_eww_vars net_status_msg="Connecting to ${arg1}..."
+        err_out=""
+        if [ -n "$arg2" ]; then
+            if ! err_out="$(nmcli device wifi connect "$arg1" password "$arg2" 2>&1)"; then
+                msg="${err_out%%$'\n'*}"
+                set_eww_vars net_status_msg="${msg:-Connection failed}"
+                refresh_eww
+                exit 0
+            fi
+        else
+            if nmcli -t -f NAME,TYPE connection show | grep -Fqx "${arg1}:802-11-wireless"; then
+                if ! err_out="$(nmcli connection up "$arg1" 2>&1)"; then
+                    msg="${err_out%%$'\n'*}"
+                    set_eww_vars net_status_msg="${msg:-Connection failed}"
+                    refresh_eww
+                    exit 0
+                fi
+            else
+                if ! err_out="$(nmcli device wifi connect "$arg1" 2>&1)"; then
+                    msg="${err_out%%$'\n'*}"
+                    set_eww_vars net_status_msg="${msg:-Connection failed}"
+                    refresh_eww
+                    exit 0
+                fi
+            fi
+        fi
+        set_eww_vars net_connect_ssid="" net_password="" net_status_msg=""
+        refresh_eww
+        ;;
+    disconnect-wifi)
+        wifi_dev="$(nmcli -t -f DEVICE,TYPE,STATE device status | awk -F: '$2 == "wifi" && $3 == "connected" { print $1; exit }')"
+        if [ -n "$wifi_dev" ]; then
+            nmcli device disconnect "$wifi_dev" >/dev/null 2>&1 || true
+        fi
+        set_eww_vars net_connect_ssid="" net_password="" net_status_msg=""
+        refresh_eww
+        ;;
+    toggle-conn)
+        [ -n "$arg1" ] || { echo "Missing connection name" >&2; exit 1; }
+        if nmcli -t -f NAME,STATE connection show --active | grep -Fqx "${arg1}:activated"; then
+            nmcli connection down "$arg1" >/dev/null 2>&1 || true
+        else
+            if ! err_out="$(nmcli connection up "$arg1" 2>&1)"; then
+                msg="${err_out%%$'\n'*}"
+                set_eww_vars net_status_msg="${msg:-Connection failed}"
+                refresh_eww
+                exit 0
+            fi
+        fi
+        set_eww_vars net_status_msg=""
+        refresh_eww
+        ;;
+    *)
+        echo "Usage: $0 {toggle-wifi|rescan|prompt-wifi <ssid>|cancel-prompt|connect-wifi <ssid> [password]|disconnect-wifi|toggle-conn <name>}" >&2
+        exit 1
+        ;;
+esac

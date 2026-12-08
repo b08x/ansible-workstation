@@ -1,0 +1,131 @@
+(defwindow outputs-popup
+  :monitor 0
+  :geometry (geometry :x "16px"
+                      :y "44px"
+                      :width "380px"
+                      :height "1px"
+                      :anchor "bottom right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
+  :namespace "eww-outputs"
+  (outputs-popup-widget))
+
+(defwidget output-card [out]
+  (box :class "output-card ${out.active ? 'active' : 'inactive'}"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 8
+    (box :class "output-card-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 8
+      (box :orientation "vertical"
+           :space-evenly false
+           :hexpand true
+        (label :class "output-name"
+               :halign "start"
+               :limit-width 26
+               :text {out.label})
+        (label :class "output-meta"
+               :halign "start"
+               :text {out.active ? "${out.mode}  ·  ${out.scale}x  ·  ${out.transform}" : "Disabled"}))
+      (button :class "output-toggle-btn ${out.active ? 'active' : ''}"
+              :active {out.active ? out.can_disable : true}
+              :tooltip {out.active ? (out.can_disable ? "Disable output" : "Cannot disable last active output") : "Enable output"}
+              :onclick "~/.config/eww/scripts/output-control toggle '${out.name}' &"
+              "${out.active ? 'On' : 'Off'}"))
+    (box :class "output-controls"
+         :visible {out.active}
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 6
+      (box :class "output-row"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 6
+        (label :class "output-row-label" :text "Scale")
+        (box :class "output-chip-group" :hexpand true :spacing 4
+          (button :class "output-chip ${out.scale == '1' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control scale '${out.name}' 1 &"
+                  "1x")
+          (button :class "output-chip ${out.scale == '1.25' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control scale '${out.name}' 1.25 &"
+                  "1.25x")
+          (button :class "output-chip ${out.scale == '1.5' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control scale '${out.name}' 1.5 &"
+                  "1.5x")
+          (button :class "output-chip ${out.scale == '2' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control scale '${out.name}' 2 &"
+                  "2x")))
+      (box :class "output-row"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 6
+        (label :class "output-row-label" :text "Rotate")
+        (box :class "output-chip-group" :hexpand true :spacing 4
+          (button :class "output-chip ${out.transform == 'normal' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control transform '${out.name}' normal &"
+                  "0°")
+          (button :class "output-chip ${out.transform == '90' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control transform '${out.name}' 90 &"
+                  "90°")
+          (button :class "output-chip ${out.transform == '180' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control transform '${out.name}' 180 &"
+                  "180°")
+          (button :class "output-chip ${out.transform == '270' ? 'active' : ''}"
+                  :onclick "~/.config/eww/scripts/output-control transform '${out.name}' 270 &"
+                  "270°")))
+      (box :class "output-modes-section"
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 4
+           :visible {arraylength(out.modes) > 0}
+        (label :class "output-row-label" :halign "start" :text "Mode")
+        (scroll :class "output-modes-scroll"
+                :vscroll true
+                :hscroll false
+                :height 72
+          (box :class "output-modes-list"
+               :orientation "vertical"
+               :space-evenly false
+               :spacing 3
+            (for m in {out.modes}
+              (button :class "output-mode-btn ${m.active ? 'active' : ''}"
+                      :onclick "~/.config/eww/scripts/output-control mode '${out.name}' '${m.value}' &"
+                (label :halign "start"
+                       :text "${m.active ? '● ' : '○ '}${m.label}")))))))))
+
+(defwidget outputs-popup-widget []
+  (box :class "outputs-popup"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 10
+    (box :class "popup-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 8
+      (label :class "popup-title"
+             :halign "start"
+             :hexpand true
+             :text "󰍹 Displays")
+      (label :class "popup-subtitle"
+             :text {outputs_info.summary})
+      (button :class "popup-close-btn"
+              :tooltip "Close"
+              :onclick "~/.config/eww/scripts/manage hide outputs-popup &"
+              "󰅖"))
+    (label :class "popup-empty"
+           :visible {!outputs_info.available}
+           :text "No Sway outputs detected")
+    (scroll :class "outputs-scroll"
+            :visible {outputs_info.available}
+            :vscroll true
+            :hscroll false
+            :height 320
+      (box :class "outputs-list"
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 8
+        (for out in {outputs_info.outputs}
+          (output-card :out out))))))

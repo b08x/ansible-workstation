@@ -29,6 +29,8 @@
         - idle-toggle
         - brightness-set
         - audio-control
+        - output-control
+        - network-control
         - screen-capture
       notify: Reload eww
 
@@ -40,6 +42,7 @@
       loop:
         - bluetooth-status
         - network-status
+        - outputs-status
         - audio-status
         - idle-status
         - workspaces-status
