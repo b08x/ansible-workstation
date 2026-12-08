@@ -43,7 +43,10 @@ esac
 
 exec 9>"${XDG_RUNTIME_DIR:?}/eww-region-picker.lock"
 if ! flock -n 9; then notify "A capture selector is already open."; exit 0; fi
-"$(dirname "$0")/manage" hide sidebar
+manage_script="$(dirname "$0")/manage"
+if [[ -x "$manage_script" ]]; then
+    "$manage_script" hide sidebar
+fi
 
 # A picker returns 1 on Escape. Preserve other errors in the unit journal.
 pick() {

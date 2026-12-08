@@ -42,6 +42,16 @@
     - sway-colors
   tags: ["sway", "config"]
 
+- name: Deploy screenshot chooser for Sway keybinding
+  ansible.builtin.copy:
+    src: home/.config/eww/scripts/screen-capture
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/scripts/screen-capture"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0755"
+    backup: true
+  tags: ["sway", "config"]
+
 - name: Deploy Sway idle-launch script
   ansible.builtin.template:
     src: home/.config/sway/scripts/idle-launch.j2
