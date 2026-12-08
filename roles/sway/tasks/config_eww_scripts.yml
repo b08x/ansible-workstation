@@ -49,6 +49,7 @@
         - brightness-status
         - battery-status
         - dictation-status
+        - ai-usage-status
       notify: Reload eww
 
     - name: Deploy Eww dictation toggle script

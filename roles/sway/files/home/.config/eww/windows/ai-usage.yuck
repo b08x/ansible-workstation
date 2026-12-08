@@ -1,0 +1,215 @@
+(defwindow ai-usage-popup
+  :monitor 0
+  :geometry (geometry :x "16px"
+                      :y "44px"
+                      :width "410px"
+                      :height "1px"
+                      :anchor "bottom right")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
+  :namespace "eww-ai-usage"
+  (ai-usage-popup-widget))
+
+(defwidget ai-meter [label value reset_text]
+  (box :class "ai-meter"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 3
+    (box :class "ai-meter-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 6
+      (label :class "ai-meter-label"
+             :halign "start"
+             :hexpand true
+             :text label)
+      (label :class "ai-meter-reset"
+             :visible {reset_text != "" && reset_text != "--"}
+             :text reset_text)
+      (label :class "ai-meter-pct ${value <= 10 ? 'crit' : value <= 25 ? 'warn' : ''}"
+             :text "${value}%"))
+    (progress :class "ai-progress ${value <= 10 ? 'crit' : value <= 25 ? 'warn' : ''}"
+              :value value)))
+
+(defwidget ai-allowance-meter [label used_text limit_text pct reset_text]
+  (box :class "ai-meter"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 3
+    (box :class "ai-meter-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 6
+      (label :class "ai-meter-label"
+             :halign "start"
+             :hexpand true
+             :text label)
+      (label :class "ai-meter-reset"
+             :visible {reset_text != "" && reset_text != "--"}
+             :text reset_text)
+      (label :class "ai-meter-pct ${pct >= 90 ? 'crit' : pct >= 75 ? 'warn' : ''}"
+             :text "${used_text} / ${limit_text}"))
+    (progress :class "ai-progress ${pct >= 90 ? 'crit' : pct >= 75 ? 'warn' : ''}"
+              :value pct)))
+
+(defwidget ai-usage-popup-widget []
+  (box :class "ai-usage-popup"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 10
+    (box :class "popup-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 8
+      (label :class "popup-title"
+             :halign "start"
+             :hexpand true
+             :text "󰚩 AI Usage")
+      (label :class "popup-subtitle"
+             :text "Updated ${ai_usage_info.updated_at}")
+      (button :class "popup-refresh-btn"
+              :tooltip "Refresh AI usage now"
+              :onclick "${EWW_CMD} update ai_usage_info=\"$(~/.config/eww/scripts/daemons/ai-usage-status)\" &"
+              "󰑐")
+      (button :class "popup-close-btn"
+              :tooltip "Close"
+              :onclick "~/.config/eww/scripts/manage hide ai-usage-popup &"
+              "󰅖"))
+
+    ;; Antigravity CLI
+    (box :class "ai-card"
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 6
+      (box :class "ai-card-header"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 8
+        (label :class "ai-card-title"
+               :halign "start"
+               :hexpand true
+               :text "󰊭 Antigravity CLI")
+        (label :class "ai-badge ${ai_usage_info.agy.available ? (ai_usage_info.agy.min_pct <= 10 ? 'crit' : ai_usage_info.agy.min_pct <= 25 ? 'warn' : 'ok') : 'muted'}"
+               :text {ai_usage_info.agy.available ? "min ${ai_usage_info.agy.min_pct}%" : "offline"}))
+      (label :class "ai-card-error"
+             :visible {!ai_usage_info.agy.available}
+             :halign "start"
+             :text {ai_usage_info.agy.error})
+      (box :visible {ai_usage_info.agy.available}
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 5
+        (ai-meter :label "Gemini 5h"
+                  :value {ai_usage_info.agy.gemini_5h}
+                  :reset_text {ai_usage_info.agy.gemini_5h_reset})
+        (ai-meter :label "Gemini Weekly"
+                  :value {ai_usage_info.agy.gemini_weekly}
+                  :reset_text {ai_usage_info.agy.gemini_weekly_reset})
+        (ai-meter :label "Claude/GPT 5h"
+                  :value {ai_usage_info.agy.claude_5h}
+                  :reset_text {ai_usage_info.agy.claude_5h_reset})
+        (ai-meter :label "Claude/GPT Weekly"
+                  :value {ai_usage_info.agy.claude_weekly}
+                  :reset_text {ai_usage_info.agy.claude_weekly_reset})))
+
+    ;; Codex CLI
+    (box :class "ai-card"
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 6
+      (box :class "ai-card-header"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 8
+        (label :class "ai-card-title"
+               :halign "start"
+               :hexpand true
+               :text "󰘦 Codex CLI")
+        (label :class "ai-badge ${ai_usage_info.codex.available ? (ai_usage_info.codex.min_pct <= 10 ? 'crit' : ai_usage_info.codex.min_pct <= 25 ? 'warn' : 'ok') : 'muted'}"
+               :text {ai_usage_info.codex.available ? ai_usage_info.codex.plan : "offline"}))
+      (label :class "ai-card-error"
+             :visible {!ai_usage_info.codex.available}
+             :halign "start"
+             :text {ai_usage_info.codex.error})
+      (box :visible {ai_usage_info.codex.available}
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 5
+        (ai-meter :label "Window (${ai_usage_info.codex.primary_window})"
+                  :value {ai_usage_info.codex.primary_remaining}
+                  :reset_text {ai_usage_info.codex.primary_reset})
+        (ai-meter :label "Window (${ai_usage_info.codex.secondary_window})"
+                  :value {ai_usage_info.codex.secondary_remaining}
+                  :reset_text {ai_usage_info.codex.secondary_reset})
+        (label :class "ai-card-meta"
+               :halign "start"
+               :text "Last session: ${ai_usage_info.codex.last_tokens} tokens")))
+
+    ;; Mistral Vibe
+    (box :class "ai-card"
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 6
+      (box :class "ai-card-header"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 8
+        (label :class "ai-card-title"
+               :halign "start"
+               :hexpand true
+               :text "󱙺 Mistral Vibe")
+        (label :class "ai-badge ${ai_usage_info.vibe.available ? 'ok' : 'muted'}"
+               :text {ai_usage_info.vibe.available ? ai_usage_info.vibe.plan : "offline"}))
+      (label :class "ai-card-error"
+             :visible {!ai_usage_info.vibe.available}
+             :halign "start"
+             :text {ai_usage_info.vibe.error})
+      (box :visible {ai_usage_info.vibe.available}
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 5
+        (ai-allowance-meter :label "Included API usage"
+                            :used_text {ai_usage_info.vibe.api_used_text}
+                            :limit_text {ai_usage_info.vibe.api_limit_text}
+                            :pct {ai_usage_info.vibe.api_pct}
+                            :reset_text {ai_usage_info.vibe.reset_text})
+        (ai-allowance-meter :label "Included Vibe usage"
+                            :used_text {ai_usage_info.vibe.vibe_used_text}
+                            :limit_text {ai_usage_info.vibe.vibe_limit_text}
+                            :pct {ai_usage_info.vibe.vibe_pct}
+                            :reset_text {ai_usage_info.vibe.reset_text})
+        (label :class "ai-card-meta"
+               :halign "start"
+               :text "Today: ${ai_usage_info.vibe.today_tokens} (${ai_usage_info.vibe.sessions_today} sess)  ·  7d: ${ai_usage_info.vibe.week_tokens} (${ai_usage_info.vibe.sessions_week} sess)")))
+
+    ;; OpenRouter
+    (box :class "ai-card"
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 6
+      (box :class "ai-card-header"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 8
+        (label :class "ai-card-title"
+               :halign "start"
+               :hexpand true
+               :text "󰒍 OpenRouter")
+        (label :class "ai-badge ${ai_usage_info.openrouter.available ? (ai_usage_info.openrouter.has_limit && ai_usage_info.openrouter.remaining_pct <= 10 ? 'crit' : ai_usage_info.openrouter.has_limit && ai_usage_info.openrouter.remaining_pct <= 25 ? 'warn' : 'ok') : 'muted'}"
+               :text {ai_usage_info.openrouter.available ? "${ai_usage_info.openrouter.remaining_usd} / ${ai_usage_info.openrouter.limit_usd}" : "offline"}))
+      (label :class "ai-card-error"
+             :visible {!ai_usage_info.openrouter.available}
+             :halign "start"
+             :text {ai_usage_info.openrouter.error})
+      (box :visible {ai_usage_info.openrouter.available}
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 5
+        (box :visible {ai_usage_info.openrouter.has_limit}
+          (ai-meter :label "Key budget remaining"
+                    :value {ai_usage_info.openrouter.remaining_pct}
+                    :reset_text ""))
+        (label :class "ai-card-meta"
+               :halign "start"
+               :text "Day ${ai_usage_info.openrouter.daily_usd}  ·  Week ${ai_usage_info.openrouter.weekly_usd}  ·  Month ${ai_usage_info.openrouter.monthly_usd}")))))

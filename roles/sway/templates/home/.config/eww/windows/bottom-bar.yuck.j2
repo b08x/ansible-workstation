@@ -59,6 +59,12 @@
               :tooltip "${net_info.name} (${net_info.status})"
         (label :class "status-icon"
                :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"))
+      (button :class "status-pill ai-usage-pill ${ai_usage_info.status_level}"
+              :onclick "~/.config/eww/scripts/manage toggle ai-usage-popup &"
+              :tooltip "${ai_usage_info.tooltip}"
+        (status-pill-content
+          :icon "󰚩"
+          :text "${ai_usage_info.bar_text}"))
       (button :class "status-pill outputs-pill"
               :visible {outputs_info.available}
               :onclick "~/.config/eww/scripts/manage toggle outputs-popup &"
