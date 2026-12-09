@@ -85,4 +85,4 @@ There is no clean final answer to most of these — the tradeoffs are fractal:
 
 ## 📄 License
 
-MIT — see [`LICENSE`](LICENSE). Two files remain GPL with upstream credit intact: [`plugins/callback/llm_analyzer.py`](plugins/callback/llm_analyzer.py) (GPL-3.0-or-later, © 2023 Sagi Shnaidman) and [`cpupower.service.j2`](roles/tuning/templates/usr/lib/systemd/system/cpupower.service.j2) (GPL-2.0-or-later, © 2012–2020 Sébastien Luttringer, © 2024–2025 Francesco Poli). Vendor submodules under `vendor/` retain their respective licenses.
+MIT — see [`LICENSE`](LICENSE). Two files remain GPL with upstream credit intact: [`plugins/callback/llm_analyzer.py`](plugins/callback/llm_analyzer.py) (GPL-3.0-or-later, © 2023 Sagi Shnaidman) and [`cpupower.service.j2`](roles/tuning/templates/usr/lib/systemd/system/cpupower.service.j2) (GPL-2.0-or-later, © 2012–2020 Sébastien Luttringer, © 2024–2025 Francesco Poli).
