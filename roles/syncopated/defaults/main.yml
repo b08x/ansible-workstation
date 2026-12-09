@@ -21,7 +21,7 @@ syncopated_copr_project_options:
   appstream: false
   auto_prune: true
   enable_net: true
-syncopated_copr_config_file: "{{ user.home }}/.config/copr"
+syncopated_copr_config_file: "{{ lookup('env', 'HOME') }}/.config/copr"
 syncopated_copr_watch_interval: 90
 
 # Selector

@@ -20,7 +20,10 @@
   tags: ["syncopated", "copr"]
 
 - name: Resolve ordered package targets for publication
-  ansible.builtin.include_tasks: targets.yml
+  ansible.builtin.include_tasks:
+    file: targets.yml
+    apply:
+      tags: ["syncopated", "copr", "targets"]
   tags: ["syncopated", "copr", "targets"]
 
 - name: Resolve SRPM artifact path from spec metadata

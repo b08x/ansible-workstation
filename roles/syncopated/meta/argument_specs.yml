@@ -48,7 +48,7 @@ argument_specs:
       syncopated_copr_config_file:
         type: path
         description: COPR client config path.
-        default: "{{ user.home }}/.config/copr"
+        default: "{{ lookup('env', 'HOME') }}/.config/copr"
       syncopated_copr_watch_interval:
         type: int
         description: Poll interval while waiting for COPR builds.
