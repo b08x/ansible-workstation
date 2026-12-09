@@ -23,13 +23,8 @@ import statistics
 import sys
 from pathlib import Path
 
-_UTILS_DIR = Path(__file__).resolve().parents[1] / "plugins" / "callback_utils"
-if not _UTILS_DIR.is_dir():
-    raise SystemExit(f"support modules not found at {_UTILS_DIR}")
-sys.path.insert(0, str(_UTILS_DIR))
-
-from llm_metrics import METRIC_VERSION, extract_gold, score_task  # noqa: E402
-from llm_trace_store import TraceStore, connect  # noqa: E402
+from ansible_metrics.gold import METRIC_VERSION, extract_gold, score_task
+from ansible_metrics.traces import TraceStore, connect
 
 DEFAULT_ROOT = Path("llm_analysis/traces")
 
@@ -133,6 +128,18 @@ def build_examples(
     return examples
 
 
+def _print_evaluation(scores, per_field, skipped):
+    """Print aggregate and per-field evaluation scores."""
+    print(f"metric v{METRIC_VERSION}   n={len(scores)}   skipped={skipped}")
+    print(f"  mean   {statistics.mean(scores):.3f}")
+    print(f"  median {statistics.median(scores):.3f}")
+    print(f"  min    {min(scores):.3f}    max {max(scores):.3f}")
+    print(f"  >=0.9  {sum(1 for s in scores if s >= 0.9)}/{len(scores)}")
+    print("\n  per-field accuracy (worst first):")
+    for name, vals in sorted(per_field.items(), key=lambda kv: statistics.mean(kv[1])):
+        print(f"    {name:22} {statistics.mean(vals):.3f}")
+
+
 def cmd_evaluate(root, kind, limit):
     """Score every captured prediction against derived gold. No LM calls."""
     rows = _fetch(root, kind, limit)
@@ -152,15 +159,7 @@ def cmd_evaluate(root, kind, limit):
 
     if not scores:
         sys.exit(f"All {skipped} rows were unparseable.")
-
-    print(f"metric v{METRIC_VERSION}   n={len(scores)}   skipped={skipped}")
-    print(f"  mean   {statistics.mean(scores):.3f}")
-    print(f"  median {statistics.median(scores):.3f}")
-    print(f"  min    {min(scores):.3f}    max {max(scores):.3f}")
-    print(f"  >=0.9  {sum(1 for s in scores if s >= 0.9)}/{len(scores)}")
-    print("\n  per-field accuracy (worst first):")
-    for name, vals in sorted(per_field.items(), key=lambda kv: statistics.mean(kv[1])):
-        print(f"    {name:22} {statistics.mean(vals):.3f}")
+    _print_evaluation(scores, per_field, skipped)
 
 
 def cmd_backfill(root, kind, limit):
@@ -218,6 +217,30 @@ def cmd_stats(root):
         con.close()
 
 
+def _cmd_sql(root, query):
+    con = connect(root)
+    try:
+        for row in con.execute(query).fetchall():
+            print(row)
+    finally:
+        con.close()
+
+
+def _cmd_examples(root, args):
+    examples = build_examples(
+        root,
+        args.kind,
+        args.limit,
+        args.require_judgment,
+        args.min_score,
+        args.gold_source,
+    )
+    print(f"{len(examples)} examples ({args.kind}, gold={args.gold_source})")
+    if examples:
+        print("inputs:", sorted(examples[0].inputs().toDict()))
+        print("labels:", sorted(examples[0].labels().toDict()))
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -236,34 +259,14 @@ def main():
     if not root.exists():
         sys.exit(f"No traces at {root}. Enable the callback and run a playbook first.")
 
-    if args.command == "stats":
-        return cmd_stats(root)
-    if args.command == "evaluate":
-        return cmd_evaluate(root, args.kind, args.limit)
-    if args.command == "backfill":
-        return cmd_backfill(root, args.kind, args.limit)
-    if args.command == "sql":
-        con = connect(root)
-        try:
-            for r in con.execute(args.query).fetchall():
-                print(r)
-        finally:
-            con.close()
-        return None
-
-    examples = build_examples(
-        root,
-        args.kind,
-        args.limit,
-        args.require_judgment,
-        args.min_score,
-        args.gold_source,
-    )
-    print(f"{len(examples)} examples ({args.kind}, gold={args.gold_source})")
-    if examples:
-        print("inputs:", sorted(examples[0].inputs().toDict()))
-        print("labels:", sorted(examples[0].labels().toDict()))
-    return None
+    dispatch = {
+        "stats": lambda: cmd_stats(root),
+        "evaluate": lambda: cmd_evaluate(root, args.kind, args.limit),
+        "backfill": lambda: cmd_backfill(root, args.kind, args.limit),
+        "sql": lambda: _cmd_sql(root, args.query),
+        "examples": lambda: _cmd_examples(root, args),
+    }
+    return dispatch[args.command]()
 
 
 if __name__ == "__main__":

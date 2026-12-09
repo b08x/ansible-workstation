@@ -2,51 +2,37 @@
 # Copyright (c) 2023 Sagi Shnaidman <sshnaidm@gmail.com>
 # GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
 
-from __future__ import absolute_import, division, print_function
+from __future__ import annotations
 
 import json
 import os
-import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import yaml
 from ansible.plugins.callback import CallbackBase
-
-__metaclass__ = type
-
-# Ansible's plugin loader imports this file directly rather than as part of a
-# package, so the support modules are not importable without help.
-#
-# They deliberately live in ../callback_utils, NOT beside this file: the loader
-# globs *.py in every callback_plugins path, imports each match and demands a
-# CallbackModule attribute, so a helper placed here would be imported by Ansible
-# and then rejected with a warning -- and would end up in sys.modules twice,
-# under two names, with two copies of its state.
-_UTILS_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "callback_utils"
-)
-if not os.path.isdir(_UTILS_DIR):
-    raise ImportError(
-        f"llm_analyzer requires its support modules at {_UTILS_DIR}. Ansible reports a "
-        "missing directory here only as 'Skipping plugin', so fail loudly "
-        "instead."
-    )
-if _UTILS_DIR not in sys.path:
-    sys.path.insert(0, _UTILS_DIR)
-
-from llm_engine import AnsibleAnalyzer  # noqa: E402
-from llm_pool import AnalysisPool  # noqa: E402
-from llm_report import (  # noqa: E402
+from ansible_metrics.llm import (
+    AnalysisPool,
+    AnsibleAnalyzer,
+    generate_structured_suggestions,
     render_play_markdown,
     render_style_section,
     render_task_markdown,
     save_markdown,
     save_suggestions,
 )
-from llm_style import analyze_style  # noqa: E402
-from llm_suggestions import generate_structured_suggestions  # noqa: E402
-from llm_trace_store import TraceStore  # noqa: E402
+from ansible_metrics.style import analyze_style
+from ansible_metrics.traces import TraceStore
+
+__metaclass__ = type
+
+
+def _redact_secret(text: str, secret: str | None) -> str:
+    """Replace any occurrence of the configured API key with [REDACTED]."""
+    if secret and secret in text:
+        return text.replace(secret, "[REDACTED]")
+    return text
+
 
 DOCUMENTATION = """
     name: llm_analyzer
@@ -248,9 +234,15 @@ class CallbackModule(CallbackBase):
         super().__init__()
         self.analyzer = None
         self.disabled = False
+        self._api_key: str | None = None
         self.analysis_dir = Path("llm_analysis")
-        self.analysis_dir.mkdir(exist_ok=True)
-        self.store = TraceStore(self.analysis_dir / "traces")
+        self.store = None
+        try:
+            self.analysis_dir.mkdir(exist_ok=True)
+            self.store = TraceStore(self.analysis_dir / "traces")
+        except Exception as exc:
+            self.disabled = True
+            print(f"\nLLM Analyzer disabled: TraceStore initialization failed: {exc!s}.")
         self.task_count = 0
         self.play_count = 0
         # Replaced in set_options once the options are readable. A zero-worker
@@ -258,14 +250,8 @@ class CallbackModule(CallbackBase):
         # disabled before it ever gets configured.
         self.pool = AnalysisPool(self._process)
 
-    def set_options(self, task_keys=None, var_options=None, direct=None):
-        super().set_options(task_keys=task_keys, var_options=var_options, direct=direct)
-
-        provider = self.get_option("provider")
-        # Provider-specific environment variable wins over the generic
-        # api_key in ansible.cfg.
-        api_key = os.getenv(f"{provider.upper()}_API_KEY") or self.get_option("api_key")
-
+    def _init_analyzer(self, provider: str, api_key: str | None) -> bool:
+        """Initialise and validate the LLM analyzer; disable callback on failure."""
         try:
             self.analyzer = AnsibleAnalyzer(
                 provider=provider,
@@ -276,21 +262,27 @@ class CallbackModule(CallbackBase):
             )
             self.analyzer.setup()
             reason = self.analyzer.validate()
-            if reason:
-                self.disabled = True
-                print(
-                    f"\nLLM Analyzer disabled: {reason}.\n"
-                    "LLM analysis will be skipped; the playbook continues."
-                )
-                return
-        except Exception as e:
+        except Exception as exc:
             self.disabled = True
+            analyzer_key = getattr(self.analyzer, "api_key", None)
+            safe_err = _redact_secret(_redact_secret(str(exc), api_key), analyzer_key)
             print(
                 f"\nLLM Analyzer disabled: Failed to initialize provider "
-                f"'{provider}': {e!s}. LLM analysis will be skipped."
+                f"'{provider}': {safe_err}. LLM analysis will be skipped."
             )
-            return
+            return False
+        if reason:
+            self.disabled = True
+            safe_reason = _redact_secret(str(reason), api_key)
+            print(
+                f"\nLLM Analyzer disabled: {safe_reason}.\n"
+                "LLM analysis will be skipped; the playbook continues."
+            )
+            return False
+        return True
 
+    def _configure_pool(self, provider: str) -> None:
+        """Read pool options, start the trace run, and construct AnalysisPool."""
         workers, maxsize = 4, 64
         full_policy, drain_timeout = "block", 120.0
         try:
@@ -301,14 +293,15 @@ class CallbackModule(CallbackBase):
         except (TypeError, ValueError):
             workers, maxsize = 4, 64
 
-        self.store.start_run(
-            provider=provider,
-            model=self.analyzer.model_string,
-            temperature=self.analyzer.temperature,
-            max_tokens=self.analyzer.max_tokens,
-            signature_version=self.analyzer.signature_version,
-            async_workers=workers,
-        )
+        if self.store is not None:
+            self.store.start_run(
+                provider=provider,
+                model=self.analyzer.model_string,
+                temperature=self.analyzer.temperature,
+                max_tokens=self.analyzer.max_tokens,
+                signature_version=self.analyzer.signature_version,
+                async_workers=workers,
+            )
         self.pool = AnalysisPool(
             self._process,
             workers=workers,
@@ -317,6 +310,26 @@ class CallbackModule(CallbackBase):
             drain_timeout=drain_timeout,
         )
 
+    def set_options(self, task_keys=None, var_options=None, direct=None):
+        try:
+            super().set_options(task_keys=task_keys, var_options=var_options, direct=direct)
+        except Exception as exc:
+            self.disabled = True
+            print(f"\nLLM Analyzer disabled: Failed to read options: {exc!s}.")
+            return
+
+        if self.disabled:
+            return
+
+        provider = self.get_option("provider") or "openai"
+        # Provider-specific environment variable wins over the generic
+        # api_key in ansible.cfg.
+        api_key = os.getenv(f"{provider.upper()}_API_KEY") or self.get_option("api_key")
+        self._api_key = api_key
+
+        if self._init_analyzer(provider, api_key):
+            self._configure_pool(provider)
+
     # -- Ansible's thread: capture and hand off ---------------------------
 
     def v2_playbook_on_task_start(self, task, is_conditional):
@@ -324,31 +337,41 @@ class CallbackModule(CallbackBase):
         if self.disabled or self.analyzer is None:
             return
 
-        self.task_count += 1
-        self.pool.submit(
-            {
-                "kind": "task",
-                "count": self.task_count,
-                "name": task.get_name(),
-                "subject_uuid": str(getattr(task, "_uuid", "") or ""),
-                "source_yaml": self._task_to_yaml(task),
-            }
-        )
+        try:
+            self.task_count += 1
+            self.pool.submit(
+                {
+                    "kind": "task",
+                    "count": self.task_count,
+                    "name": task.get_name(),
+                    "subject_uuid": str(getattr(task, "_uuid", "") or ""),
+                    "source_yaml": self._task_to_yaml(task),
+                }
+            )
+        except Exception as exc:
+            self.pool.say(
+                f"LLM Analyzer: skipping task capture: {_redact_secret(str(exc), self._api_key)}"
+            )
 
     def v2_playbook_on_play_start(self, play):
         if self.disabled or self.analyzer is None:
             return
 
-        self.play_count += 1
-        self.pool.submit(
-            {
-                "kind": "play",
-                "count": self.play_count,
-                "name": play.get_name(),
-                "subject_uuid": str(getattr(play, "_uuid", "") or ""),
-                "source_yaml": self._play_to_yaml(play),
-            }
-        )
+        try:
+            self.play_count += 1
+            self.pool.submit(
+                {
+                    "kind": "play",
+                    "count": self.play_count,
+                    "name": play.get_name(),
+                    "subject_uuid": str(getattr(play, "_uuid", "") or ""),
+                    "source_yaml": self._play_to_yaml(play),
+                }
+            )
+        except Exception as exc:
+            self.pool.say(
+                f"LLM Analyzer: skipping play capture: {_redact_secret(str(exc), self._api_key)}"
+            )
 
     def v2_playbook_on_stats(self, stats):
         """Drain pending analyses, then close the run record.
@@ -356,61 +379,100 @@ class CallbackModule(CallbackBase):
         Draining before end_run is what makes the run record trustworthy: it is
         written once, after every analysis it counts has actually landed.
         """
-        self.pool.drain()
-        if self.pool.dropped or self.pool.abandoned:
+        try:
+            self.pool.drain()
+            if self.pool.dropped or self.pool.abandoned:
+                self.pool.say(
+                    f"LLM Analyzer: {self.pool.dropped} analyses dropped (queue full), "
+                    f"{self.pool.abandoned} abandoned at drain timeout."
+                )
+            if self.store is not None and self.store.run_id:
+                self.store.end_run(
+                    task_analyses=self.task_count,
+                    play_analyses=self.play_count,
+                    dropped=self.pool.dropped,
+                    abandoned=self.pool.abandoned,
+                )
+        except Exception as exc:
             self.pool.say(
-                f"LLM Analyzer: {self.pool.dropped} analyses dropped (queue full), "
-                f"{self.pool.abandoned} abandoned at drain timeout."
-            )
-        if self.store.run_id:
-            self.store.end_run(
-                task_analyses=self.task_count,
-                play_analyses=self.play_count,
-                dropped=self.pool.dropped,
-                abandoned=self.pool.abandoned,
+                f"LLM Analyzer: failed during stats drain: {_redact_secret(str(exc), self._api_key)}"
             )
 
     # -- worker thread: analyse and record --------------------------------
 
-    def _process(self, job: dict[str, Any], stream: bool) -> None:
-        """Analyse one captured subject. Runs on a worker unless async is off."""
-        kind = job["kind"]
-        source_yaml = job["source_yaml"]
+    def _redact_all(self, text: str) -> str:
+        """Redact any configured or analyzer API keys from ``text``."""
+        for secret in (self._api_key, getattr(self.analyzer, "api_key", None)):
+            if isinstance(secret, str) and secret:
+                text = _redact_secret(text, secret)
+        return text
 
-        style_violations = analyze_style(source_yaml)
-        if kind == "task":
-            outputs, meta = self.analyzer.analyze_task(source_yaml, style_violations)
-        else:
-            outputs, meta = self.analyzer.analyze_play(source_yaml, style_violations)
+    def _analyze_subject(
+        self, kind: str, source_yaml: str, style_violations: list[dict[str, Any]]
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Run the analyzer for a task or play and redact any error messages."""
+        try:
+            if kind == "task":
+                outputs, meta = self.analyzer.analyze_task(source_yaml, style_violations)
+            else:
+                outputs, meta = self.analyzer.analyze_play(source_yaml, style_violations)
+        except Exception as exc:
+            return {}, {"error": self._redact_all(str(exc))}
 
-        analysis_id = self.store.record_analysis(
-            kind=kind,
+        if meta.get("error"):
+            meta = dict(meta)
+            meta["error"] = self._redact_all(str(meta["error"]))
+        return outputs, meta
+
+    def _record_analysis(
+        self,
+        job: dict[str, Any],
+        style_violations: list[dict[str, Any]],
+        outputs: dict[str, Any],
+        meta: dict[str, Any],
+    ) -> str:
+        """Persist an analysis row when a trace store is configured."""
+        if self.store is None:
+            return ""
+        return self.store.record_analysis(
+            kind=job["kind"],
             name=job["name"],
             subject_uuid=job["subject_uuid"],
-            source_yaml=source_yaml,
+            source_yaml=job["source_yaml"],
             style_violations=style_violations,
             outputs=outputs,
             **meta,
         )
 
+    def _stream_explanation(self, explanation: str, style_violations: list[dict[str, Any]]) -> None:
+        """Print synchronous explanation and style violations to stdout."""
+        print(f"Explanation: \n{explanation}")
+        if not style_violations:
+            return
+        print("\n⚠️  Style Guide Violations Found:")
+        for violation in style_violations:
+            print(f"  • Line {violation['line']}: {violation['message']}")
+
+    def _process(self, job: dict[str, Any], stream: bool) -> None:
+        """Analyse one captured subject. Runs on a worker unless async is off."""
+        kind = job["kind"]
+        source_yaml = job["source_yaml"]
+        style_violations = analyze_style(source_yaml)
+        outputs, meta = self._analyze_subject(kind, source_yaml, style_violations)
+        analysis_id = self._record_analysis(job, style_violations, outputs, meta)
+
         if meta.get("error"):
             self.pool.say("LLM Analyzer [{}]: {}".format(job["name"], meta["error"]))
             return
 
-        if kind == "task":
-            explanation = render_task_markdown(outputs)
-        else:
-            explanation = render_play_markdown(outputs)
-
+        explanation = (
+            render_task_markdown(outputs) if kind == "task" else render_play_markdown(outputs)
+        )
         # Only the synchronous path streams to the console. Worker output would
         # arrive detached from the task it describes and interleave with
         # Ansible's own, so async runs leave the record to disk.
         if stream:
-            print(f"Explanation: \n{explanation}")
-            if style_violations:
-                print("\n⚠️  Style Guide Violations Found:")
-                for violation in style_violations:
-                    print(f"  • Line {violation['line']}: {violation['message']}")
+            self._stream_explanation(explanation, style_violations)
 
         save_markdown(
             self.analysis_dir,
@@ -427,7 +489,7 @@ class CallbackModule(CallbackBase):
         """Serialise a task, falling back to public attributes if get_ds() fails."""
         try:
             return yaml.dump([json.loads(json.dumps(task.get_ds()))])
-        except (AttributeError, TypeError) as e:
+        except Exception as e:
             print(f"Warning: Could not access task data structure: {e}")
             task_dict = {
                 "name": str(getattr(task, "name", "Unknown Task")),
@@ -446,7 +508,7 @@ class CallbackModule(CallbackBase):
         """Serialise a play, falling back to public attributes if get_ds() fails."""
         try:
             return yaml.dump(json.loads(json.dumps(play.get_ds())))
-        except (AttributeError, TypeError) as e:
+        except Exception as e:
             print(f"Warning: Could not access play data structure: {e}")
             hosts = getattr(play, "hosts", [])
             return yaml.dump(
@@ -470,7 +532,7 @@ class CallbackModule(CallbackBase):
         return generate_structured_suggestions(yaml_content, file_path)
 
     def _save_structured_suggestions(
-        self, suggestions: str, analysis_type: str, name: Optional[str] = None
+        self, suggestions: str, analysis_type: str, name: str | None = None
     ):
         """Save structured suggestions for LLM processing."""
         count = self.task_count if analysis_type == "task" else self.play_count
