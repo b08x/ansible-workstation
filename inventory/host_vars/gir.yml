@@ -61,6 +61,7 @@ user_install_vscode_extensions: true
 
 sway_font: "Hack:monospace 12"
 
+sway_theme: "clinical-dark"
 sway_gtk_theme: "Yaru-dark"
 sway_icon_theme: "Yaru-dark"
 sway_gui_font: "Hack 10"
