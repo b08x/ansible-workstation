@@ -86,15 +86,16 @@ nas_nfs_exports:
     create_dir: false
     is_root: false
 
-# Software KVM Sharing (rkvm server)
-rkvm_mode: "server"
-rkvm_listen_address: "0.0.0.0"
-rkvm_listen_port: 5258
-rkvm_password: "{{ vault_rkvm_password | default('syncopated') }}"
-rkvm_switch_keys:
-  - LeftCtrl
-  - LeftAlt
-rkvm_firewall_enabled: true
-rkvm_tls_enabled: false
-rkvm_service_enabled: true
-rkvm_service_state: "started"
+# Software KVM Sharing (rkvm server) — disabled
+rkvm_mode: "none"
+# rkvm_mode: "server"
+# rkvm_listen_address: "0.0.0.0"
+# rkvm_listen_port: 5258
+# rkvm_password: "{{ vault_rkvm_password | default('syncopated') }}"
+# rkvm_switch_keys:
+#   - left-ctrl
+#   - left-alt
+# rkvm_firewall_enabled: true
+# rkvm_tls_enabled: false
+# rkvm_service_enabled: true
+# rkvm_service_state: "started"
