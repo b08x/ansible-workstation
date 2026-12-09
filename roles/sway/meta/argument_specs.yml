@@ -278,3 +278,47 @@ argument_specs:
         type: str
         default: "gcr-ssh-agent.socket"
         description: Systemd user socket unit name to enable for user.name.
+      sway_screen_capture_profile:
+        type: str
+        default: "h264"
+        choices:
+          - h264
+          - prores
+        description: Screen capture encoding profile ('h264' for high-quality intra/short-GOP H.264 in MKV, 'prores' for Apple ProRes 422 in MOV).
+      sway_screen_capture_fps:
+        type: int
+        default: 60
+        description: Constant frame rate (CFR) for wf-recorder screen capture.
+      sway_screen_capture_crf:
+        type: int
+        default: 14
+        description: Constant Rate Factor (CRF) quality for libx264 screen capture (lower is higher quality).
+      sway_screen_capture_preset:
+        type: str
+        default: "veryfast"
+        description: libx264 encoding speed preset for real-time screen capture.
+      sway_screen_capture_gop:
+        type: int
+        default: 1
+        description: Keyframe interval (GOP size) for libx264; 1 produces all-intra frames for frame-exact editing.
+      sway_screen_capture_pix_fmt:
+        type: str
+        default: "yuv420p"
+        description: Pixel format for libx264 screen capture.
+      sway_screen_capture_prores_profile:
+        type: int
+        default: 2
+        choices:
+          - 0
+          - 1
+          - 2
+          - 3
+        description: ProRes profile integer for prores_ks (0=proxy, 1=lt, 2=standard, 3=hq).
+      sway_screen_capture_audio_codec:
+        type: str
+        default: "pcm_s16le"
+        description: Audio codec for screen capture when audio input is enabled.
+      sway_screen_capture_audio_sample_rate:
+        type: int
+        default: 48000
+        description: Audio sample rate in Hz for screen capture when audio input is enabled.

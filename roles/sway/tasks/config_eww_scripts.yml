@@ -31,7 +31,13 @@
         - audio-control
         - output-control
         - network-control
-        - screen-capture
+      notify: Reload eww
+
+    - name: Deploy Eww screen-capture script
+      ansible.builtin.template:
+        src: "home/.config/eww/scripts/screen-capture.j2"
+        dest: "{{ _sway_eww_dir }}/scripts/screen-capture"
+        mode: "0755"
       notify: Reload eww
 
     - name: Deploy Eww daemon scripts

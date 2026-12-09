@@ -116,12 +116,53 @@ case "$selection" in
         args+=(-g "$selection") ;;
     *) exit 0 ;;
 esac
+
+# Edit-friendly capture settings (CFR, even dimensions, BT.709 tags, intra/short-GOP, PCM audio)
+profile="${SCREEN_CAPTURE_PROFILE:-{{ sway_screen_capture_profile | default('h264') }}}"
+fps="${SCREEN_CAPTURE_FPS:-{{ sway_screen_capture_fps | default(60) }}}"
+crf="${SCREEN_CAPTURE_CRF:-{{ sway_screen_capture_crf | default(14) }}}"
+preset="${SCREEN_CAPTURE_PRESET:-{{ sway_screen_capture_preset | default('veryfast') }}}"
+gop="${SCREEN_CAPTURE_GOP:-{{ sway_screen_capture_gop | default(1) }}}"
+pix_fmt="${SCREEN_CAPTURE_PIX_FMT:-{{ sway_screen_capture_pix_fmt | default('yuv420p') }}}"
+prores_profile="${SCREEN_CAPTURE_PRORES_PROFILE:-{{ sway_screen_capture_prores_profile | default(2) }}}"
+audio_codec="${SCREEN_CAPTURE_AUDIO_CODEC:-{{ sway_screen_capture_audio_codec | default('pcm_s16le') }}}"
+sample_rate="${SCREEN_CAPTURE_SAMPLE_RATE:-{{ sway_screen_capture_audio_sample_rate | default(48000) }}}"
+
+# Force constant frame rate (-D disables damage-only VFR), pad odd dimensions without scaling, tag BT.709
+args+=(
+    -D
+    -r "$fps"
+    -F "pad=ceil(iw/2)*2:ceil(ih/2)*2,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+)
+
+case "$profile" in
+    prores)
+        ext="mov"
+        args+=(
+            -c prores_ks
+            -x yuv422p10le
+            -p "profile=$prores_profile"
+        ) ;;
+    h264|*)
+        ext="mkv"
+        args+=(
+            -c libx264
+            -x "$pix_fmt"
+            -b 0
+            -p "preset=$preset"
+            -p "crf=$crf"
+            -p "g=$gop"
+        ) ;;
+esac
+
 pick choose 'Recording audio' < <(printf '%s\n' 'No audio' 'Default audio input')
-if [[ "$selection" == 'Default audio input' ]]; then args+=(-a); fi
+if [[ "$selection" == 'Default audio input' ]]; then
+    args+=(-a -C "$audio_codec" -R "$sample_rate")
+fi
 
 dir="$HOME/Videos/Screencasts"
 mkdir -p -- "$dir"
-file="$dir/Recording-$stamp.mkv"
+file="$dir/Recording-$stamp.$ext"
 flock -u 9
-notify "Recording to $file. Use the Recorder tile to stop."
+notify "Recording ($profile @ ${fps}fps) to $file. Use the Recorder tile to stop."
 exec wf-recorder "${args[@]}" -f "$file"

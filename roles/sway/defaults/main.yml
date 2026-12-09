@@ -111,3 +111,14 @@ sway_eww_menu_icon: "{{ '󰻛' if ansible_distribution == 'Fedora' else '󰣇' }
 # SSH agent systemd user socket
 sway_ssh_agent_enabled: true
 sway_ssh_agent_socket: "gcr-ssh-agent.socket"
+
+# Screen capture recording defaults (edit-friendly CFR output)
+sway_screen_capture_profile: "h264"
+sway_screen_capture_fps: 60
+sway_screen_capture_crf: 14
+sway_screen_capture_preset: "veryfast"
+sway_screen_capture_gop: 1
+sway_screen_capture_pix_fmt: "yuv420p"
+sway_screen_capture_prores_profile: 2
+sway_screen_capture_audio_codec: "pcm_s16le"
+sway_screen_capture_audio_sample_rate: 48000
