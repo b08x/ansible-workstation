@@ -33,3 +33,7 @@ tools_vscode_force_install: false
 
 # input-remapper
 tools_install_input_remapper: "{{ tools_install_gui_apps | default(false) | bool }}"
+
+# Electron / Chromium secret store configuration (for non-GNOME/KDE desktops such as Sway)
+tools_configure_secret_store: "{{ tools_install_gui_apps | default(false) | bool }}"
+tools_electron_password_store: "gnome-libsecret"

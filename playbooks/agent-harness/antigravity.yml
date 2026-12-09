@@ -173,7 +173,7 @@
             content: |
               [Desktop Entry]
               Name=Antigravity
-              Exec=/opt/antigravity/Antigravity-x64/antigravity
+              Exec=/opt/antigravity/Antigravity-x64/antigravity --password-store=gnome-libsecret
               Icon=/opt/antigravity-ide/resources/app/resources/linux/code.png
               Type=Application
               Categories=Development;IDE;
@@ -256,7 +256,7 @@
             content: |
               [Desktop Entry]
               Name=Antigravity IDE
-              Exec=/opt/antigravity-ide/antigravity-ide %F
+              Exec=/opt/antigravity-ide/antigravity-ide --password-store=gnome-libsecret %F
               Icon=/opt/antigravity-ide/resources/app/resources/linux/code.png
               Type=Application
               Categories=Development;IDE;
