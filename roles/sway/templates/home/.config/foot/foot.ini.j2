@@ -3,11 +3,11 @@ font={{ _sway_theme_palette.term_font }}:size={{ _sway_theme_palette.term_font_s
 pad=8x8
 
 [cursor]
-color={{ _sway_theme_palette.background | regex_replace('^#', '') }} {{ _sway_theme_palette.foreground | regex_replace('^#', '') }}
 style=block
 
-[colors]
+[colors-dark]
 alpha=0.95
+cursor={{ _sway_theme_palette.background | regex_replace('^#', '') }} {{ _sway_theme_palette.foreground | regex_replace('^#', '') }}
 background={{ _sway_theme_palette.background | regex_replace('^#', '') }}
 foreground={{ _sway_theme_palette.foreground | regex_replace('^#', '') }}
 regular0={{ _sway_theme_palette.x0 | regex_replace('^#', '') }}
