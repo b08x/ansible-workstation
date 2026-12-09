@@ -1,0 +1,12 @@
+---
+# STUB — implemented in a later phase (tracked as follow-up cards).
+# Fail loudly instead of silently no-op-ing: reaching this file means the
+# operator explicitly set the gate to true.
+- name: Refuse unimplemented COPR leg
+  ansible.builtin.fail:
+    msg: >-
+      syncopated_copr_enabled is true but tasks/copr.yml is a stub
+      (roles/syncopated skeleton, GitLab #31). TODO(copr): publish SRPMs to
+      the {{ syncopated_owner }}/{{ syncopated_project }} COPR project for
+      {{ syncopated_copr_chroots }}.
+  tags: ["syncopated", "copr"]

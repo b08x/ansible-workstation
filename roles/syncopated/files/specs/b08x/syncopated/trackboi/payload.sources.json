@@ -1,0 +1,11 @@
+{
+  "artifacts": [
+    {
+      "source": "https://github.com/bumpcore/trackboi/releases/download/v%{version}/trackboi-%{version}-x86_64.rpm",
+      "format": "rpm",
+      "strip_prefix": "opt/trackboi/",
+      "archive": "trackboi-payload-%{version}-linux-x64.tar.gz",
+      "topdir": "trackboi-payload-%{version}-linux-x64"
+    }
+  ]
+}

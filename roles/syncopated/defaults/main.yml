@@ -1,0 +1,30 @@
+---
+# defaults for the syncopated role (Tier 2 role-prefixed scope)
+
+# Pre-flight assertions
+syncopated_assert_enabled: true
+
+# COPR identity
+syncopated_owner: b08x
+syncopated_project: syncopated
+
+# Chroots
+syncopated_chroots:
+  - alma+epel-10-x86_64
+  - centos-stream+epel-10-x86_64
+syncopated_copr_chroots:
+  - epel-10-x86_64
+
+# Selector
+syncopated_package: ""
+
+# Paths
+syncopated_specs_root: "{{ role_path }}/files"
+syncopated_srpm_dir: /tmp/srpm
+syncopated_mock_result_dir: /tmp/mock-results
+
+# Dispatch gates
+syncopated_srpm_enabled: false
+syncopated_mock_enabled: false
+syncopated_copr_enabled: false
+syncopated_updates_enabled: false

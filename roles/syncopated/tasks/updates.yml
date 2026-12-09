@@ -1,0 +1,13 @@
+---
+# STUB — implemented in a later phase (tracked as follow-up cards).
+# Fail loudly instead of silently no-op-ing: reaching this file means the
+# operator explicitly set the gate to true.
+- name: Refuse unimplemented updates leg
+  ansible.builtin.fail:
+    msg: >-
+      syncopated_updates_enabled is true but tasks/updates.yml is a stub
+      (roles/syncopated skeleton, GitLab #31). TODO(updates): check upstream
+      for catalog updates via the per-package update blocks (check, url, repo,
+      project, version_pattern, version_prefix, include_prerelease,
+      auto_rebuild).
+  tags: ["syncopated", "updates"]

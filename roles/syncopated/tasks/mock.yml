@@ -1,0 +1,12 @@
+---
+# STUB — implemented in a later phase (tracked as follow-up cards).
+# Fail loudly instead of silently no-op-ing: reaching this file means the
+# operator explicitly set the gate to true.
+- name: Refuse unimplemented mock leg
+  ansible.builtin.fail:
+    msg: >-
+      syncopated_mock_enabled is true but tasks/mock.yml is a stub
+      (roles/syncopated skeleton, GitLab #31). TODO(mock): rebuild SRPMs in
+      {{ syncopated_chroots }} and collect results in
+      {{ syncopated_mock_result_dir }}.
+  tags: ["syncopated", "mock"]

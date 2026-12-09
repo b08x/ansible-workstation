@@ -1,0 +1,20 @@
+--- a/tests/busy.c	2015-06-17 02:46:59.000000000 -0400
++++ b/tests/busy.c	2026-12-07 06:44:16.286591427 -0500
+@@ -3,7 +3,7 @@
+ #include <pthread.h>
+ #include <unistd.h>
+ 
+-void *loop()
++void *loop(void *arg)
+ {
+ 	while(1);
+ }
+@@ -23,7 +23,7 @@
+ 			exit(1);
+ 		}
+ 	}
+-	loop();
++	loop(NULL);
+ 	return 0;
+ }
+ 

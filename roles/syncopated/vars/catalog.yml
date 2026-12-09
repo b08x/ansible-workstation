@@ -1,0 +1,492 @@
+# Syncopated package catalog (Tier 2 role scope).
+#
+# Migrated from rpmbuilder roles/packages/vars/projects/b08x/syncopated.yml.
+# Top key renamed packages_catalog -> syncopated_catalog (Tier 2 role-prefixed scoping).
+# ydotool update block normalized to the 8-key update schema (archived upstream -> check: none,
+# auto_rebuild: false); every other package entry is verbatim from the source.
+# Vendor blobs / source tarballs are NEVER stored in this repo: sources are fetched at
+# SRPM build time via spec Source URLs (the rpmbuilder vendor task is retired).
+# spec_path values resolve as {{ syncopated_specs_root }}/{{ spec_path }}; no task
+# dereferences them until the srpm leg exists (paths are data, not file references).
+# The 0-byte .lock presence marker from the source directory was not migrated.
+syncopated_catalog:
+  cpulimit:
+    build_after: []
+    exclusions: []
+    name: cpulimit
+    source_url: https://github.com/opsengine/cpulimit
+    spec_path: specs/b08x/syncopated/cpulimit/cpulimit.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: "0.2"
+  eww:
+    build_after: []
+    exclusions: []
+    name: eww
+    source_url: https://github.com/elkowar/eww
+    spec_path: specs/b08x/syncopated/eww/eww.spec
+    template: rust
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.6.0
+  gitflow:
+    build_after: []
+    exclusions: []
+    name: gitflow
+    source_url: https://github.com/petervanderdoes/gitflow-avh
+    spec_path: specs/b08x/syncopated/gitflow/gitflow.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 1.12.3
+  gnome-themes-extra:
+    build_after: []
+    exclusions: []
+    name: gnome-themes-extra
+    source_url: https://gitlab.gnome.org/GNOME/gnome-themes-extra
+    spec_path: specs/b08x/syncopated/gnome-themes-extra/gnome-themes-extra.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: gitlab-tags
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: "3.28"
+  gtk-layer-shell:
+    build_after: []
+    exclusions: []
+    name: gtk-layer-shell
+    source_url: https://github.com/wmww/gtk-layer-shell
+    spec_path: specs/b08x/syncopated/gtk-layer-shell/gtk-layer-shell.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.10.0
+  gtk-murrine-engine:
+    build_after: []
+    exclusions: []
+    name: gtk-murrine-engine
+    source_url: http://www.cimitan.com/murrine/
+    spec_path: specs/b08x/syncopated/gtk-murrine-engine/gtk-murrine-engine.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: none
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.98.2
+  gtk4-layer-shell:
+    build_after: []
+    exclusions: []
+    name: gtk4-layer-shell
+    source_url: https://github.com/wmww/gtk4-layer-shell
+    spec_path: specs/b08x/syncopated/gtk4-layer-shell/gtk4-layer-shell.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 1.0.3
+  handy:
+    build_after: []
+    exclusions: []
+    name: handy
+    source_url: https://github.com/cjpais/Handy
+    spec_path: specs/b08x/syncopated/handy/handy.spec
+    template: rust
+    update:
+      auto_rebuild: false
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.10.2
+  input-remapper:
+    build_after: []
+    exclusions: []
+    name: input-remapper
+    source_url: ""
+    spec_path: specs/b08x/syncopated/input-remapper/input-remapper.spec
+    template: python
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: sezanzeb/input-remapper
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 2.2.1
+  inxi:
+    build_after: []
+    exclusions: []
+    name: inxi
+    source_url: https://smxi.org/docs/inxi.htm
+    spec_path: specs/b08x/syncopated/inxi/inxi.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: smxi/inxi
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 3.3.41
+  libcgif:
+    build_after: []
+    exclusions: []
+    name: libcgif
+    source_url: https://github.com/dloebl/cgif
+    spec_path: specs/b08x/syncopated/libcgif/libcgif.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.5.4
+  matio:
+    build_after: []
+    exclusions: []
+    name: matio
+    source_url: http://sourceforge.net/projects/matio
+    spec_path: specs/b08x/syncopated/matio/matio.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: tbeu/matio
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 1.5.29
+  python-dbus-next:
+    build_after: []
+    exclusions: []
+    name: python-dbus-next
+    source_url: https://github.com/altdesktop/python-dbus-next
+    spec_path: specs/b08x/syncopated/python-dbus-next/python3-dbus-next.spec
+    template: python
+    update:
+      auto_rebuild: true
+      check: pypi
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.2.3
+  python3-JACK-Client:
+    build_after: []
+    exclusions: []
+    name: python3-JACK-Client
+    source_url: https://jackclient-python.readthedocs.io/
+    spec_path: specs/b08x/syncopated/python3-JACK-Client/python3-JACK-Client.spec
+    template: python
+    update:
+      auto_rebuild: true
+      check: pypi
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.5.7
+  python3-evdev:
+    build_after: []
+    exclusions: []
+    name: python3-evdev
+    source_url: https://python-evdev.readthedocs.io
+    spec_path: specs/b08x/syncopated/python3-evdev/python3-evdev.spec
+    template: python
+    update:
+      auto_rebuild: true
+      check: pypi
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 1.9.3
+  python3-scikit-build-core:
+    build_after: []
+    exclusions: []
+    name: python3-scikit-build-core
+    source_url: https://github.com/scikit-build/scikit-build-core
+    spec_path: specs/b08x/syncopated/python3-scikit-build-core/python3-scikit-build-core.spec
+    template: python
+    update:
+      auto_rebuild: true
+      check: pypi
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.11.5
+  rkvm-certificate-gen:
+    build_after: []
+    exclusions: []
+    name: rkvm-certificate-gen
+    source_url: https://github.com/htrefil/rkvm
+    spec_path: specs/b08x/syncopated/rkvm-certificate-gen/rkvm-certificate-gen.spec
+    template: rust
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.7.1
+  rkvm-client:
+    build_after:
+      - rkvm-certificate-gen
+    exclusions: []
+    name: rkvm-client
+    source_url: https://github.com/htrefil/rkvm
+    spec_path: specs/b08x/syncopated/rkvm-client/rkvm-client.spec
+    template: rust
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.7.1
+  rkvm-server:
+    build_after:
+      - rkvm-certificate-gen
+      - rkvm-client
+    exclusions: []
+    name: rkvm-server
+    source_url: https://github.com/htrefil/rkvm
+    spec_path: specs/b08x/syncopated/rkvm-server/rkvm-server.spec
+    template: rust
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.7.1
+  rpmcrab:
+    build_after: []
+    exclusions: []
+    name: rpmcrab
+    source_url: https://github.com/geckonia/rpmcrab
+    spec_path: specs/b08x/syncopated/rpmcrab/rpmcrab.spec
+    template: rust
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.4.4
+  swayfx:
+    build_after: []
+    exclusions: []
+    name: swayfx
+    source_url: https://github.com/wlrfx/swayfx
+    spec_path: specs/b08x/syncopated/swayfx/swayfx.rpkg.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.6.1
+  swayosd:
+    build_after: []
+    exclusions: []
+    name: swayosd
+    source_url: https://github.com/ErikReider/swayosd
+    spec_path: specs/b08x/syncopated/swayosd/swayosd.spec
+    template: rust
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.3.2
+  syncopated-backgrounds:
+    build_after: []
+    exclusions: []
+    name: syncopated-backgrounds
+    source_url: ""
+    spec_path: specs/b08x/syncopated/syncopated-backgrounds/syncopated-backgrounds.spec
+    template: wallpaper-scratch
+    update:
+      auto_rebuild: true
+      check: none
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.1.0
+  trackboi:
+    build_after: []
+    exclusions: []
+    name: trackboi
+    source_url: https://github.com/bumpcore/trackboi
+    spec_path: specs/b08x/syncopated/trackboi/trackboi.spec
+    template: ""
+    update:
+      auto_rebuild: false
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.3.1
+  vips:
+    build_after: []
+    exclusions: []
+    name: vips
+    source_url: https://www.libvips.org/
+    spec_path: specs/b08x/syncopated/vips/vips.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: libvips/libvips
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 8.18.7
+  yadm:
+    build_after: []
+    exclusions: []
+    name: yadm
+    source_url: https://yadm.io
+    spec_path: specs/b08x/syncopated/yadm/yadm.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: TheLocehiliosan/yadm
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 3.5.0
+  yaru-theme:
+    build_after: []
+    exclusions: []
+    name: yaru-theme
+    source_url: https://community.ubuntu.com/c/desktop/theme-refresh
+    spec_path: specs/b08x/syncopated/yaru-theme/yaru-theme.spec
+    template: ""
+    update:
+      auto_rebuild: true
+      check: github-tags
+      include_prerelease: false
+      project: ""
+      repo: ubuntu/yaru
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 25.10.3
+  ydotool:
+    build_after: []
+    exclusions:
+      - epel-9-x86_64
+    name: ydotool
+    source_url: https://github.com/ReimuNotMoe/ydotool
+    spec_path: specs/b08x/syncopated/ydotool/ydotool.spec
+    template: ""
+    update:
+      auto_rebuild: false
+      check: none
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 1.0.4

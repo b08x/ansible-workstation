@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Handy
+Comment=Offline speech-to-text assistant
+Exec=handy
+Icon=handy
+Terminal=false
+Categories=Utility;Accessibility;
+StartupWMClass=com.pais.handy

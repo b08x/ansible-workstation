@@ -1,0 +1,12 @@
+---
+# STUB — implemented in a later phase (tracked as follow-up cards).
+# Fail loudly instead of silently no-op-ing: reaching this file means the
+# operator explicitly set the gate to true.
+- name: Refuse unimplemented SRPM leg
+  ansible.builtin.fail:
+    msg: >-
+      syncopated_srpm_enabled is true but tasks/srpm.yml is a stub
+      (roles/syncopated skeleton, GitLab #31). TODO(srpm): build SRPMs for
+      {{ (syncopated_package | default('')) or 'the whole catalog' }} from
+      {{ syncopated_specs_root }} specs into {{ syncopated_srpm_dir }}.
+  tags: ["syncopated", "srpm"]
