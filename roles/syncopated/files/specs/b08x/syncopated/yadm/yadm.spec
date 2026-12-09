@@ -9,7 +9,7 @@ License: GPL-3.0-only
 Requires: bash
 Requires: git
 
-Source: %{name}.tar.gz
+Source: https://github.com/yadm-dev/yadm/archive/refs/tags/%{version}.tar.gz#/%{name}.tar.gz
 BuildRoot: %{_tmppath}/%{name}-%{version}-build
 BuildArch: noarch
 

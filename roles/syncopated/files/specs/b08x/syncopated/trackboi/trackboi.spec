@@ -77,9 +77,12 @@ Summary:        A local-first Kanban desktop app with an MCP server
 License:        MIT
 URL:            https://github.com/bumpcore/trackboi
 Source0:        https://github.com/bumpcore/trackboi/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
-# Prebuilt electron-builder linux-unpacked payload (built outside mock on
-# the build host; single top-level dir: trackboi-payload-0.3.1-linux-x64/).
-Source1:        %{name}-payload-%{version}-linux-x64.tar.gz
+# Prebuilt payload: upstream's own linux-x86_64 release RPM carries the
+# electron-builder linux-unpacked bundle under /opt/trackboi; %prep unpacks
+# and normalizes it to a single top-level dir
+# (trackboi-payload-0.3.1-linux-x64/). The bundle is built outside mock by
+# upstream's release pipeline; this spec performs no compilation.
+Source1:        https://github.com/bumpcore/trackboi/releases/download/v%{version}/%{name}-%{version}-x86_64.rpm
 # Packager-authored desktop entry (staged beside the spec).
 Source2:        %{name}.desktop
 # Packager-authored third-party license notice (staged beside the spec).
@@ -98,6 +101,7 @@ Requires:       libwayland-client, libwayland-server
 Requires:       expat, hicolor-icon-theme
 Recommends:     git >= 2.40, which, xdg-utils, avahi-libs
 
+BuildRequires:  cpio
 BuildRequires:  desktop-file-utils
 
 %description
@@ -114,7 +118,16 @@ namespaces; the setuid chrome-sandbox helper is not shipped.
 
 %prep
 # NOTE: -q is not accepted by this rpm's autosetup macro; verbose is fine.
-%autosetup -a 1
+%autosetup
+# Unpack the prebuilt Electron-41 bundle from upstream's linux-x86_64
+# release RPM (Source1) and normalize /opt/trackboi to the payload directory
+# the install section expects. The release RPM also carries upstream's own
+# desktop entry and hicolor icons; they are NOT installed by this spec (the
+# packager-authored Source2/Source3 and the payload's own icons are used).
+rpm2cpio "%{SOURCE1}" | cpio -idm --quiet
+test -d opt/%{name}
+mv opt/%{name} %{name}-payload-%{version}-linux-x64
+rmdir opt
 # Stage packager-authored files from SOURCES into the build dir so that the
 # license directive in the file list below can find them.
 cp -p %{SOURCE2} %{SOURCE3} .

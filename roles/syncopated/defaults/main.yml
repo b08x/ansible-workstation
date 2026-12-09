@@ -10,13 +10,18 @@ syncopated_project: syncopated
 
 # Chroots
 syncopated_chroots:
-  - alma+epel-10-x86_64
-  - centos-stream+epel-10-x86_64
+  - fedora-44-x86_64
+  - epel-10-x86_64
 syncopated_copr_chroots:
   - epel-10-x86_64
 
 # Selector
 syncopated_package: ""
+
+# Rebuild flags
+syncopated_srpm_force: false
+syncopated_srpm_rpmlint_enabled: false
+syncopated_mock_force: false
 
 # Paths
 syncopated_specs_root: "{{ role_path }}/files"

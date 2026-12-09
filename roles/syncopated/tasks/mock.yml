@@ -1,12 +1,54 @@
 ---
-# STUB — implemented in a later phase (tracked as follow-up cards).
-# Fail loudly instead of silently no-op-ing: reaching this file means the
-# operator explicitly set the gate to true.
-- name: Refuse unimplemented mock leg
-  ansible.builtin.fail:
-    msg: >-
-      syncopated_mock_enabled is true but tasks/mock.yml is a stub
-      (roles/syncopated skeleton, GitLab #31). TODO(mock): rebuild SRPMs in
-      {{ syncopated_chroots }} and collect results in
-      {{ syncopated_mock_result_dir }}.
+# Mock rebuild leg (GitLab #34): resolve build targets, probe mock and its
+# chroot configs, then rebuild one SRPM per target in every configured chroot.
+# Sanctioned invocation (compose mock container):
+#   podman compose run --rm mock ansible-playbook roles/syncopated/tests/test.yml \
+#     -i roles/syncopated/tests/inventory -e syncopated_mock_enabled=true \
+#     -e syncopated_srpm_dir=/app/build/srpm \
+#     -e syncopated_mock_result_dir=/app/build/mock-results --tags mock
+
+- name: Resolve the ordered build targets shared by the srpm and mock legs
+  ansible.builtin.include_tasks: targets.yml
+  tags: ["syncopated", "mock", "targets"]
+
+- name: Probe the mock toolchain on PATH
+  ansible.builtin.command:
+    argv: [mock, --version]
+  register: _syncopated_mock_toolcheck
+  changed_when: false
+  check_mode: false
+  failed_when: _syncopated_mock_toolcheck.rc != 0
+  tags: ["syncopated", "mock"]
+
+- name: Check every configured chroot has a site config
+  ansible.builtin.stat:
+    path: "/etc/mock/{{ _syncopated_mock_chroot }}.cfg"
+  loop: "{{ syncopated_chroots }}"
+  loop_control:
+    loop_var: _syncopated_mock_chroot
+  register: _syncopated_mock_cfgs
+  tags: ["syncopated", "mock"]
+
+- name: Assert every configured chroot has an installed mock config
+  ansible.builtin.assert:
+    that:
+      - _syncopated_mock_missing | length == 0
+    fail_msg: >-
+      No /etc/mock/<chroot>.cfg for: {{ _syncopated_mock_missing | join(", ") }}.
+      Chroots must come from the assert.yml vocabulary (fedora-44-x86_64,
+      alma+epel-10-x86_64, centos-stream+epel-10-x86_64, epel-10-x86_64);
+      install the matching mock configs or adjust syncopated_chroots.
+    quiet: true
+  vars:
+    _syncopated_mock_missing: >-
+      {{ _syncopated_mock_cfgs.results
+         | selectattr('stat.exists', 'equalto', false)
+         | map(attribute='_syncopated_mock_chroot') | list }}
+  tags: ["syncopated", "mock"]
+
+- name: Rebuild one SRPM per resolved target in every chroot
+  ansible.builtin.include_tasks: mock_build.yml
+  loop: "{{ _syncopated_build_targets }}"
+  loop_control:
+    label: "{{ item.package }}"
   tags: ["syncopated", "mock"]

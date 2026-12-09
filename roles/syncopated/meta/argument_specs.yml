@@ -20,10 +20,15 @@ argument_specs:
       syncopated_chroots:
         type: list
         elements: str
-        description: Mock chroots targeted by the rebuild leg.
-        default:
+        description: Mock chroots targeted by the rebuild leg (assert.yml vocabulary).
+        choices:
+          - fedora-44-x86_64
           - alma+epel-10-x86_64
           - centos-stream+epel-10-x86_64
+          - epel-10-x86_64
+        default:
+          - fedora-44-x86_64
+          - epel-10-x86_64
       syncopated_copr_chroots:
         type: list
         elements: str
@@ -34,6 +39,18 @@ argument_specs:
         type: str
         description: Optional catalog key selecting a single package (empty builds all).
         default: ""
+      syncopated_srpm_force:
+        type: bool
+        description: Rebuild an SRPM even when the artifact already exists in syncopated_srpm_dir.
+        default: false
+      syncopated_srpm_rpmlint_enabled:
+        type: bool
+        description: Gate for the optional rpmlint pass over each spec during the SRPM leg.
+        default: false
+      syncopated_mock_force:
+        type: bool
+        description: Rebuild in mock even when the resultdir already holds RPMs.
+        default: false
       syncopated_specs_root:
         type: str
         description: Root directory that catalog spec_path values resolve against.
