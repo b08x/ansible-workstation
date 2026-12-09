@@ -49,6 +49,24 @@
           {{ _tuning_sysctl_unsupported | join(', ') }}
       when: _tuning_sysctl_unsupported | length > 0
 
+    - name: Check if sysctl drop-in file already exists
+      ansible.builtin.stat:
+        path: "{{ tuning_sysctl_file }}"
+      register: _tuning_sysctl_file_stat
+      when: _tuning_sysctl_unsupported | length > 0
+
+    - name: Remove unsupported optional sysctl keys from drop-in file
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        sysctl_file: "{{ tuning_sysctl_file }}"
+        state: absent
+        reload: false
+      notify: Reload sysctl
+      loop: "{{ _tuning_sysctl_unsupported }}"
+      when:
+        - _tuning_sysctl_unsupported | length > 0
+        - _tuning_sysctl_file_stat.stat.exists
+
     - name: Set sysctl parameters
       ansible.posix.sysctl:
         name: "{{ item.key }}"
