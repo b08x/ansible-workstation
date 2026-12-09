@@ -1,4 +1,14 @@
 ---
+- name: Require one selected package for COPR submission
+  ansible.builtin.assert:
+    that:
+      - syncopated_package | length > 0
+    fail_msg: >-
+      Set syncopated_package to one catalog key before publishing. The COPR
+      leg accepts one SRPM per invocation so builds remain reviewable.
+    quiet: true
+  tags: ["syncopated", "copr"]
+
 - name: Ensure Syncopated COPR project and configured chroots
   copr_project:
     owner: "{{ syncopated_owner }}"

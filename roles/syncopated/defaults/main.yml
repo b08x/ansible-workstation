@@ -31,7 +31,6 @@ syncopated_package: ""
 syncopated_srpm_force: false
 syncopated_srpm_rpmlint_enabled: false
 syncopated_mock_force: false
-syncopated_mock_cache_enabled: false
 
 # Paths
 syncopated_specs_root: "{{ role_path }}/files"

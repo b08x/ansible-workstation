@@ -53,8 +53,8 @@ services:
     volumes:
       - .:/app:z
       - ${HOME}/.config/copr:/tmp/.config/copr:ro,Z
-      - syncopated-mock-cache:/var/cache/mock:Z
-      - syncopated-dnf-cache:/var/cache/dnf:Z
+      - syncopated-mock-cache:/var/cache/mock
+      - syncopated-dnf-cache:/var/cache/dnf
 
 volumes:
   syncopated-mock-cache:

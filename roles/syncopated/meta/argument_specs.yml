@@ -34,7 +34,25 @@ argument_specs:
         elements: str
         description: Chroots enabled on the COPR project.
         default:
+          - fedora-44-x86_64
           - epel-10-x86_64
+      syncopated_copr_project_options:
+        type: dict
+        description: Project options passed through to the COPR project module.
+        default:
+          follow_fedora_branching: true
+          fedora_review: true
+          appstream: false
+          auto_prune: true
+          enable_net: true
+      syncopated_copr_config_file:
+        type: path
+        description: COPR client config path.
+        default: "{{ user.home }}/.config/copr"
+      syncopated_copr_watch_interval:
+        type: int
+        description: Poll interval while waiting for COPR builds.
+        default: 90
       syncopated_package:
         type: str
         description: Optional catalog key selecting a single package (empty builds all).
@@ -79,3 +97,16 @@ argument_specs:
         type: bool
         description: Gate for the upstream update check leg.
         default: false
+      syncopated_updates_check_only:
+        type: bool
+        description: Report updates without modifying spec or catalog files.
+        default: true
+      syncopated_updates_packages:
+        type: list
+        elements: str
+        description: Optional package selector for upstream update checks.
+        default: []
+      syncopated_updates_timeout:
+        type: int
+        description: Per-request upstream timeout in seconds.
+        default: 20
