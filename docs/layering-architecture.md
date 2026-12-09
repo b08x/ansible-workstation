@@ -6,6 +6,10 @@ The Syncopated workstation platform uses a decoupled, layered architecture estab
 of ownership between declarative intent specification, immutable base operating systems, deterministic
 host orchestration, and unprivileged user space.
 
+For day-to-day operations, see [`usage.md`](usage.md). For the rules that govern changes,
+see [`conventions.md`](conventions.md). For the empirical failure catalog behind the invariants,
+see [`failure-points.md`](failure-points.md).
+
 ```
 +--------------------------------------------------------------------------+
 |                 NLUI & Gherkin Verification Gate Layer                   |
@@ -61,6 +65,43 @@ An upward bridge connects Layer 2 back into Layer 1: `bootstrap.d/02-ansible-pul
 `~/.initial-firstboot` located in the primary workstation user's home directory. If the marker is present,
 the pull skips cleanly (`RC_SKIPPED`), ensuring that already-converged machines do not repeat system provisioning.
 See [`bootstrap.md`](bootstrap.md) for the end-to-end bare-metal lifecycle.
+
+---
+
+## Role Inventory
+
+All 17 roles live directly in `roles/`. Desktop-environment provisioning is
+dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` |
+`cosmic` | `sway`): `theme` provides shared styling, and `gnome`, `cosmic`, and
+`sway` converge their respective desktop stacks.
+
+| Role | Capability |
+| :--- | :--- |
+| `cis` | CIS L2 hardening (`cis_profile`, `cis_level`): auditd, sshd, crypto policy, limits/umask, security packages |
+| `containerd` | Isolated container engines: containerd, nerdctl, rootless Podman, docker CLI |
+| `cosmic` | COSMIC desktop environment and greeter with seat-safe session handlers |
+| `gnome` | GNOME desktop stack, GDM, extensions, seat-safe session handlers |
+| `gpu` | Intel oneAPI/SYCL and NVIDIA CUDA/CDI stacks, gated by `gpu_install_intel_oneapi` / `gpu_install_nvidia` (both default `false`) |
+| `herdr` | Herdr terminal multiplexer binary and `~/.config/herdr/config.toml` |
+| `libvirt` | KVM/QEMU virtualization, virtual bridges, storage pools |
+| `nas` | NFSv4, Samba, and Rsync storage exports with co-located firewall rules |
+| `networking` | NetworkManager baseline profiles and DNS |
+| `plannotator` | Plannotator review-gate binary, config, and non-destructive agent hook merging |
+| `rkvm` | Software KVM sharing — `rkvm_mode`: `none` / `server` / `client` |
+| `sway` | Sway/SwayFX Wayland compositor, greetd, Eww widgets |
+| `theme` | Yaru GTK/icon themes and Qt5/Qt6/GTK toolkit runtimes |
+| `tools` | System developer utilities, IDEs (VS Code), Flatpaks, input-remapper |
+| `tts` | Reserved hook for local speech pipelines — assertion scaffold only; the Whisper CLI is built by the standalone opt-in `playbooks/transcribe-cpp.yml` |
+| `tuning` | Real-time audio sysctl, cpupower drop-ins, reboot-safe ZRAM swap |
+| `user` | Unprivileged user space: uv, bun, Go, cargo toolchains, GNOME/VS Code extensions |
+
+The `gpu` role enforces Negativo-17 provider mutual exclusion: the preflight in
+`roles/gpu/tasks/assert.yml` fails when more than one NVIDIA driver provider
+(upstream CUDA, negativo17-lts, Negativo 17, RPM Fusion) is configured in
+`/etc/yum.repos.d`. For the one-time hard-break migration run that clears a
+legacy conflict, skip it with `-e gpu_nvidia_provider_preflight=false`
+(default `true` in `roles/gpu/defaults/main.yml`). See
+[`failure point 23`](failure-points.md#23-a-fail-fast-preflight-that-deadlocks-its-own-migration).
 
 ---
 
@@ -157,6 +198,54 @@ roles, and configuration invariants drive two distinct operational targets:
 
 Because both targets share the same single-ownership rules, variable schemas, and package definitions,
 behavior across newly baked images and live converged hosts remains 100% consistent.
+
+---
+
+## Companion Repositories
+
+Image building, RPM packaging, and LLM operations live in standalone GitLab
+repositories — not in this repo and not in `vendor/` submodules.
+
+| Repository | Purpose |
+| :--- | :--- |
+| [`osbuild`](https://gitlab.com/syncopatedX/osbuild) | Declarative image composition: ISO installers, appliance/disk images, bootc/OSTree container images |
+| [`rpmbuild`](https://gitlab.com/syncopatedX/rpmbuild) | RPM packaging: `rpm_dev` role, mock build chroots, packaging environments |
+| [`llmops`](https://gitlab.com/syncopatedX/llmops) | LLM telemetry and remediation: Dify, Langfuse, Hermes, Ollama, automated remediation pipelines |
+
+---
+
+## Repository Layout
+
+```
+workstation/
+├── local.yml                  # ansible-pull entry point for local convergence
+├── ansible.cfg                # Fact caching, pipelining, callback plugins, inject_facts_as_vars = False
+├── ansible-navigator.yml      # Execution Environment navigator configuration
+├── playbooks/
+│   ├── workstation.yml        # Multi-host orchestration (import chain)
+│   ├── base.yml               # System baseline
+│   ├── system.yml             # System play: tuning, gpu, networking, containerd, libvirt
+│   ├── desktop.yml            # Desktop play: theme, gnome, cosmic, sway (desktop_environment SSOT)
+│   ├── tools.yml / user.yml   # Tools and user plays
+│   ├── cli-tools.yml / dev-tools.yml / flatpak.yml
+│   ├── firstboot.yml / updates.yml / reboot-check.yml
+│   ├── repositories.yml / nvidia.yml / rkvm.yml
+│   ├── nas.yml / tts.yml / transcribe-cpp.yml / cargo.yml
+│   ├── agent-harness/         # Agent CLI provisioning (claude, antigravity, crush, opencode, ...)
+│   ├── tasks/                 # Shared task includes (desktop/, firstboot/, repositories/, hardware probes)
+│   └── vars/                  # Distro package lists (cli_tools_*, dev_tools_*)
+├── roles/                     # The 17 roles listed above
+├── files/
+│   └── firstboot/             # Firstboot scripts and desktop entries
+├── inventory/
+│   ├── hosts.yml              # Host inventory
+│   ├── group_vars/            # Tier 1 domain SSOT variables
+│   └── host_vars/             # Per-host Tier 1 overrides
+├── plugins/                   # Repo-local callback plugins and callback_utils
+├── scripts/                   # llm_trainset.py and analysis tooling
+├── docs/
+└── Vagrantfile                # libvirt/KVM test environment
+```
 
 ---
 

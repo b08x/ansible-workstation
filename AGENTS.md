@@ -13,10 +13,11 @@ All multi-host orchestration playbooks live in `playbooks/`, with `local.yml` at
 
 - `local.yml` — autonomous local workstation pull and convergence playbook for `ansible-pull` and local bootstrap. Lives at the repository root by `ansible-pull` default discovery convention. Implements the 15 Ansible Design Patterns with pre-flight hardware auto-detection (KVM, graphical display, containers, CUDA/Vulkan GPUs), Tag-as-Select role filtering, and reboot assessment.
 - `playbooks/workstation.yml` — full workstation provisioning. Targets the `workstations` group
-  (tinybot, gir, soundbot) across modular plays: repositories (import_playbook), common (common), system (tuning, gpu, networking, containerd, theme, gnome, cosmic, sway, libvirt),
-  user (user), and tools (tools).
+  (tinybot, gir, soundbot) as a chain of imported plays: repositories, base, cli-tools, dev-tools,
+  system, desktop, tools, flatpak, user, firstboot, and reboot-check, plus opt-in plays for
+  herdr/plannotator and rkvm.
 
-Roles live directly in `roles/`: `common`, `containerd`, `cosmic`, `gnome`, `gpu`, `libvirt`, `nas`, `networking`, `sway`, `theme`, `tools`, `tts`, `tuning`, `user`. Desktop-environment provisioning is split into `theme` (shared wallpapers, icon/GTK themes), `gnome` (GNOME core stack, GDM, extensions), `cosmic` (COSMIC desktop environment and `cosmic-greeter`), and `sway` (Sway/SwayFX compositor and Waybar/Eww), dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` | `cosmic` | `sway`). Host developer utilities, IDEs (VS Code), Flatpaks, and input-remapper live in `tools`. Coding agent CLIs and the Antigravity Hub & IDE are provisioned by the standalone playbooks in `playbooks/agent-harness/`. The transcribe.cpp (Whisper) transcription CLI is built by the standalone opt-in playbook `playbooks/transcribe-cpp.yml`.
+Roles live directly in `roles/`: `cis`, `containerd`, `cosmic`, `gnome`, `gpu`, `herdr`, `libvirt`, `nas`, `networking`, `plannotator`, `rkvm`, `sway`, `theme`, `tools`, `tts`, `tuning`, `user` — 17 in total. The former `common` role is dissolved; `cis` absorbed its CIS L2 baseline hardening surface (auditd, sshd, crypto policy, limits/umask, security packages). Desktop-environment provisioning is split into `theme` (shared wallpapers, icon/GTK themes), `gnome` (GNOME core stack, GDM, extensions), `cosmic` (COSMIC desktop environment and `cosmic-greeter`), and `sway` (Sway/SwayFX compositor and Waybar/Eww), dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` | `cosmic` | `sway`). Host developer utilities, IDEs (VS Code), Flatpaks, and input-remapper live in `tools`. Coding agent CLIs and the Antigravity Hub & IDE are provisioned by the standalone playbooks in `playbooks/agent-harness/`. The transcribe.cpp (Whisper) transcription CLI is built by the standalone opt-in playbook `playbooks/transcribe-cpp.yml`. The two-stage firstboot suite lives in `playbooks/firstboot.yml` + `files/firstboot/` (not `roles/user`); the firstboot and rkvm plays are disabled by default (`firstboot_enabled` / `rkvm_enabled` default `false`). `herdr` and `plannotator` are opt-in via `herdr_enabled` / `plannotator_enabled` in `playbooks/workstation.yml`. System Flatpaks are opt-in via `playbooks/flatpak.yml` (`tools_install_flatpaks` defaults to `false`).
 
 
 Image building roles and playbooks (`osbuild`, `composer_cli`) and declarative
@@ -29,8 +30,8 @@ have been moved into the standalone `rpmbuild` repository at
 remediation plugin pipeline have been moved into the standalone `llmops` repository
 at `~/WorkspaceV3/Syncopated/llmops`.
 
-Repo-root YAML configuration: `ansible-navigator.yml`, `local.yml` (pull playbook), and the
-`argspec_validation_plays*.yml` pair.
+Repo-root YAML configuration: `ansible-navigator.yml` and `local.yml` (pull playbook). The
+`argspec_validation_plays*.yml` pair lives in `playbooks/_argspec/`.
 
 ## Commands
 
@@ -44,11 +45,8 @@ ansible-playbook playbooks/workstation.yml --tags "base"
 # Run pre-flight assertion checks across all roles (fail-fast validation)
 ansible-playbook playbooks/workstation.yml --tags "assert" --check
 
-# Lint (from collection dir)
+# Lint (from the repo root)
 ansible-lint
-
-# Run molecule tests (from collection dir)
-molecule test
 
 # Run pre-commit on all files
 pre-commit run --all-files
@@ -58,44 +56,43 @@ pre-commit run --all-files
 ## Configuration
 
 - Inventory: `inventory/hosts.yml` (the only inventory; set as the default in `ansible.cfg`)
-- Group vars: `group_vars/dev.yml` (and `group_vars/all.yml`)
-- Host vars: `host_vars/{{ inventory_hostname }}.yml` (e.g. `host_vars/tinybot.yml`)
+- Group vars: `inventory/group_vars/dev.yml` (and `all.yml`, `workstations.yml`, `headless.yml`)
+- Host vars: `inventory/host_vars/{{ inventory_hostname }}.yml` (e.g. `inventory/host_vars/tinybot.yml`)
 - User vars define: `user.name`, `user.home`, `user.shell`
-- ansible.cfg enables: fact caching (jsonfile, `/tmp/ansible_cache`), pipelining,
-  and the repo-local `llm_analyzer` callback (`profile_tasks` is commented out —
-  enabling both means editing the single `callbacks_enabled` line)
-- Logs go to `.logs/` and `/tmp/ansible.log`
+- ansible.cfg sets `inject_facts_as_vars = False` and `error_on_undefined_vars = True`:
+  fact references must use `ansible_facts['...']` everywhere, including inventory examples
+- ansible.cfg enables fact caching (jsonfile, `/tmp/ansible_cache`), pipelining, and
+  `stdout_callback = rich_ci_formatter`; the repo-local `llm_analyzer` callback is wired via
+  `callback_plugins` but disabled by default (the `callbacks_enabled` lines are commented out —
+  enable it by editing `callbacks_enabled`)
+- `log_path` is commented out in `ansible.cfg`; uncomment it to write `/tmp/ansible.log`
 
 ## Testing & Execution Boundaries
 
 - **CRITICAL: NEVER execute test playbooks or mutation runs directly against the user's host workstation.**
-- **All tests, role checks, and playbook validations MUST run inside dev containers, disposable VMs, or Molecule testbeds (e.g. `molecule test`), never on the live workstation.**
+- **All tests, role checks, and playbook validations MUST run inside dev containers, disposable VMs, or other isolated environments, never on the live workstation.**
 - Pre-flight validation checks must always use `--check` mode (`--tags assert --check`) or isolated test environments.
 
 ## Testing
 
-- tox-ansible skips Python 3.7/3.8 and ansible-core < 2.14
-- molecule scenarios in `extensions/molecule/`
-- pytest: `pytest -vvv -n 2` (parallel execution)
+- ansible-lint (from the repo root)
+- Syntax check: `ansible-playbook playbooks/workstation.yml --syntax-check`
+- Pre-flight assertions: `ansible-playbook playbooks/workstation.yml --tags "assert" --check`
+  (never on the live host — pre-flight `--check` or isolated containers only)
 - Requires: ansible-core >= 2.15.0
 
 ## Linting
 
-Two distinct pre-commit configs — running `pre-commit run --all-files` from the
-repo root does **not** apply the collection hooks.
-
-Repo root (`.pre-commit-config.yaml`):
+The repository uses a single unified pre-commit config (`.pre-commit-config.yaml`):
 - **black** (line-length=100)
-- **isort** (import sorting)
-- **flake8** (Python linting)
+- **isort** (import sorting, black profile)
+- **flake8** (Python linting; E501/E203/W503 ignored — black is the line-length authority)
 - **prettier** (YAML/TOML formatting)
-- **ansible-lint** (Ansible best practices)
+- **ansible-lint** (local hook, `always_run` — runs on every commit)
+- **vagrant-validate** (Vagrantfile syntax check)
 
-The repository uses a unified pre-commit config.
-`update-docs`, `check-merge-conflict`, `check-symlinks`, `debug-statements`,
-`end-of-file-fixer`, `no-commit-to-branch`, `trailing-whitespace`,
-`add-trailing-comma`, `prettier`, `isort`, `black`, `flake`. Note these do
-*not* include `ansible-lint` — run it from the repo root.
+`ansible-lint` is part of the pre-commit suite; it can also be run standalone
+from the repo root.
 
 ## Conventions
 

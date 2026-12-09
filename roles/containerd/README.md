@@ -37,7 +37,7 @@ While the host operating system maintains an immutable or slow-moving, predictab
 The role adheres strictly to the **15 Ansible Design Patterns** established for this repository:
 
 1. **Task Dispatcher Pattern**: `tasks/main.yml` serves as the primary dispatcher routing execution conditionally to `podman.yml` and `docker.yml` based on `containerd_engine` (`"podman"` | `"docker"` | `"none"`).
-2. **Distro-Switching Pattern (Dialect A)**: Dynamic OS-specific variable inclusion via `vars/{{ ansible_distribution }}.yml`, cleanly supporting Fedora, AlmaLinux, and Rocky Linux without cluttered inline conditional logic.
+2. **Distro-Switching Pattern (Dialect A)**: Dynamic OS-specific variable inclusion via `vars/{{ ansible_facts['distribution'] }}.yml`, cleanly supporting Fedora, AlmaLinux, and Rocky Linux without cluttered inline conditional logic.
 3. **Failure-Shape Pattern (Shape 1: Context Re-raise)**: The `distrobox` installation block catches task failures in a `rescue` clause, emits actionable diagnostic guidance regarding EPEL repository requirements on Enterprise Linux, and cleanly re-raises the failure via `ansible.builtin.fail`.
 4. **Tag-as-Select Pattern**: Every task and include is tagged with domain tags (`containerd`, `virt`) and fine-grained feature tags (`podman`, `docker`, `distrobox`, `packages`) for selective execution.
 5. **Backup-on-Write Pattern**: All templated and altered configuration files (`/etc/docker/daemon.json`, `/usr/lib/systemd/system/docker.service`, `/etc/modprobe.d/disable-overlay-redirect-dir.conf`) set `backup: true` to protect manual configurations.
@@ -118,16 +118,16 @@ These variables are namespaced with `containerd_*` and control role-specific beh
 | `containerd_docker_packages` | `["containerd.io", "docker-buildx-plugin", "docker-compose-plugin", "docker-model-plugin"]` | Core Docker packages installed across all platforms. |
 | `containerd_docker_gpg_key_url` | `"https://download.docker.com/linux/fedora/gpg"` | GPG key URL used to sign official Docker CE packages. |
 | `containerd_docker_service_name` | `"docker.service"` | Name of the systemd unit for the Docker daemon. |
-| `containerd_docker_service_enabled` | `{{ ansible_distribution == 'Fedora' }}` | Whether to enable and start the Docker systemd service. |
-| `containerd_docker_manage_users` | `{{ ansible_distribution == 'Fedora' }}` | Whether to manage `docker` group membership. |
-| `containerd_docker_manage_storage` | `{{ ansible_distribution == 'Fedora' }}` | Whether to override `--data-root` in systemd service definitions. |
+| `containerd_docker_service_enabled` | `{{ ansible_facts['distribution'] == 'Fedora' }}` | Whether to enable and start the Docker systemd service. |
+| `containerd_docker_manage_users` | `{{ ansible_facts['distribution'] == 'Fedora' }}` | Whether to manage `docker` group membership. |
+| `containerd_docker_manage_storage` | `{{ ansible_facts['distribution'] == 'Fedora' }}` | Whether to override `--data-root` in systemd service definitions. |
 | `containerd_docker_users` | `["{{ user.name }}"]` | List of user accounts added to the `docker` system group. |
 | `containerd_docker_storage` | `"/var/lib/docker"` | Custom data root directory path for the Docker daemon (`--data-root`). |
 | `containerd_docker_daemon_config` | `{}` | Key-value mapping rendered into `/etc/docker/daemon.json`. |
 
 ### Tier 2: Internal Distribution Variables (`vars/*.yml`)
 
-These internal variables are dynamically included based on `{{ ansible_distribution }}.yml`:
+These internal variables are dynamically included based on `{{ ansible_facts['distribution'] }}.yml`:
 
 | Variable | Fedora | AlmaLinux | Rocky Linux | Description |
 |---|---|---|---|---|
@@ -156,39 +156,39 @@ Use tags with `--tags` or `--skip-tags` for targeted execution:
 
 ### 1. Inclusion in Orchestration Playbooks
 
-Included within `playbooks/workstation.yml` as part of the system provisioning stage:
+Included in [`playbooks/system.yml`](../../playbooks/system.yml) (imported by [`playbooks/workstation.yml`](../../playbooks/workstation.yml) as the "System Configuration" play):
 
 ```yaml
 - name: System Configuration
-  hosts: workstations
+  hosts: "{{ target_hosts | default('workstations') }}"
   become: true
+  gather_facts: false
   roles:
     - role: tuning
       tags: ["tuning", "system"]
+    - role: gpu
+      tags: ["gpu", "system"]
     - role: networking
       tags: ["networking", "system"]
     - role: containerd
       tags: ["containerd", "virt"]
-    - role: desktop_ui
-      tags: ["desktop_ui", "desktop", "system"]
     - role: libvirt
       tags: ["libvirt", "virt"]
 ```
 
 ### 2. Autonomous Local Provisioning (`local.yml`)
 
-In `local.yml`, hardware preflight checks detect container requirements and gate execution:
+In `local.yml` (Play 1), the role is invoked via `include_role`, gated on the container pre-flight capability check:
 
 ```yaml
-- name: Autonomous Workstation Provisioning
-  hosts: localhost
-  connection: local
-  become: true
-  roles:
-    - role: containerd
-      when: auto_enable_containerd | default(true) | bool
-      tags: ["containerd", "virt"]
+- name: Execute containerd role
+  ansible.builtin.include_role:
+    name: containerd
+  when: auto_enable_containerd | default(true) | bool
+  tags: ["containerd", "virt", "system", "assert"]
 ```
+
+`auto_enable_containerd` is set during the `local.yml` pre-flight checks to `{{ pull_enable_containerd | default(true) | bool }}`.
 
 ### 3. Execution Commands
 

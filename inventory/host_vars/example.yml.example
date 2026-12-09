@@ -35,10 +35,10 @@
 
 # Ordered PATH directories for workstation user shell profile
 # workstation_path_dirs:
-#   - "{{ ansible_user_dir }}/.local/bin"
-#   - "{{ ansible_user_dir }}/.cargo/bin"
-#   - "{{ ansible_user_dir }}/go/bin"
-#   - "{{ ansible_user_dir }}/.bun/bin"
+#   - "{{ ansible_facts['user_dir'] }}/.local/bin"
+#   - "{{ ansible_facts['user_dir'] }}/.cargo/bin"
+#   - "{{ ansible_facts['user_dir'] }}/go/bin"
+#   - "{{ ansible_facts['user_dir'] }}/.bun/bin"
 #   - "/usr/local/bin"
 #   - "/usr/bin"
 #   - "/bin"
@@ -52,71 +52,55 @@
 # pull_enable_containerd: true
 
 # ==============================================================================
-# Tier 2 — Role: cis (replacing common)
+# Tier 2 — Role: cis (24 variables)
 # ==============================================================================
 
 # Enable pre-flight environment, platform, and privilege assertions
-# common_assert_enabled: true
-# Enable baseline system and interactive package installation
-# common_packages_enabled: true
-# Enable centralized Syncopated COPR repository on Fedora and EL10+
-# common_syncopated_copr_enabled: true
-# Centralized Syncopated COPR repository slug
-# common_syncopated_copr: "b08x/syncopated"
-# Enable hardware capability auto-detection (chassis, CPU, GPU, CUDA, Vulkan)
-# common_hardware_detection_enabled: true
-# Enable tuned daemon service and active profile enforcement
-# common_tuned_enabled: true
-# Active tuned profile name (defaults to hardware-recommended profile)
-# common_tuned_profile: "{{ recommended_tuned_profile | default('throughput-performance') }}"
-# Enable CIS Level 2 Workstation security hardening tasks
-# common_hardening_enabled: true
-# Enable auditd bounded rotation and syscall filtering
-# common_hardening_auditd_enabled: true
-# Enable SSH daemon security hardening
-# common_hardening_sshd_enabled: true
+# cis_assert_enabled: true
+# Permit execution inside container guests (skips systemd init assertion)
+# cis_allow_containers: false
+# Target CIS profile; choices: workstation | server
+# cis_profile: "workstation"
+# CIS benchmark level; choices: 1 | 2
+# cis_level: 2
+# Install security baseline packages
+# cis_packages_enabled: true
+# Master gate for CIS hardening tasks
+# cis_hardening_enabled: true
+# Enable auditd hardening (requires cis_level >= 2)
+# cis_hardening_auditd_enabled: true
+# Enable SSH daemon hardening and service
+# cis_hardening_sshd_enabled: true
 # Enable system crypto policy enforcement
-# common_hardening_crypto_enabled: true
+# cis_hardening_crypto_enabled: true
 # Enable umask and core dump limits
-# common_hardening_limits_enabled: true
-# Maximum audit log size in MB before rotation
-# common_auditd_max_log_file: 32
-# Number of rotated audit log files to retain
-# common_auditd_num_logs: 16
-# Auditd space left warning threshold in MB
-# common_auditd_space_left: 75
-# Auditd admin space left threshold in MB
-# common_auditd_admin_space_left: 50
-# Append immutable flag (-e 2) to audit rules
-# common_auditd_rules_immutable: false
+# cis_hardening_limits_enabled: true
+# Max audit log size in MB
+# cis_auditd_max_log_file: 32
+# Number of rotated audit logs to retain
+# cis_auditd_num_logs: 16
+# Space left warning threshold in MB
+# cis_auditd_space_left: 75
+# Admin space left threshold in MB
+# cis_auditd_admin_space_left: 50
+# Append -e 2 immutable flag to audit rules
+# cis_auditd_rules_immutable: false
 # SSH PermitRootLogin directive value
-# common_sshd_permit_root_login: "no"
+# cis_sshd_permit_root_login: "no"
 # SSH ClientAliveInterval in seconds
-# common_sshd_client_alive_interval: 300
+# cis_sshd_client_alive_interval: 300
 # SSH ClientAliveCountMax timeout count
-# common_sshd_client_alive_count_max: 3
+# cis_sshd_client_alive_count_max: 3
 # Maximum SSH authentication attempts before disconnect
-# common_sshd_max_auth_tries: 4
-# System crypto policy name (e.g. DEFAULT, FUTURE)
-# common_crypto_policy: "DEFAULT"
-# Deploy default restrictive umask in /etc/profile.d
-# common_enforce_umask: true
+# cis_sshd_max_auth_tries: 4
+# System crypto policy name; choices: DEFAULT | FUTURE | FIPS
+# cis_crypto_policy: "DEFAULT"
+# Deploy restrictive umask via /etc/profile.d/50-workstation-umask.sh
+# cis_enforce_umask: true
 # Restrictive default umask value
-# common_default_umask: "027"
-# Prevent unauthorized core dumps in security limits
-# common_disable_coredumps: true
-# Download URL for yadm standalone binary fallback
-# common_yadm_url: "https://github.com/TheLocehiliosan/yadm/raw/master/yadm"
-# Force standalone yadm binary installation even if present
-# common_yadm_force_install: false
-# Install inxi system information tool
-# common_install_inxi: true
-# Install gitflow-avh (COPR on Fedora/EL10+, source build on EL9)
-# common_install_gitflow: true
-# Force gitflow source deployment even when git-flow is present
-# common_gitflow_force_install: false
-# Scratch directory for gitflow-avh source build
-# common_gitflow_build_dir: "/tmp/gitflow-avh"
+# cis_default_umask: "027"
+# Disable core dumps via /etc/security/limits.d/50-coredump-cis.conf
+# cis_disable_coredumps: true
 
 # ==============================================================================
 # Tier 2 — Role: tuning (41 variables)
@@ -145,7 +129,7 @@
 # Enable RealtimeKit daemon configuration
 # tuning_rtkit_enabled: true
 # Enable CPU frequency governor configuration (true on Fedora, false on EL)
-# tuning_cpupower_enabled: "{{ ansible_distribution == 'Fedora' }}"
+# tuning_cpupower_enabled: "{{ ansible_facts['distribution'] == 'Fedora' }}"
 # State of irqbalance service
 # tuning_irqbalance_enabled: false
 # Groups to which the workstation user is added
@@ -223,7 +207,7 @@
 # Default file descriptor limits for systemd user manager
 # tuning_systemd_user_limit_nofile: "1024:1048576"
 # Configuration file path for cpupower service
-# tuning_cpupower_config_file: "{{ '/etc/cpupower-service.conf' if ansible_distribution == 'Fedora' else '/etc/default/cpupower' }}"
+# tuning_cpupower_config_file: "{{ '/etc/cpupower-service.conf' if ansible_facts['distribution'] == 'Fedora' else '/etc/default/cpupower' }}"
 # CPU frequency scaling governor; choices: powersave | performance | ondemand | conservative | userspace | schedutil
 # tuning_cpupower_governor: powersave
 # Minimum CPU scaling frequency (e.g. "400MHz" or "800MHz")
@@ -337,11 +321,11 @@
 # Name of the systemd unit for the Docker daemon
 # containerd_docker_service_name: "docker.service"
 # Enable and start the Docker systemd service (defaults to true on Fedora)
-# containerd_docker_service_enabled: "{{ ansible_distribution == 'Fedora' }}"
+# containerd_docker_service_enabled: "{{ ansible_facts['distribution'] == 'Fedora' }}"
 # Add containerd_docker_users to the docker group (defaults to true on Fedora)
-# containerd_docker_manage_users: "{{ ansible_distribution == 'Fedora' }}"
+# containerd_docker_manage_users: "{{ ansible_facts['distribution'] == 'Fedora' }}"
 # Configure --data-root in the Docker systemd unit (defaults to true on Fedora)
-# containerd_docker_manage_storage: "{{ ansible_distribution == 'Fedora' }}"
+# containerd_docker_manage_storage: "{{ ansible_facts['distribution'] == 'Fedora' }}"
 # List of user accounts added to the docker system group
 # containerd_docker_users:
 #   - "{{ user.name }}"
@@ -423,7 +407,7 @@
 # Font definition string used by Sway window titlebars and UI
 # sway_font: "pango:monospace 10"
 # Sway compositor variant; choices: swayfx | sway
-# sway_compositor: "{{ 'swayfx' if ansible_distribution == 'Fedora' else 'sway' }}"
+# sway_compositor: "{{ 'swayfx' if ansible_facts['distribution'] == 'Fedora' else 'sway' }}"
 # Bar engine to deploy and display; choices: waybar | eww
 # sway_bar_engine: "waybar"
 # Theme name applied across Sway, terminals, Rofi, Waybar, and Eww
@@ -521,7 +505,7 @@
 # GID for the NFS group
 # nas_nfs_user_gid: 65534
 # NFSv4 ID mapping domain
-# nas_nfs_domain: "{{ ansible_domain | default('localdomain') }}"
+# nas_nfs_domain: "{{ ansible_facts['domain'] | default('localdomain') }}"
 # Allowed client networks/CIDRs for NFS exports
 # nas_nfs_allowed_networks:
 #   - "192.168.41.0/24"
@@ -571,7 +555,7 @@
 # Samba server description string
 # nas_samba_server_string: "Samba Server %v"
 # Samba NetBIOS hostname
-# nas_samba_netbios_name: "{{ ansible_hostname | upper }}"
+# nas_samba_netbios_name: "{{ ansible_facts['hostname'] | upper }}"
 # Minimum SMB server protocol level
 # nas_samba_server_min_protocol: NT1
 # Minimum SMB client protocol level
@@ -629,40 +613,39 @@
 #     read_only: false
 
 # ==============================================================================
-# Tier 2 — Role: tools (7 variables)
+# Tier 2 — Role: tools (14 variables)
 # ==============================================================================
+# System Flatpaks and the Flathub remote are managed by playbooks/flatpak.yml,
+# not by this role.
 
 # Enable pre-flight environment, platform, and privilege assertions
 # tools_assert_enabled: true
-# Master gate for graphical desktop applications
+# Install inxi system information tool
+# tools_install_inxi: true
+# Install gitflow-avh (COPR on Fedora/EL10+, source build on EL9)
+# tools_install_gitflow: true
+# Force gitflow source deployment even when git-flow is present
+# tools_gitflow_force_install: false
+# Scratch directory for gitflow-avh source build
+# tools_gitflow_build_dir: "/tmp/gitflow-avh"
+# Install yadm standalone binary
+# tools_install_yadm: true
+# Download URL for yadm standalone binary fallback
+# tools_yadm_url: "https://github.com/TheLocehiliosan/yadm/raw/master/yadm"
+# Force standalone yadm binary installation even if present
+# tools_yadm_force_install: false
+# Master gate for graphical desktop applications (auto-derives from the desktop selection)
 # tools_install_gui_apps: "{{ auto_enable_desktop | default((_desktop_selected | default(desktop_environments | default([] if (desktop_environment | default('none')) == 'none' else [desktop_environment]))) | length > 0) | bool }}"
 # Visual Studio Code installation method; choices: none | rpm | flatpak
 # tools_vscode_install_method: "none"
 # Force install VS Code even if the code binary exists
 # tools_vscode_force_install: false
-# Enable Flatpak package, Flathub remote, and Flatpak installations
-# tools_install_flatpaks: "{{ tools_install_gui_apps | default(false) | bool }}"
-# List of system Flatpak application IDs to install
-# tools_system_flatpaks:
-#   - com.github.tchx84.Flatseal
-#   - io.github.flattool.Warehouse
-#   - io.github.dvlv.boxbuddyrs
-#   - com.ranfdev.DistroShelf
-#   - org.easycoding.TunedSwitcher
-#   - app.devsuite.Ptyxis
-#   - io.github.vikdevelop.SaveDesktop
-#   - io.podman_desktop.PodmanDesktop
-#   - io.github.tanaybhomia.Whisp
-#   - org.remmina.Remmina
-#   - org.cutwire.Drift
-#   - org.darktable.Darktable
-#   - io.dbeaver.DBeaverCommunity
-#   - com.saivert.pwvucontrol
-#   - com.discordapp.Discord
-#   - org.upscayl.Upscayl
-#   - org.audacityteam.Audacity
 # Install and configure the input-remapper service
 # tools_install_input_remapper: "{{ tools_install_gui_apps | default(false) | bool }}"
+# Configure the Electron/Chromium secret store (non-GNOME/KDE desktops such as Sway)
+# tools_configure_secret_store: "{{ tools_install_gui_apps | default(false) | bool }}"
+# Secret store backend for Electron/Chromium apps
+# tools_electron_password_store: "gnome-libsecret"
 
 # ==============================================================================
 # Tier 2 — Role: tts (1 variable)
@@ -672,7 +655,7 @@
 # tts_assert_enabled: true
 
 # ==============================================================================
-# Tier 2 — Role: user (35 variables)
+# Tier 2 — Role: user (29 variables)
 # ==============================================================================
 
 # Enable pre-flight environment, platform, and privilege assertions
@@ -696,7 +679,7 @@
 # Go version installed user-space when system go is absent or older
 # user_go_version: "1.27.1"
 # Official Go binary tarball download URL
-# user_go_url: "https://go.dev/dl/go{{ user_go_version }}.linux-{{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}.tar.gz"
+# user_go_url: "https://go.dev/dl/go{{ user_go_version }}.linux-{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}.tar.gz"
 # User-space Go installation tree (go/gofmt symlinked into ~/.local/bin)
 # user_go_dest_dir: "{{ user.home | default('/home/' ~ user.name) }}/.local/go"
 # Force reinstallation of user-space Go toolchain even when present
@@ -752,31 +735,69 @@
 # user_vscode_command: ""
 # Force reinstallation of every configured VS Code extension
 # user_vscode_force_install: false
-# Marketplace extension identifiers to install (see roles/user/defaults/main.yml for full 68-item list)
+# Marketplace extension identifiers to install (see roles/user/defaults/main.yml for full 82-item list)
 # user_vscode_extensions:
 #   - anthropic.claude-code
 #   - google.google-antigravity
 #   - redhat.ansible
 #   - redhat.vscode-yaml
-# Deploy the 7-file two-stage firstboot suite (playbooks/firstboot.yml)
+# ==============================================================================
+# Tier 2 — Playbook: firstboot (playbooks/firstboot.yml, opt-in)
+# ==============================================================================
+# Disabled by default; set firstboot_enabled: true to deploy the suite.
+
+# Deploy the 7-file two-stage firstboot suite (default false)
 # firstboot_enabled: true
-# Firstboot suite file entries ({ src, dest, owner, group, mode }; see playbooks/firstboot.yml)
+# Enable firstboot suite contract assertions
+# firstboot_assert_enabled: true
+# Firstboot suite file entries ({ src, dest, owner, group, mode }; mirrors the osbuild blueprint injection table)
 # firstboot_files:
 #   - src: syncopated-firstboot
 #     dest: /usr/local/bin/syncopated-firstboot
 #     owner: root
 #     group: root
 #     mode: "0755"
-# Machine pull-success marker path (written only on full-tag convergence)
+#   - src: syncopated-firstboot-launcher
+#     dest: /usr/local/bin/syncopated-firstboot-launcher
+#     owner: root
+#     group: root
+#     mode: "0755"
+#   - src: syncopated-firstboot.desktop
+#     dest: /etc/xdg/autostart/syncopated-firstboot.desktop
+#     owner: root
+#     group: root
+#     mode: "0644"
+#   - src: syncopated-firstboot.sh
+#     dest: /etc/profile.d/syncopated-firstboot.sh
+#     owner: root
+#     group: root
+#     mode: "0644"
+#   - src: syncopated-path.sh
+#     dest: /etc/profile.d/syncopated-path.sh
+#     owner: root
+#     group: root
+#     mode: "0644"
+#   - src: rbenv.sh
+#     dest: /etc/profile.d/rbenv.sh
+#     owner: root
+#     group: root
+#     mode: "0644"
+#   - src: syncopated-toolchains
+#     dest: /usr/local/bin/syncopated-toolchains
+#     owner: root
+#     group: root
+#     mode: "0755"
+# Machine pull-success marker path (root:root 0644; written only on full-tag convergence)
 # firstboot_marker_path: "{{ user.home | default('/home/' ~ user.name) }}/.initial-firstboot"
 # Escape hatch to leave the machine marker untouched (e.g. dev hosts)
 # firstboot_marker_write: true
 # Rewrite the marker timestamp even when it already exists
 # firstboot_marker_force: false
-# Machine tags that, with the user/firstboot tag, count as full convergence for marker gate
+# Machine tags that, with the user/firstboot tag, count as full convergence for the marker gate
 # firstboot_marker_machine_tags:
 #   - system
 #   - repos
+#   - base
 #   - cis
 #   - tuning
 #   - networking
@@ -789,3 +810,121 @@
 #   - sway
 #   - desktop
 #   - tools
+
+# ==============================================================================
+# Tier 2 — Role: rkvm (19 variables, opt-in)
+# ==============================================================================
+# Software KVM sharing. Disabled by default in playbooks/workstation.yml; set
+# both rkvm_enabled: true and rkvm_mode (server | client) to deploy. rkvm_password
+# must be non-empty in server and client modes (roles/rkvm/tasks/assert.yml).
+
+# Master opt-in gate (play-level; default false)
+# rkvm_enabled: true
+# Operating mode; choices: none | server | client
+# rkvm_mode: "none"
+# Enable pre-flight platform, privilege, and config assertions
+# rkvm_assert_enabled: true
+# Enable the COPR repository before package installation
+# rkvm_copr_enabled: true
+# COPR repository slug providing rkvm-* RPMs
+# rkvm_copr_repo: "b08x/syncopated"
+# Install rkvm-certificate-gen alongside the mode package
+# rkvm_install_cert_gen: false
+# Bind address for rkvm-server
+# rkvm_listen_address: "0.0.0.0"
+# TCP port for rkvm-server and rkvm-client
+# rkvm_listen_port: 5258
+# Server IP or hostname (required in client mode)
+# rkvm_server_host: ""
+# Shared authentication password (required in server and client modes);
+# set vault_rkvm_password via ansible-vault and reference it as below
+# rkvm_password: "{{ vault_rkvm_password | default('syncopated') }}"
+# Key combination to switch input between hosts
+# rkvm_switch_keys:
+#   - LeftCtrl
+#   - LeftAlt
+# Virtual input output backend for rkvm-client
+# rkvm_output_mode: "uinput"
+# Enable TLS encryption (disabled by default for trusted LAN)
+# rkvm_tls_enabled: false
+# Path to the TLS certificate file
+# rkvm_tls_cert_path: "/etc/rkvm/cert.pem"
+# Path to the TLS private key file (server mode)
+# rkvm_tls_key_path: "/etc/rkvm/key.pem"
+# Open the listen port (5258/tcp) in firewalld on the server
+# rkvm_firewall_enabled: true
+# Enable the rkvm-server or rkvm-client systemd unit at boot
+# rkvm_service_enabled: true
+# Desired systemd service state
+# rkvm_service_state: "started"
+# Re-render /etc/rkvm configuration even when already present
+# rkvm_force_reconfigure: false
+
+# ==============================================================================
+# Tier 2 — Role: herdr (6 variables, opt-in)
+# ==============================================================================
+# Herdr terminal multiplexer. The role defaults herdr_enabled: true, but the
+# playbooks/workstation.yml play gate defaults to false — set herdr_enabled:
+# true per host (or in group_vars) to deploy.
+
+# Master opt-in gate (play-level; default false)
+# herdr_enabled: true
+# Enable pre-flight assertions
+# herdr_assert_enabled: true
+# Version to install ("latest" or pinned semver e.g. "0.9.5")
+# herdr_version: "latest"
+# Target directory for the herdr binary
+# herdr_install_dir: "/usr/local/bin"
+# Force re-download even when the binary exists
+# herdr_force_install: false
+# Structured config rendered to ~/.config/herdr/config.toml
+# herdr_config:
+#   onboarding: false
+#   theme:
+#     name: "gruvbox"
+#     auto_switch: false
+#   keys:
+#     prefix: "ctrl+b"
+#   ui:
+#     sidebar_visible: true
+#   terminal:
+#     shell_mode: "auto"
+#     new_cwd: "follow"
+#   update:
+#     channel: "stable"
+#     version_check: true
+#     manifest_check: true
+
+# ==============================================================================
+# Tier 2 — Role: plannotator (9 variables, opt-in)
+# ==============================================================================
+# Plannotator review tooling. The role defaults plannotator_enabled: true, but
+# the playbooks/workstation.yml play gate defaults to false — set
+# plannotator_enabled: true per host (or in group_vars) to deploy.
+
+# Master opt-in gate (play-level; default false)
+# plannotator_enabled: true
+# Enable pre-flight assertions
+# plannotator_assert_enabled: true
+# Version to install ("latest" or pinned semver e.g. "0.29.21")
+# plannotator_version: "latest"
+# Target directory for the plannotator binary
+# plannotator_install_dir: "/usr/local/bin"
+# Force re-download even when the binary exists
+# plannotator_force_install: false
+# JSON config written to ~/.plannotator/config.json
+# plannotator_config:
+#   claudeCodeMod: true
+# PLANNOTATOR_* environment variables exported via environment.d / shell profile
+# plannotator_env:
+#   PLANNOTATOR_BROWSER: ""
+#   PLANNOTATOR_PORT: ""
+#   PLANNOTATOR_REMOTE: ""
+# Per-agent hook toggles (claude_code, opencode, codex, gemini_cli)
+# plannotator_agents:
+#   claude_code: true
+#   opencode: true
+#   codex: true
+#   gemini_cli: true
+# Install the plannotator/herdr-annotate bridge when herdr is installed
+# plannotator_herdr_bridge_enabled: true

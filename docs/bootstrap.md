@@ -1,6 +1,6 @@
-# Workstation Bootstrap Guide
+# Getting Started — Workstation Bootstrap
 
-This document describes the bootstrap process for provisioning a fresh workstation across Ansible and Yadm. Prerequisites come first; the rest of the document tells one story — converging the machine exactly once through the same pull — and the three paths are simply where you enter it.
+This chapter covers provisioning a fresh workstation across Ansible and Yadm. Prerequisites come first; the rest is one linear story — converging the machine exactly once through the same pull — with three entry points depending on how the machine was started.
 
 ## Prerequisites
 
@@ -24,19 +24,47 @@ Before starting bootstrap on a fresh installation:
 
 ## The Provisioning Taxonomy
 
-This project enforces a strict boundary between immutable base images (OSBuild, Layer 0), host-level provisioning (Ansible, Layer 1), and unprivileged user configuration (yadm, Layer 2). The full taxonomy and its ownership matrix live in [`layering-architecture.md`](layering-architecture.md).
+The project separates immutable base images (OSBuild, Layer 0), host-level provisioning (Ansible, Layer 1), and unprivileged user configuration (yadm, Layer 2). The full taxonomy and its ownership matrix live in [`layering-architecture.md`](layering-architecture.md).
 
 ---
 
 ## The Lifecycle, and Where You Enter It
 
-All three paths below end at the same place: a converged Layer 1 and a yadm-ready Layer 2. They differ only in who starts the machine and where you stand when it happens — Path 1 enters at first console login on an ISO-built machine, Path 2 enters when an interactive user terminal already exists, and Path 3 converges the system layer only (its pull variant runs the system play alone; its local-playbook variant converges both plays from an existing clone).
+All three paths below end at the same place: a converged Layer 1 and a yadm-ready Layer 2. They differ only in who starts the machine and where you stand when it happens — Path 1 enters at first console login on an ISO-built machine, Path 2 enters when an interactive user terminal already exists, and Path 3 converges the host layer only.
 
-The lifecycle they enter is the two-stage firstboot convergence: **stage 1** is console (tty1) system convergence — network wait, `dnf upgrade`, language toolchains, and (when the image is armed) one privileged `ansible-pull` against [`local.yml`](../local.yml), which converges Layer 1 and writes the machine pull marker `~/.initial-firstboot` (the primary workstation user's home; world-readable `root:root 0644`) — then set the default target to `graphical.target` and offer a reboot; **stage 2** fires at the first graphical login via the XDG autostart entry and offers to AUTO-RUN `yadm clone --bootstrap` (the yadm bootstrap orchestrator owns the drift preflight and the step registry), silencing itself with the per-user `~/.local/state/syncopated/firstboot-stage2.done` marker. Both stages stay runnable by name (`syncopated-firstboot --stage 1|2`); the markers gate only the automatic triggers. (The legacy `scripts/` relay — `bootstrap.sh`, `syncopated-bootstrap-root.sh`, the stage-3 `scripts/syncopated-firstboot`, and `scripts/01-ansible-pull.sh` — has been retired; stock-Fedora rebuilds now use Path 2 or Path 3.)
+The lifecycle is a two-stage firstboot convergence:
+
+- **Stage 1** — console (tty1) system convergence: network wait, `dnf upgrade`, language toolchains, and (when the image is armed) one privileged `ansible-pull` against [`local.yml`](../local.yml), which converges Layer 1 and writes the machine pull marker `~/.initial-firstboot` (see the marker contract below) — then sets the default target to `graphical.target` and offers a reboot.
+- **Stage 2** — fires at the first graphical login via the XDG autostart entry and offers to auto-run `yadm clone --bootstrap` (the yadm bootstrap orchestrator owns the drift preflight and the step registry), silencing itself with the per-user `~/.local/state/syncopated/firstboot-stage2.done` marker.
+
+Both stages stay runnable by name (`syncopated-firstboot --stage 1|2`); the markers gate only the automatic triggers.
+
+**The firstboot suite is deployed by the standalone playbook [`playbooks/firstboot.yml`](../playbooks/firstboot.yml)** — imported by both [`local.yml`](../local.yml) and [`playbooks/workstation.yml`](../playbooks/workstation.yml), and runnable standalone. It installs the 7-file suite from [`files/firstboot/`](../files/firstboot/) to `root:root` system locations: `syncopated-firstboot`, `-launcher`, `-toolchains` to `/usr/local/bin/`, the autostart entry to `/etc/xdg/autostart/`, and three profile scripts (`syncopated-firstboot.sh`, `syncopated-path.sh`, `rbenv.sh`) to `/etc/profile.d/`.
+
+**The firstboot suite is disabled by default.** Every task and block in the playbook is gated on `firstboot_enabled | default(false) | bool`. To deploy it, enable the gate with an extra var or a `host_vars`/`group_vars` override:
+
+```bash
+# Enable firstboot deployment during a convergence run
+ansible-playbook playbooks/workstation.yml -e firstboot_enabled=true
+
+# Or run the suite standalone
+ansible-playbook playbooks/firstboot.yml -e firstboot_enabled=true
+```
+
+The playbook's pre-flight contract assertions live in [`playbooks/tasks/firstboot/assert.yml`](../playbooks/tasks/firstboot/assert.yml), gated on `firstboot_assert_enabled` (default `true`, tags `["firstboot", "assert", "always"]`).
+
+### The marker contract
+
+The pull-success marker `~/.initial-firstboot` (primary workstation user's home, `root:root`, `0644`, one ISO-8601 timestamp — world-readable so non-root code can `test -f` it without `sudo`) is written **only** when both conditions hold:
+
+1. `firstboot_enabled` is `true`, and
+2. the convergence run is a full-tag run. The marker is written only when the selected tags cover the machine tag set (`firstboot_marker_machine_tags`: `system`, `repos`, `base`, `cis`, `tuning`, `networking`, `gpu`, `containerd`, `libvirt`, `theme`, `gnome`, `cosmic`, `sway`, `desktop`, `tools`). Partial-tag runs deliberately do not write the marker.
+
+Control the marker with `firstboot_marker_write` (default `true`), `firstboot_marker_force` (default `false`), and `firstboot_marker_machine_tags`. The stage-2 marker `~/.local/state/syncopated/firstboot-stage2.done` is per-user and silences only the autostart trigger.
 
 ### Path 1: ISO Two-Stage Firstboot (Fresh Installs from an osbuild Image)
 
-This is the fully automated lifecycle for machines installed from a Syncopated ISO (layer 0 built by the osbuild repository). The kickstart boots the installed system to `multi-user.target`, so first login happens on tty1 — no curl-pipe-bash, no staged runner.
+Use this path on machines installed from a Syncopated ISO (Layer 0 built by the osbuild repository). The kickstart boots the installed system to `multi-user.target`, so first login happens on tty1 — no curl-pipe-bash, no staged runner.
 
 The image already carries everything stage 1 needs:
 
@@ -44,23 +72,21 @@ The image already carries everything stage 1 needs:
 - `/etc/syncopated-ansible-pull.conf` (`ANSIBLE_PULL_REPO=https://gitlab.com/syncopatedX/workstation.git`, `ANSIBLE_PULL_ARGS` incl. `-C development`), read by stage 1's `ansible_pull` step;
 - `/etc/syncopated-user.conf` (`WORKSTATION_USER=<name>`), read by `local.yml`'s pre-flight to resolve the install-time user deterministically.
 
-**Lifecycle Stages:**
+**Lifecycle stages:**
 
 1. **Stage 1 (tty1 system convergence — `syncopated-firstboot --stage 1`, fired by `/etc/profile.d/syncopated-firstboot.sh`)**:
-   - The hook triggers only on an interactive, non-root, non-SSH login shell on `/dev/tty1`, and only while `~/.initial-firstboot` is absent (the marker lives in the primary user's home and is world-readable, so a plain `test -f` — no `sudo` on the login hot path — and nothing under the non-root-unsearchable `/root`).
+   - The hook triggers only on an interactive, non-root, non-SSH login shell on `/dev/tty1`, and only while `~/.initial-firstboot` is absent.
    - Waits for the network, performs a full system upgrade via `sudo dnf -y upgrade --refresh`, and sets up the language toolchains (`syncopated-toolchains`).
-   - Runs `sudo ansible-pull -U "$ANSIBLE_PULL_REPO" $ANSIBLE_PULL_ARGS` (skipped with `RC_SKIPPED` when the conf is missing/incomplete or `ansible-pull` is not installed). The pull converges both plays of [`local.yml`](../local.yml), deploys the same 7-file firstboot suite through `roles/user`, and — on a full-tag run — writes `~/.initial-firstboot` into the primary workstation user's home (`root:root`, `0644`, one ISO-8601 timestamp). Partial-tag runs deliberately do not write the marker.
+   - Runs `sudo ansible-pull -U "$ANSIBLE_PULL_REPO" $ANSIBLE_PULL_ARGS` (skipped with `RC_SKIPPED` when the conf is missing/incomplete or `ansible-pull` is not installed). The pull converges [`local.yml`](../local.yml); with `firstboot_enabled` on, it redeploys the 7-file firstboot suite through the imported [`playbooks/firstboot.yml`](../playbooks/firstboot.yml) and — on a full-tag run — writes `~/.initial-firstboot` per the marker contract above. Partial-tag runs deliberately do not write the marker.
    - Verifies the marker after a successful pull (warns when a partial-tag run left it absent), sets the default boot target to `graphical.target` when a display manager is installed, and offers a reboot when updates were installed.
 2. **Stage 2 (graphical autostart — `syncopated-firstboot --stage 2`, fired by `/etc/xdg/autostart/syncopated-firstboot.desktop` via the launcher)**:
    - The launcher opens a terminal running stage 2 unless the per-user `~/.local/state/syncopated/firstboot-stage2.done` marker exists (the legacy `firstboot.done` marker from the single-stage splash also counts as done — read-compat only, so already-onboarded users are never nagged).
    - Offers `Run yadm setup now` / `Show commands` / `Skip for this machine`. Running installs yadm when missing and executes exactly `yadm clone --bootstrap $DOTFILES_URL` — drift preflight, the bootstrap step registry, and retry/skip/abort handling belong to the yadm orchestrator (Layer 2), never reimplemented here.
    - Writing the stage-2 marker (completed or declined) silences only the autostart trigger; `syncopated-firstboot --stage 2` by name always shows the offer and commands.
 
----
-
 ### Path 2: Autonomous Yadm Bootstrap (Full Stack Convergence)
 
-For systems with an interactive user terminal already configured, initiating bootstrap from Yadm orchestrates both Layer 1 (system) and Layer 2 (user space). The levels invert for one beat: you clone your dotfiles, and before a single dotfile lands, the dotfiles' own bootstrap script reaches down and pulls the system layer into the state your user configuration presupposes — the top of the stack becomes the orchestrator of the bottom.
+Use this path on systems with an interactive user terminal already configured. Yadm orchestrates both Layer 1 (system) and Layer 2 (user space): clone your dotfiles, and the dotfiles' own bootstrap script pulls the system layer before a single dotfile lands.
 
 ```bash
 # 1. Clone your personal dotfiles repository via Yadm
@@ -70,23 +96,22 @@ yadm clone https://github.com/<your-username>/dotfiles.git
 yadm bootstrap
 ```
 
-**Execution Flow:**
-1. **Clone**: Yadm pulls dotfiles and bootstrap scripts to `~/.config/yadm/`.
-2. **Layer 1 Bridge (`bootstrap.d/02-ansible-pull.sh`)**: Yadm executes the consolidated `02-ansible-pull` step, which CONDITIONALLY invokes `ansible-pull` targeting [`local.yml`](../local.yml) — the step checks the machine pull marker at the top of its `main()` (plain `test -f ~/.initial-firstboot`, no sudo — the marker is world-readable in the primary user's home, and `/root` is unstat-able by non-root users): when it exists (the machine was already converged through stage 1 or an earlier bootstrap) the step logs the skip and returns `RC_SKIPPED`; when absent it runs the single privileged pull. `SYNCOPATED_ANSIBLE_PULL_FORCE=1` re-converges by name regardless of the marker.
-3. **Layer 1 Convergence**: Ansible discovers local hardware capabilities (KVM, GPU CUDA/Vulkan, desktop target), executes fail-fast assertions, installs host RPMs (via DNF/DNF5), configures system services, Flatpaks, and host binaries — and, through the `user` role, deploys the same 7-file firstboot suite an ISO path plants, then writes `~/.initial-firstboot` after a full-tag run.
-4. **Layer 2 Convergence**: Control returns to Yadm to unpack dotfiles templates, install user Rust tools via `cargo`, user gems via `rbenv`, and user-space Flatpaks.
+**Execution flow:**
 
----
+1. **Clone**: Yadm pulls dotfiles and bootstrap scripts to `~/.config/yadm/`.
+2. **Layer 1 bridge (`bootstrap.d/02-ansible-pull.sh`)**: Yadm executes the consolidated `02-ansible-pull` step, which conditionally invokes `ansible-pull` targeting [`local.yml`](../local.yml). The step checks the machine pull marker at the top of its `main()` (plain `test -f ~/.initial-firstboot`, no sudo — the marker is world-readable in the primary user's home, and `/root` is unstat-able by non-root users): when it exists (the machine was already converged through stage 1 or an earlier bootstrap) the step logs the skip and returns `RC_SKIPPED`; when absent it runs the single privileged pull. `SYNCOPATED_ANSIBLE_PULL_FORCE=1` re-converges by name regardless of the marker.
+3. **Layer 1 convergence**: Ansible discovers local hardware capabilities (KVM, GPU CUDA/Vulkan, desktop target), executes fail-fast assertions, installs host RPMs (via DNF/DNF5), configures system services and host binaries, and — through the imported [`playbooks/firstboot.yml`](../playbooks/firstboot.yml), when `firstboot_enabled` is on — redeploys the same 7-file firstboot suite an ISO path plants, then writes `~/.initial-firstboot` after a full-tag run per the marker contract.
+4. **Layer 2 convergence**: Control returns to Yadm to unpack dotfiles templates, install user Rust tools via `cargo`, user gems via `rbenv`, and user-space Flatpaks.
 
 ### Path 3: Standalone Local Convergence (Host Layer 1 Only)
 
-When you need to converge the host system without touching user dotfiles, run [`local.yml`](../local.yml) directly:
+Run [`local.yml`](../local.yml) directly to converge the host system without touching user dotfiles:
 
 ```bash
-# Autonomous pull from git repository (system play only)
+# Autonomous pull from git repository (system layer only)
 sudo ansible-pull -U https://gitlab.com/syncopatedX/workstation.git --tags system local.yml
 
-# Or converge both system and user plays from an existing cloned repository
+# Or converge system and user layers from an existing cloned repository
 sudo ansible-playbook -i localhost, -c local local.yml
 ```
 
@@ -94,7 +119,7 @@ sudo ansible-playbook -i localhost, -c local local.yml
 
 ## Validation & Dry-Run Operations
 
-Before executing changes on a live system, you can validate system compatibility and simulate state transitions:
+Validate system compatibility and simulate state transitions before executing changes on a live system.
 
 ### 1. Fail-Fast Assertion Checks (`< 1s`)
 
@@ -109,10 +134,11 @@ sudo ansible-playbook -i localhost, -c local --tags assert --check local.yml
 ```
 
 These assertions validate:
+
 - Supported distribution: Fedora 44, AlmaLinux 10, Rocky Linux 10 (`RedHat` family).
 - Package manager presence: DNF or DNF5.
-- Elevation: Effective root privilege (`id -u == 0`).
-- Identity: Workstation username resolution (`user.name`).
+- Elevation: effective root privilege (`id -u == 0`).
+- Identity: workstation username resolution (`user.name`).
 
 ### 2. Full Dry-Run Check Mode
 
@@ -130,19 +156,25 @@ sudo ansible-playbook -i localhost, -c local --check local.yml
 
 ## Provisioning Workflows
 
-Depending on whether you are provisioning locally on a fresh machine or orchestrating across the inventory, two workflows are supported:
-
 ### Workflow A: Autonomous Pull Bootstrap (`local.yml`)
 
-The root [`local.yml`](../local.yml) playbook is designed for local workstation convergence via `ansible-pull`. It implements the 15 Ansible Design Patterns and is structured into two decoupled plays.
+The root [`local.yml`](../local.yml) playbook is designed for local workstation convergence via `ansible-pull`. It implements the 15 Ansible Design Patterns and composes these plays, in order:
 
-**Play 1 (System Provisioning — `become: true`, `--tags system`)** probes before it mutates: KVM virtualization via `/dev/kvm`, the graphical display target via `systemctl get-default`, container runtime support, and GPU hardware accelerators — CUDA via `/dev/nvidia*` / PCI `0x10de`, Vulkan physical GPUs via `vulkaninfo` / DRM render nodes. The resulting facts (`has_cuda_device`, `has_vulkan_device`) report GPU availability to interested consumers; transcribe.cpp is now built by the opt-in standalone [`playbooks/transcribe-cpp.yml`](../playbooks/transcribe-cpp.yml) playbook, which runs its own probes and honors these exported facts when invoked. Every role then executes frontloaded fail-fast assertions (`tasks/assert.yml`: platform compatibility, package managers, effective root permissions `id -u == 0`, identity prerequisites), targeted or skipped via `--tags assert` / `--skip-tags assert` or gated individually via `<role>_assert_enabled: true/false`.
+| Play | Tags | What it does |
+| --- | --- | --- |
+| System Provisioning (`become: true`) | `system` | Hardware probes (KVM, display, containers, CUDA/Vulkan GPU), fail-fast assertions, repositories, base + CIS hardening, `tuning`/`gpu`/`networking`/`containerd`/`libvirt` roles |
+| Desktop Environments and Login Manager | `desktop` | Imports [`playbooks/desktop.yml`](../playbooks/desktop.yml); dispatches `theme`/`gnome`/`cosmic`/`sway` roles per the `desktop_environment` SSOT |
+| Host Tools & Post-flight | `tools` | Host binaries and post-flight summaries |
+| User Provisioning (runs as the unprivileged workstation user) | `user` | User directories, path environments, Python toolchains via `uv python install {{ user_uv_python_version }}` |
+| Two-Stage Firstboot Suite | `firstboot` | Imports [`playbooks/firstboot.yml`](../playbooks/firstboot.yml) — **disabled by default** (`firstboot_enabled | default(false)`) |
+| AI Review & Terminal Multiplexer (opt-in) | `ai-review` | `herdr`/`plannotator` roles, gated on `herdr_enabled`/`plannotator_enabled` (default false) |
 
-The desktop role is enabled by default on workstations (`auto_enable_desktop: true`): GDM is configured for native Wayland (`WaylandEnable=true` in `/etc/gdm/custom.conf`), the default target is promoted to `graphical.target`, and `gdm.service` is managed. All pre-flight probes and post-flight assessments run with `check_mode: false`, and the play closes with a reboot assessment — `needs-restarting -r` (EL/Fedora) and `/var/run/reboot-required` (Debian) — reported as a formatted status summary. Every role is tagged for Tag-as-Select filtering: `cis`, `tuning`, `gpu`, `networking`, `containerd`, `libvirt`, `desktop`, `tools`, `system`, `virt`.
+The system play probes before it mutates: KVM virtualization via `/dev/kvm`, the graphical display target via `systemctl get-default`, container runtime support, and GPU hardware accelerators — CUDA via `/dev/nvidia*` / PCI `0x10de`, Vulkan physical GPUs via `vulkaninfo` / DRM render nodes. The resulting facts (`has_cuda_device`, `has_vulkan_device`) report GPU availability to interested consumers; transcribe.cpp is built by the opt-in standalone [`playbooks/transcribe-cpp.yml`](../playbooks/transcribe-cpp.yml) playbook, which runs its own probes and honors these exported facts when invoked. Every role then executes frontloaded fail-fast assertions (`tasks/assert.yml`: platform compatibility, package managers, effective root permissions `id -u == 0`, identity prerequisites), targeted or skipped via `--tags assert` / `--skip-tags assert` or gated individually via `<role>_assert_enabled: true/false`.
 
-**Play 2 (User Provisioning — `become: false`, `--tags user`)** executes strictly as the unprivileged user without requesting `sudo` credentials: it sets up user directories, resolves paths, and installs Python toolchains via `uv python install {{ user_uv_python_version }}`.
+Desktop convergence is opt-in through the `desktop_environment` SSOT: it defaults to `none` (headless) in `inventory/group_vars/all.yml`, and `auto_enable_desktop` is derived from `desktop_environment`/`desktop_environments` during pre-flight. Select a desktop with `-e desktop_environment=gnome|cosmic|sway`. There is no single desktop role — the desktop play dispatches the `theme`, `gnome`, `cosmic`, and `sway` roles based on the selection. Every pre-flight probe and post-flight assessment runs with `check_mode: false`, and the play closes with a reboot assessment — `needs-restarting -r` (EL/Fedora) and `/var/run/reboot-required` (Debian) — reported as a formatted status summary.
 
-#### Standalone Execution
+#### Standalone execution
+
 ```bash
 # Pull and apply system configuration (root privileged)
 sudo ansible-pull -U https://gitlab.com/syncopatedX/workstation.git --tags system local.yml
@@ -160,47 +192,58 @@ sudo ansible-pull -U https://gitlab.com/syncopatedX/workstation.git --tags asser
 sudo ansible-pull -U https://gitlab.com/syncopatedX/workstation.git --skip-tags virt local.yml
 ```
 
-#### Integrated with Yadm Bootstrap
+#### Integrated with the Yadm bootstrap
+
 Yadm's bootstrap pipeline executes the consolidated `bootstrap.d/02-ansible-pull.sh` step. It is conditional on the machine pull marker `~/.initial-firstboot` (primary workstation user's home):
+
 - When the marker exists, the step logs `firstboot ansible-pull already completed; skipping` (naming the marker path) and returns `RC_SKIPPED` (2) — bootstrap continues its remaining steps.
 - When the marker is absent, the step computes hardware- and desktop-aware default tags (`gpu` only with a GPU, `libvirt` only with KVM, `theme,gnome,cosmic,sway,desktop` only on a graphical desktop) and runs one privileged `ansible-pull` (`--ask-become-pass`) against `https://gitlab.com/syncopatedX/workstation.git` / `local.yml`; override the tag CSV with `SYNCOPATED_ANSIBLE_TAGS`, force the desktop environment with `SYNCOPATED_DESKTOP_ENVIRONMENT`.
 - `SYNCOPATED_ANSIBLE_PULL_FORCE=1` runs the pull despite the marker (re-converge by name); `SYNCOPATED_ANSIBLE_PULL_FIRSTBOOT_MARKER` overrides the marker path for testing.
 
 Choosing which yadm bootstrap steps run:
+
 - On a terminal, `yadm bootstrap` shows a multi-select menu of every step (preflight, shell, decrypt, alternates and each `bootstrap.d` script). All steps start selected; unselected steps are reported as "not run".
 - `yadm bootstrap --all` skips the menu and runs every step. Without a terminal the menu is also skipped.
 - `yadm bootstrap --only cargo,ruby` runs just the named steps; an unknown name exits with status 2 and lists the valid names.
 - Each installable item (crate, gem, flatpak, VS Code extension, toolchain) runs under a spinner titled with its readable name. Installer output goes to `~/.bootstrap.log` and is shown only when the item fails.
 - When a selected step needs `sudo`, bootstrap runs `sudo -v` once before the first spinner.
 
----
-
 ### Workflow B: Push Orchestration (`playbooks/workstation.yml`)
 
-For remote orchestration across an inventory fleet or centralized workstation management, use [`playbooks/workstation.yml`](../playbooks/workstation.yml).
+Use [`playbooks/workstation.yml`](../playbooks/workstation.yml) for remote orchestration across an inventory fleet or centralized workstation management. It composes an import chain of plays targeting the `workstations` group:
 
-The playbook executes across four structured plays targeting the `workstations` group:
-1. **System Baseline and CIS Hardening**: Runs [`playbooks/base.yml`](../playbooks/base.yml) and [`roles/cis`](../roles/cis) with elevated privileges (`become: true`), performs hardware probes, handles sudoers `requiretty` adjustments, and applies CIS Level 2 hardening (`auditd`, `sshd`, crypto policies, PAM/limits).
-2. **System Configuration**: Applies system roles (`tuning`, `networking`, `containerd`, `desktop`, `libvirt`) with facts gathered as unprivileged connection user.
-3. **Host Tools**: Runs [`roles/tools`](../roles/tools) to configure the opt-in Visual Studio Code IDE, system Flatpaks, and input-remapper; transcribe.cpp is built by the standalone [`playbooks/transcribe-cpp.yml`](../playbooks/transcribe-cpp.yml) playbook, and coding agent CLIs by [`playbooks/agent-harness/`](../playbooks/agent-harness/).
-4. **User Workstation Setup**: Executes [`roles/user`](../roles/user) as the unprivileged connection user (`become: false`) with user path environments — after Host Tools, mirroring `local.yml`'s tools-then-user ordering, so user-space toolchains (bun, Go, cargo, GNOME/VS Code extensions) build against the freshly installed system packages.
+| # | Play | Roles / content |
+| --- | --- | --- |
+| 1 | Distribution Repositories and System Update (`repositories.yml`) | Third-party repos, DNF upgrade |
+| 2 | Base Provisioning and CIS Hardening (`base.yml`) | Base configuration + `cis` role (CIS Level 2: `auditd`, `sshd`, crypto policies, PAM/limits), hardware probes, sudoers `requiretty` adjustments |
+| 3 | Terminal CLI Tools (`cli-tools.yml`) | Distribution CLI tool packages |
+| 4 | System Development Toolchains (`dev-tools.yml`) | Development toolchain packages |
+| 5 | System Configuration (`system.yml`) | `tuning`, `gpu`, `networking`, `containerd`, `libvirt` |
+| 6 | Desktop Environments and Login Manager (`desktop.yml`) | `theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT (defaults `none` — headless) |
+| 7 | Host Tools (`tools.yml`) | `tools` role: VS Code, input-remapper |
+| 8 | System Flatpaks and Flathub (`flatpak.yml`) | Opt-in — gated on `tools_install_flatpaks` (default `false`) |
+| 9 | User Workstation Setup (`user.yml`) | `user` role, runs as the unprivileged workstation user (`become_user: {{ user.name }}`), after Host Tools so user-space toolchains build against freshly installed system packages |
+| 10 | Two-Stage Firstboot Suite (`firstboot.yml`) | **Disabled by default** — gated on `firstboot_enabled` |
+| 11 | AI Review & Terminal Multiplexer (opt-in) | `herdr`/`plannotator`, gated on `herdr_enabled`/`plannotator_enabled`, tagged `ai-review` |
+| 12 | Software KVM Sharing (rkvm, opt-in) | `rkvm` role, gated on `rkvm_enabled | default(false)` and `rkvm_mode != 'none'` |
+| 13 | Post-flight reboot check (`reboot-check.yml`) | Reboot assessment and verification summary |
 
 ```bash
-# Push orchestration across inventory
-ansible-playbook -i inventory/hosts playbooks/workstation.yml -K
+# Push orchestration across inventory (inventory/hosts.yml is the ansible.cfg default)
+ansible-playbook playbooks/workstation.yml -K
 
 # Push orchestration in dry-run mode
-ansible-playbook -i inventory/hosts playbooks/workstation.yml -K --check
+ansible-playbook playbooks/workstation.yml -K --check
 
 # Push pre-flight assertion check only
-ansible-playbook -i inventory/hosts playbooks/workstation.yml -K --tags assert --check
+ansible-playbook playbooks/workstation.yml -K --tags assert --check
 ```
 
----
+Every role carries a primary tag for Tag-as-Select filtering. The current vocabulary: `assert`, `always`, `base`, `cis`, `cli-tools`, `dev-tools`, `system`, `repositories`, `desktop`, `theme`, `gnome`, `cosmic`, `sway`, `tools`, `flatpak`, `user`, `firstboot`, `ai-review`, `rkvm`, `gpu`, `networking`, `containerd`, `libvirt`, `tuning`, `updates`, `transcribe`, `nas`, `tts`, `hardware`.
 
 ### Workflow C: Local Virtualization Testing (`Vagrantfile`)
 
-A dedicated Fedora workstation definition is integrated into the [`Vagrantfile`](../Vagrantfile) using libvirt/KVM for isolated local test cycles:
+Use the Fedora workstation definition in the [`Vagrantfile`](../Vagrantfile) — libvirt/KVM — for isolated local test cycles:
 
 ```bash
 # Start and bootstrap the Fedora workstation test VM
@@ -217,4 +260,4 @@ ANSIBLE_CHECK=1 vagrant provision fedora
 vagrant ssh fedora
 ```
 
-The Fedora VM defaults to `fedora/41-cloud-base` and can be pointed at custom or newer images by exporting `FEDORA_BOX` (e.g. `FEDORA_BOX="fedora/rawhide-cloud-base"` or custom build). Pre-installed prerequisites, sudo permissions, SSH authorized keys, and SPICE graphics are automatically configured for graphical and headless testing.
+The Fedora VM defaults to `fedora/41-cloud-base`; point it at custom or newer images by exporting `FEDORA_BOX` (e.g. `FEDORA_BOX="fedora/rawhide-cloud-base"` or a custom build). Pre-installed prerequisites, sudo permissions, SSH authorized keys, and SPICE graphics are automatically configured for graphical and headless testing.

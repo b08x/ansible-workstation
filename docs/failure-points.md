@@ -13,8 +13,8 @@ failures, generalized — the return edge, stated here where the failures live.
 The newest addendum: a fail-fast preflight can deadlock the very migration
 meant to clear it (23).
 
-For the build process that produced these failures, see
-[`build-process.md`](build-process.md).
+For the (archived) build process that produced these failures, see
+[`archive/build-process.md`](archive/build-process.md).
 
 ---
 
@@ -390,4 +390,82 @@ the play offers a path that reaches the fix.
 time they ship (`gpu_nvidia_provider_preflight: false` for the single
 hard-break migration run), documented in the role README in the same atomic
 commit — the same contract as entry 10, applied to assert-time checks.
+
+---
+
+## Environment Gotchas
+
+Toolchain and infrastructure traps observed outside the playbook runs. These
+are not repo failure points — they are host-environment behaviors to check
+before debugging the automation itself.
+
+### 1. Docker's FORWARD DROP policy blocks libvirt bridge traffic
+
+**What happens**: Docker's strict `FORWARD` DROP policy supersedes libvirt's
+native `nftables` accepts, silently dropping `virbr+` outbound traffic. VMs
+hang on network operations with no error message.
+
+**The fix**:
+
+```bash
+sudo iptables -I DOCKER-USER -i virbr+ -j ACCEPT
+sudo iptables -I DOCKER-USER -o virbr+ -j ACCEPT
+```
+
+**Validate**: the VM can ping an external IP (e.g. `8.8.8.8`) or download
+packages without curl timeouts.
+
+### 2. Homebrew's prefix is derived from the invocation path
+
+**What happens**: `bin/brew` computes `HOMEBREW_PREFIX` from the path it was
+invoked through. A symlink in a shared `bin/` silently splits prefix and
+repository, and every keg links into the wrong tree. Only
+`/home/linuxbrew/.linuxbrew` receives prebuilt bottles — any other prefix
+builds every formula from source.
+
+**The fix**: install at the official prefix and expose it only via shellenv:
+
+```bash
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+```
+
+Never: `ln -s <repo>/bin/brew ~/.local/bin/brew`.
+
+**Validate**: `brew --prefix`, `brew --repo`, and `brew --cellar` agree on one
+tree.
+
+### 3. Commands that read stdin drain `while read` loops
+
+**What happens**: a command inside a `while read` loop that reads stdin
+(`brew install`, `ssh`, `ansible-playbook`) consumes the same descriptor the
+loop iterates. The loop exits early — silently, with status 0.
+
+**The fix**: pin stdin per invocation:
+
+```bash
+cmd "$item" </dev/null
+# or: ssh -n
+# or iterate on fd 9: while read -u 9 i; do cmd "$i"; done 9< list
+```
+
+**Validate**: count iterations actually attempted and compare against the
+input list length.
+
+### 4. Verify converge runs against a pre-change manifest, not a failure-grep
+
+**What happens**: a green run can silently drop managed files. An empty
+failure-grep proves nothing about steps that were never attempted — a restore
+reported complete on a clean log had run 2 of 29 formulae.
+
+**The fix**: capture a manifest before the change, then diff observed state
+against it after:
+
+```bash
+producer > manifest           # capture desired state first
+# ... run the operation ...
+comm -23 <(sort manifest) <(observed-state | sort)   # diff must be empty
+```
+
+**Validate**: the diff is empty; absence-of-error grep is not equivalent
+evidence.
 

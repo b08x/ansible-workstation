@@ -1,6 +1,6 @@
 <div align="left">
 
-# 🧪 Development Workstation: A Lab Notebook
+# Development Workstation
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![ansible-core](https://img.shields.io/badge/ansible--core-%E2%89%A5%202.15-black.svg)](https://docs.ansible.com/ansible-core/devel/)
@@ -11,78 +11,42 @@
 
 </div>
 
-Exercises I set for myself in configuration management on a development workstation, run over several years against three of my own machines (`tinybot`, `gir`, `soundbot`). I'm sharing them for anyone who struggles to come up with project ideas to deepen their understanding. A structured path, like a certification course, works well too, and I'd encourage it — this is just the method I use.
+An Ansible control repository that converges a Fedora 44 / AlmaLinux 10 / Rocky Linux 10 host into a developer workstation. Two entry points drive everything: [`local.yml`](local.yml) — pull-based local bootstrap via `ansible-pull` — and [`playbooks/workstation.yml`](playbooks/workstation.yml) — push-based provisioning for the `workstations` inventory group.
 
----
+## Manual
 
-## 🌱 Where it started
+| Chapter | Task |
+| :---- | :---- |
+| [Getting started](docs/bootstrap.md) | Bootstrap a fresh host with `local.yml` / `ansible-pull`. |
+| [Daily operations](docs/usage.md) | Run the playbook, filter roles by tag, assess reboots. |
+| [Conventions & variable precedence](docs/conventions.md) | Follow repo scoping rules when setting variables or writing roles. |
+| [Architecture & role inventory](docs/layering-architecture.md) | Understand the playbook and role layering before extending it. |
+| [Troubleshooting catalog](docs/failure-points.md) | Diagnose convergence failures against logged failure points. |
+| [Dev containers](docs/devcontainer-configuration.md) | Run playbook checks inside the dev container. |
+| [LLM analyzer plugin](docs/llm_analyzer/README.md) | Install, configure, and tune the `llm_analyzer` callback. |
+| [Agent harness](playbooks/agent-harness/README.md) | Provision coding agent CLIs and the Antigravity Hub & IDE. |
 
-This began as groundwork for a specialty distribution around audio engineering and live coding, and at that point it was meant to be reused. I didn't see a way to sustain an income on that, and as large language models and agentic AI became more prevalent, they took over my focus. The distribution idea was set aside and the repository kept going as an exercise. If you've done this kind of work, that was probably clear from the [`inventory/`](inventory/hosts.yml) file.
+## Roles
 
-## 🕰️ The gap
-
-I left IT roughly ten years ago after a burnout I wasn't able to recover from quickly. A decade is a significant amount of time in someone's life, and I'm not ashamed of any of it. Having said that, I don't care talk much about it these days, but if I did I would bascially be a mental health exercise in resolving the odd experience of what could best described as [psychedelic dysphoria](insert link to description). But, in the light, for the past several years this repository has been a self-directed lab with a curriculum reinvented week to week — built for the experience rather than a finished artifact — so the timeline is approximate.
-
-## 🎯 The benefit for my own sake
-
-> *"A constant practice in separation of concerns and how much should be declarative. For any configuration I come up with or read about, I can always think of a different way to do it within the same framework — which I wish wasn't so flexible sometimes."*
-
-## 📓 Who wrote what
-
-Generated prose rarely captures how I actually speak or write, so the distinction is explicit:
-
-- **Block quotes** are dictated or typed by me (trimmed only for spoken filler).
-- **Standard prose and tables** are drafted with language models and steered, edited, or discarded by me.
-- **Session telemetry** — actual subscription spend vs. per-token estimates, lineage counts, and a linguistic look at assistant flattery markers — lives in [`docs/archive/`](docs/archive/).
-
-And this isn't an exact version science. Sometimes I really don't, uh, feel the need to make the distinction, uh, if I feel the information is not personal in nature. And I use a lot of filler words when I speak on complex topics, which is difficult to read and kind of annoying to edit.
-
-I'm also still struggling with how to contextualize all of this in the most accurate, honest sense — sticking myself out there as an example while framing the work in a way that doesn't mislead or overinflate to compensate for the impostor syndrome that sets in after a while.
-
-## 🧠 What I took from it
-
-> *"Managing user configs through Ansible impeded a lot of progress. Where I would otherwise make the customization change, reboot, and keep working, having to stop and attend to the Ansible piece is inefficient. It worked out here because learning and refining Ansible was the goal."*
-
-> *"While it's inefficient for a personal toolset, for a public specialty distribution that one person largely maintains — something like AV Linux — managing it with a DevOps toolset would make it easier for other people to contribute. Otherwise, I'm not sure it's any better than anything else."*
-
-> *"A lot of this was also to compensate for a lack of equipment to experiment on. With a cluster to work with, I would have focused on Kubernetes or cache clusters; without those resources, I improvised with the machines in front of me."*
-
-The notes below aren't offered as best practices — they're patterns that kept coming up across [23 logged failures](docs/failure-points.md), generalized past my specific hardware:
-
-- **One owner per resource.** Two roles templating the same file is an ordering race regardless of how clean each role looks in isolation.
-- **Every guard needs an override.** Presence and pre-flight checks that block the migration meant to fix a broken state deadlock themselves unless an explicit bypass ships alongside them.
-- **"Started" is not "usable".** Probing whether a binary or service exists catches half the failures; executing the capability and wiring the result to its consumer catches the rest.
-- **Don't restart what the operator is standing on.** Kernel swap devices and active graphical seats don't forgive blind handler restarts; stage changes and defer to reboot or idle seats.
-- **Equivalent spellings still break idempotency.** When a tool accepts `1`, `True`, and `yes` for the same setting, pick one representation and hold it.
-- **Automation scope is part of configuration.** Commits, service restarts, and host mutations require explicit human gates whether triggered by a script or an agent.
-
-To establish a baseline for generated task code rather than guessing at sprawl, all 131 task files are scored statically in [`ansible-metrics-readability.csv`](ansible-metrics-readability.csv) (notes in [`docs/archive/complexity-ledger.md`](docs/archive/complexity-ledger.md)).
-
-## 🗺️ Index
+All 17 roles live in [`roles/`](roles/), each with its own `tasks/assert.yml` pre-flight check.
 
 | Layer | Roles |
 | :---- | :---- |
 | Base system | [`cis`](roles/cis/) · [`tuning`](roles/tuning/README.md) · [`networking`](roles/networking/README.md) |
 | Containers & VMs | [`containerd`](roles/containerd/README.md) · [`libvirt`](roles/libvirt/README.md) |
 | Desktop | [`theme`](roles/theme/README.md) · [`gnome`](roles/gnome/README.md) · [`cosmic`](roles/cosmic/README.md) · [`sway`](roles/sway/README.md) |
-| Hardware & services | [`gpu`](roles/gpu/README.md) · [`nas`](roles/nas/README.md) · [`tts`](roles/tts/README.md) |
+| Hardware & services | [`gpu`](roles/gpu/README.md) · [`nas`](roles/nas/README.md) · [`tts`](roles/tts/README.md) · [`rkvm`](roles/rkvm/README.md) |
 | Tools & user space | [`tools`](roles/tools/README.md) · [`user`](roles/user/README.md) |
+| AI review | [`herdr`](roles/herdr/README.md) · [`plannotator`](roles/plannotator/README.md) |
 
-Fourteen roles under [`roles/`](roles/), each with its own `tasks/assert.yml` pre-flight check. Primary entry points are [`local.yml`](local.yml) and [`playbooks/workstation.yml`](playbooks/workstation.yml); the full matrix and playbook notes are archived in [`docs/archive/role-table.md`](docs/archive/role-table.md) and [`docs/archive/architecture-notes.md`](docs/archive/architecture-notes.md).
+## Metrics
 
-## ❓ Still open
+[`ansible-metrics-readability.csv`](ansible-metrics-readability.csv) is a static snapshot of task-file complexity — kept as a baseline, not regenerated on demand.
 
-There is no clean final answer to most of these — the tradeoffs are fractal:
-
-- **Ansible vs. `yadm` vs. Nix-style declarative systems.** Each solves one layer cleanly and creates friction in the next.
-- **Pull vs. local push.** `ansible-pull` buys very little over a boot script that clones the repository and runs locally, and gets awkward when a host isn't already in inventory.
-- **Image-based Fedora (`bootc`).** Worth returning to once pieces like `/home` mapping to `/var/home` are sorted out across user tooling.
-- **End state.** Once this project has served its purpose, the practical move is retiring this repository in favor of plain dotfiles on top of an image-based Fedora `bootc` base.
-
-## 📚 More
-
-[`docs/failure-points.md`](docs/failure-points.md) · [`docs/conventions.md`](docs/conventions.md) · [`docs/bootstrap.md`](docs/bootstrap.md) · [`docs/layering-architecture.md`](docs/layering-architecture.md) · [`docs/archive/`](docs/archive/) · [`AGENTS.md`](AGENTS.md)
-
-## 📄 License
+## License
 
 MIT — see [`LICENSE`](LICENSE). Two files remain GPL with upstream credit intact: [`plugins/callback/llm_analyzer.py`](plugins/callback/llm_analyzer.py) (GPL-3.0-or-later, © 2023 Sagi Shnaidman) and [`cpupower.service.j2`](roles/tuning/templates/usr/lib/systemd/system/cpupower.service.j2) (GPL-2.0-or-later, © 2012–2020 Sébastien Luttringer, © 2024–2025 Francesco Poli).
+
+## Archive
+
+Retired narrative and historical material lives in [`docs/archive/`](docs/archive/) — including the previous [lab notebook](docs/archive/lab-notebook.md) README.

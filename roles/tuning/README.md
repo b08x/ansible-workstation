@@ -36,7 +36,7 @@ Under the [workstation layering taxonomy](../../docs/layering-architecture.md), 
 ```
 
 > [!NOTE]
-> **Physical Host vs. Virtual Machine Capabilities**: CPU scaling governors and hardware frequency controls (`cpupower`) are physical bare-metal host capabilities requiring direct access to CPU performance scaling drivers (`intel_pstate`, `amd_pstate`, or ACPI `cpufreq`). Virtual machine guests do not have direct access to hardware frequency scaling and delegate CPU frequency management entirely to the underlying hypervisor. The role accounts for this distinction dynamically via `ansible_virtualization_role`.
+> **Physical Host vs. Virtual Machine Capabilities**: CPU scaling governors and hardware frequency controls (`cpupower`) are physical bare-metal host capabilities requiring direct access to CPU performance scaling drivers (`intel_pstate`, `amd_pstate`, or ACPI `cpufreq`). Virtual machine guests do not have direct access to hardware frequency scaling and delegate CPU frequency management entirely to the underlying hypervisor. The role accounts for this distinction dynamically via `ansible_facts['virtualization_role']`.
 
 ### Design Patterns Implemented
 
@@ -44,10 +44,10 @@ The role adheres strictly to the **15 Ansible Design Patterns** established for 
 
 1. **Task Dispatcher Pattern**: `tasks/main.yml` acts as the primary dispatcher routing execution to composable subtask modules (`assert.yml`, `packages.yml`, `user_groups.yml`, `limits.yml`, `sysctl.yml`, `zram.yml`, `udev.yml`, `systemd.yml`, `tuned.yml`, `rtirq.yml`, `cpupower.yml`) gated by explicit boolean feature flags (`tuning_<subsystem>_enabled | default(true) | bool`).
 2. **Distro-Switching Pattern (Dialect A with `first_found`)**: Dynamic OS variable inclusion utilizing `lookup('ansible.builtin.first_found')` prioritizing major-version-specific files (e.g., `Rocky-9.yml` vs `Rocky-10.yml`) before falling back to distro-wide (`Fedora.yml`, `AlmaLinux.yml`, `Rocky.yml`) or `default.yml`.
-3. **Pre-flight Capability Checks & Virtualization Awareness**: [sysctl.yml](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/tasks/sysctl.yml) inspects `/proc/sys/` knob existence on the active kernel before applying parameters (`tuning_sysctl_optional`). Optional hardware/kernel keys (e.g., `dev.hpet.max-user-freq`, `kernel.unprivileged_userns_clone`) are skipped if absent, preventing fatal errors without resorting to dirty `ignore_errors: true` masks. Furthermore, hardware power management is virtualization-aware: `cpupower.service` activation in [cpupower.yml](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/tasks/cpupower.yml#L67) and service restart handlers in [main.yml](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/handlers/main.yml#L28) are conditionally gated by `ansible_virtualization_role != 'guest'` to prevent failed unit states on virtual machine hypervisor guests.
+3. **Pre-flight Capability Checks & Virtualization Awareness**: [sysctl.yml](tasks/sysctl.yml) inspects `/proc/sys/` knob existence on the active kernel before applying parameters (`tuning_sysctl_optional`). Unsupported hardware-dependent keys (`dev.hpet.max-user-freq`, `kernel.unprivileged_userns_clone`, `kernel.nmi_watchdog`, `kernel.hardlockup_panic`, `kernel.softlockup_panic`) are probed via `/proc/sys`, skipped when the host lacks them, and pruned from the existing `/etc/sysctl.d/70-cachyos-settings.conf` drop-in before a single reload — without `ignore_errors: true` masks, so a misspelled or unsupported key still fails the run. Furthermore, hardware power management is virtualization-aware: `cpupower.service` activation in [cpupower.yml](tasks/cpupower.yml#L67) and service restart handlers in [main.yml](handlers/main.yml#L28) are conditionally gated by `ansible_facts['virtualization_role'] != 'guest'` to prevent failed unit states on virtual machine hypervisor guests.
 4. **Tag-as-Select Pattern**: Every task and include is tagged with the primary `tuning` tag and granular subsystem tags (`sysctl`, `zram`, `udev`, `systemd`, `tuned`, `cpupower`, `rtirq`, `limits`, `groups`, `packages`).
 5. **Backup-on-Write Pattern**: All templated and written configuration files (`41-realtime.conf`, `70-cachyos-settings.conf`, `zram-generator.conf`, udev rules, systemd drop-ins) set `backup: true` to protect manual configurations.
-6. **Handler Notification Pattern**: Changes to udev rules notify `Reload udev rules` and `Trigger udev rules`; changes to systemd drop-ins notify `Reload systemd`; service configurations notify respective restarts (`Restart zram`, `Restart tuned`, `Restart cpupower`, `Restart rtirq`, `Restart rtkit`). At role exit, `ansible.builtin.meta: flush_handlers` flushes pending handlers immediately before downstream roles execute.
+6. **Handler Notification Pattern**: Changes to udev rules notify `Reload udev rules` and `Trigger udev rules`; changes to systemd drop-ins notify `Reload systemd`; service configurations notify respective restarts (`Restart tuned`, `Restart cpupower`, `Restart rtirq`, `Restart rtkit`). There is deliberately no `Restart zram` handler: the kernel rejects `comp_algorithm` writes (EBUSY) while the device is initialized, and a restart must first swap off live pages, so ZRAM configuration changes defer to the next boot. At role exit, `ansible.builtin.meta: flush_handlers` flushes pending handlers immediately before downstream roles execute.
 7. **Two-Tier Variable Scoping**: Clean separation between Tier 1 host identity variables (`user.name`) and Tier 2 role-namespaced variables (`tuning_*`).
 8. **Block-as-Unit Pattern (Shape 1: Context Re-raise)**: `tasks/sysctl.yml` wraps sysctl operations in a block-rescue structure that catches task failures, emits actionable diagnostic guidance regarding kernel parameters and optional key configuration, and cleanly re-raises the failure via `ansible.builtin.fail`.
 9. **Fail-Fast Precondition Assertions (`tasks/assert.yml`)**: Pre-flight validation executed at role entry (`tuning_assert_enabled`) asserting RedHat OS family support, effective root privileges (`id -u == 0`), active systemd init manager, container virtualization isolation, and target user identity definition. Also available for standalone invocation via `tasks_from: assert.yml`.
@@ -99,12 +99,14 @@ Configures PAM limits in `/etc/security/limits.d/41-realtime.conf` for the `audi
 - Deploys drop-ins in `/etc/systemd/system.conf.d/00-timeout.conf` and `/etc/systemd/user.conf.d/00-timeout.conf` reducing `DefaultTimeoutStartSec` to `15s` and `DefaultTimeoutStopSec` to `10s` to eliminate hung shutdown waits.
 - Configures user file descriptor limits in `/etc/systemd/user.conf.d/10-limits.conf` (`DefaultLimitNOFILE=1024:1048576`).
 
-### 6. Tuned Profile & CPU Governor ([tuned.yml](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/tasks/tuned.yml), [cpupower.yml](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/tasks/cpupower.yml))
+### 6. Tuned Profile & CPU Governor ([tuned.yml](tasks/tuned.yml), [cpupower.yml](tasks/cpupower.yml))
 - **Tuned Dynamic Optimization**: Configures and enables `tuned` with the `throughput-performance` profile.
-- **CPU Scaling & Power Controls**: Configures CPU frequency governors and operational parameters via [cpupower.yml](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/tasks/cpupower.yml):
-  - **Standardized Uppercase Variables**: Deploys configuration to `/etc/default/cpupower` (or `/etc/cpupower-service.conf` on Fedora via [Fedora.yml](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/vars/Fedora.yml)) exporting uppercase variables (`GOVERNOR`, `MIN_FREQ`, `MAX_FREQ`) matching the `/usr/libexec/cpupower` parsing contract. Sets `GOVERNOR="powersave"` by default (leveraging modern Intel HWP or AMD CPPC autonomous hardware frequency scaling) with optional `MIN_FREQ` and `MAX_FREQ` boundary controls.
-  - **Fedora RPM Unit Preservation**: Preserves the native `/usr/lib/systemd/system/cpupower.service` shipped by Fedora's `kernel-tools` RPM (`when: ansible_distribution != 'Fedora'`), while generating and deploying the systemd unit from [cpupower.service.j2](file:///home/b08x/WorkspaceV3/Syncopated/workstation/roles/tuning/templates/usr/lib/systemd/system/cpupower.service.j2) on Enterprise Linux distributions (AlmaLinux, Rocky Linux).
-  - **Virtualization Guest Awareness**: Skips `cpupower.service` enablement and handler notifications on virtual machine guests (`when: ansible_virtualization_role != 'guest'`), as guest VMs delegate frequency scaling to the underlying hypervisor and lack cpufreq hardware drivers.
+- **CPU Scaling & Power Controls**: Configures CPU frequency governors and operational parameters via [cpupower.yml](tasks/cpupower.yml):
+  - **Standardized Uppercase Variables**: Deploys configuration to `/etc/default/cpupower` (or `/etc/cpupower-service.conf` on Fedora via [Fedora.yml](vars/Fedora.yml)) exporting uppercase variables (`GOVERNOR`, `MIN_FREQ`, `MAX_FREQ`) matching the `/usr/libexec/cpupower` parsing contract. Sets `GOVERNOR="powersave"` by default (leveraging modern Intel HWP or AMD CPPC autonomous hardware frequency scaling) with optional `MIN_FREQ` and `MAX_FREQ` boundary controls.
+  - **Fedora RPM Unit Preservation**: Preserves the native `/usr/lib/systemd/system/cpupower.service` shipped by Fedora's `kernel-tools` RPM (`when: ansible_facts['distribution'] != 'Fedora'`), while generating and deploying the systemd unit from [cpupower.service.j2](templates/usr/lib/systemd/system/cpupower.service.j2) on Enterprise Linux distributions (AlmaLinux, Rocky Linux).
+  - **Virtualization Guest Awareness**: Skips `cpupower.service` enablement and handler notifications on virtual machine guests (`when: ansible_facts['virtualization_role'] != 'guest'`), as guest VMs delegate frequency scaling to the underlying hypervisor and lack cpufreq hardware drivers.
+
+> **License credit.** The templated unit [`cpupower.service.j2`](templates/usr/lib/systemd/system/cpupower.service.j2) carries its upstream license header: GPL-2.0-or-later, Copyright (C) 2012-2020 Sébastien Luttringer, Copyright (C) 2024-2025 Francesco Poli <invernomuto@paranoici.org>.
 
 ### 7. Realtime IRQ Prioritization (`tasks/rtirq.yml`)
 - Deploys `/etc/rtirq.conf` to prioritize sound card hardware IRQs (`snd`, `usb`) ahead of storage and network adapters.
@@ -155,14 +157,14 @@ These variables are namespaced with `tuning_*` and control role-specific behavio
 | `tuning_tuned_enabled` | `true` | Enable Tuned service and profile enforcement. |
 | `tuning_rtirq_enabled` | `true` | Enable rtirq IRQ thread prioritization. |
 | `tuning_rtkit_enabled` | `true` | Enable rtkit-daemon service. |
-| `tuning_cpupower_enabled` | `{{ ansible_distribution == 'Fedora' }}` | Enable CPU scaling governor configuration (defaults to `true` on Fedora, `false` on EL; service start and restart handlers skipped on VM guests). |
+| `tuning_cpupower_enabled` | `{{ ansible_facts['distribution'] == 'Fedora' }}` | Enable CPU scaling governor configuration (defaults to `true` on Fedora, `false` on EL; service start and restart handlers skipped on VM guests). |
 | `tuning_irqbalance_enabled`| `false` | Enable/disable irqbalance service. |
 
 #### Sysctl & Memory Configuration
 | Variable | Default | Description |
 |---|---|---|
 | `tuning_sysctl_file` | `/etc/sysctl.d/70-cachyos-settings.conf` | Path to the managed sysctl drop-in file. |
-| `tuning_sysctl_optional` | `['dev.hpet.max-user-freq', 'kernel.unprivileged_userns_clone']` | Sysctl keys permitted to be absent on target host. |
+| `tuning_sysctl_optional` | `['dev.hpet.max-user-freq', 'kernel.unprivileged_userns_clone', 'kernel.nmi_watchdog', 'kernel.hardlockup_panic', 'kernel.softlockup_panic']` | Sysctl keys permitted to be absent on the target host (skipped and pruned from the drop-in when `/proc/sys` lacks them). |
 | `tuning_sysctl` | *(see defaults/main.yml)* | Dictionary of sysctl parameter key-value pairs. |
 | `tuning_zram_device` | `"zram0"` | Name of the ZRAM device. |
 | `tuning_zram_compression_algorithm` | `"zstd"` | Compression algorithm for ZRAM. |
@@ -180,7 +182,7 @@ These variables are namespaced with `tuning_*` and control role-specific behavio
 | `tuning_systemd_timeout_stop_sec` | `"10s"` | Systemd unit stop timeout limit. |
 | `tuning_systemd_user_limit_nofile` | `"1024:1048576"` | Systemd user NOFILE file descriptor limits. |
 | `tuning_tuned_profile` | `"throughput-performance"`| Active tuned profile. |
-| `tuning_cpupower_config_file` | `/etc/cpupower-service.conf` (Fedora) / `/etc/default/cpupower` (EL) | Path to cpupower configuration file derived in `defaults/main.yml` from `ansible_distribution`. |
+| `tuning_cpupower_config_file` | `/etc/cpupower-service.conf` (Fedora) / `/etc/default/cpupower` (EL) | Path to cpupower configuration file derived in `defaults/main.yml` from `ansible_facts['distribution']`. |
 | `tuning_cpupower_governor` | `"powersave"` | Active CPU scaling governor (`powersave`, `performance`, `ondemand`, `conservative`, `userspace`, `schedutil`). |
 | `tuning_cpupower_min_freq` | `""` | Optional minimum CPU frequency boundary limit (e.g., `"1.2GHz"`). |
 | `tuning_cpupower_max_freq` | `""` | Optional maximum CPU frequency boundary limit (e.g., `"3.8GHz"`). |
@@ -212,37 +214,35 @@ Use tags with `--tags` or `--skip-tags` for targeted execution:
 
 ### 1. Inclusion in Orchestration Playbooks
 
-Included in `playbooks/workstation.yml` as the first role in system provisioning:
+Included in [`playbooks/system.yml`](../../playbooks/system.yml) (imported by [`playbooks/workstation.yml`](../../playbooks/workstation.yml) as the "System Configuration" play) as the first system role:
 
 ```yaml
 - name: System Configuration
-  hosts: workstations
+  hosts: "{{ target_hosts | default('workstations') }}"
   become: true
+  gather_facts: false
   roles:
     - role: tuning
       tags: ["tuning", "system"]
+    - role: gpu
+      tags: ["gpu", "system"]
     - role: networking
       tags: ["networking", "system"]
     - role: containerd
       tags: ["containerd", "virt"]
-    - role: desktop_ui
-      tags: ["desktop_ui", "desktop", "system"]
     - role: libvirt
       tags: ["libvirt", "virt"]
 ```
 
 ### 2. Autonomous Local Provisioning (`local.yml`)
 
-In `local.yml`, executed during local workstation bootstrap:
+In `local.yml` (Play 1), the role is invoked via `include_role`:
 
 ```yaml
-- name: Autonomous Workstation Provisioning
-  hosts: localhost
-  connection: local
-  become: true
-  roles:
-    - role: tuning
-      tags: ["tuning", "system"]
+- name: Execute tuning role
+  ansible.builtin.include_role:
+    name: tuning
+  tags: ["tuning", "system", "assert"]
 ```
 
 ### 3. Execution Commands
@@ -319,7 +319,7 @@ cpupower frequency-info
 ```
 
 > [!NOTE]
-> **Virtual Machine Guests (`ansible_virtualization_role == 'guest'`)**:
+> **Virtual Machine Guests (`ansible_facts['virtualization_role'] == 'guest'`)**:
 > Virtual machines delegate hardware CPU power and frequency scaling to the underlying hypervisor. Running `cpupower frequency-info` on a VM guest is expected to report:
 > ```text
 > analyzing CPU 0:
@@ -350,7 +350,7 @@ ansible-playbook roles/tuning/tests/test.yml -i roles/tuning/tests/inventory --c
 
 ## License
 
-GPL-3.0-or-later
+MIT
 
 ## Author Information
 

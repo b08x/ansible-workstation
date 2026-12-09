@@ -99,37 +99,35 @@ Use tags with `--tags` or `--skip-tags` for targeted execution:
 
 ### 1. Inclusion in Orchestration Playbooks
 
-Included in `playbooks/workstation.yml` as part of the base system configuration stage:
+Included in [`playbooks/system.yml`](../../playbooks/system.yml) (imported by [`playbooks/workstation.yml`](../../playbooks/workstation.yml) as the "System Configuration" play):
 
 ```yaml
 - name: System Configuration
-  hosts: workstations
+  hosts: "{{ target_hosts | default('workstations') }}"
   become: true
+  gather_facts: false
   roles:
     - role: tuning
       tags: ["tuning", "system"]
+    - role: gpu
+      tags: ["gpu", "system"]
     - role: networking
       tags: ["networking", "system"]
     - role: containerd
       tags: ["containerd", "virt"]
-    - role: desktop_ui
-      tags: ["desktop_ui", "desktop", "system"]
     - role: libvirt
       tags: ["libvirt", "virt"]
 ```
 
 ### 2. Autonomous Local Provisioning (`local.yml`)
 
-In `local.yml`, executed during local workstation bootstrap:
+In `local.yml` (Play 1), the role is invoked via `include_role`:
 
 ```yaml
-- name: Autonomous Workstation Provisioning
-  hosts: localhost
-  connection: local
-  become: true
-  roles:
-    - role: networking
-      tags: ["networking", "system"]
+- name: Execute networking role
+  ansible.builtin.include_role:
+    name: networking
+  tags: ["networking", "system", "assert"]
 ```
 
 ### 3. Execution Commands
@@ -171,7 +169,7 @@ ansible-lint roles/networking
 
 ## License
 
-GPL-3.0-or-later
+MIT
 
 ## Author Information
 

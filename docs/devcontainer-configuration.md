@@ -28,12 +28,14 @@ nested-container functionality.
 ### `--device /dev/fuse`
 
 Passes the FUSE device into the container. The `community-ansible-dev-tools`
-image ships its own Podman so you can run molecule and nested containers from
-inside the dev container. The inner Podman uses `fuse-overlayfs` as its
+image ships its own Podman so you can run nested rootless containers from
+inside the dev container — the testing workflow is `ansible-playbook
+--check` / `--tags assert --check` runs against a nested container target.
+The inner Podman uses `fuse-overlayfs` as its
 storage driver, which needs `/dev/fuse` to create the overlay filesystem for
 nested container layers.
 
-Without it, any `podman build` or `molecule` invocation inside the dev
+Without it, any `podman build` or nested `podman run` invocation inside the dev
 container fails at the storage graph initialization step.
 
 ### `--security-opt unmask=/sys/fs/cgroup`
@@ -41,7 +43,7 @@ container fails at the storage graph initialization step.
 Makes the host's cgroup hierarchy visible inside the container at
 `/sys/fs/cgroup`. Podman masks `/sys/fs/cgroup` by default to prevent the
 container from reading or modifying host cgroup configuration. Nested
-containers (podman-in-podman, molecule with systemd) need to read the cgroup
+containers (podman-in-podman) need to read the cgroup
 tree to place themselves in a cgroup, so the mask must be lifted.
 
 ### `--userns=keep-id`
@@ -84,7 +86,7 @@ user namespace without requiring `CAP_SYS_ADMIN`.
 Grants `CAP_SYS_RESOURCE`, which allows the container to raise and override
 various resource limits (cgroup memory limits, `RLIMIT_NOFILE`, etc.). The
 Docker variant includes it so nested containers can adjust their own
-cgroup limits when running under systemd or molecule.
+cgroup limits when running under systemd.
 
 ### `--security-opt seccomp=unconfined`
 
@@ -144,7 +146,10 @@ and Docker variants set it to `true` because they use `containerUser: root`.
 ## Why the nested container needs what it needs
 
 The `community-ansible-dev-tools` image ships its own Podman so you can run
-molecule and nested containers from inside the dev container. Nested
+nested rootless containers from inside the dev container — the convergence
+testing workflow is `ansible-playbook --check` and
+`--tags assert --check` runs against a nested container target, never against
+the live host. Nested
 (inception) containers require:
 
 - **`/dev/fuse`** — the inner Podman's `fuse-overlayfs` storage driver

@@ -1,89 +1,56 @@
-# b08x.llmops whisper Role
+# `roles/tts`
 
-A brief description of the role goes here.
+Reserved hook for local speech pipelines on workstation hosts — Whisper transcription and Piper text-to-speech. The role currently ships only its fail-fast assertion scaffold: `tasks/main.yml` runs a debug preamble plus the gated `assert.yml` include and installs no packages. The Whisper transcription CLI itself is built by the standalone opt-in playbook [`playbooks/transcribe-cpp.yml`](../../playbooks/transcribe-cpp.yml).
 
-## Requirements
+## Invocation
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+Run the role through its dedicated playbook:
+
+```bash
+ansible-playbook playbooks/tts.yml
+```
+
+[`playbooks/tts.yml`](../../playbooks/tts.yml) targets `hosts: workstations`, runs unprivileged (`become: false`), and applies the role with `tags: ["tts", "llmops"]`. The playbook sets `gather_facts: false` and gathers fresh facts in a pre-task as the unprivileged connection user, so cached root-gathered facts from earlier plays never leak into the role's assertions.
+
+Run only the pre-flight assertions, without mutating:
+
+```bash
+ansible-playbook playbooks/tts.yml --tags "assert" --check
+```
+
+## Assert Gate
+
+`tasks/assert.yml` runs first, gated by `tts_assert_enabled | default(true) | bool` and tagged `["tts", "assert", "always"]`. It fails fast unless:
+
+- Ansible facts are gathered,
+- the host is RedHat-family (Fedora, AlmaLinux, Rocky, RedHat, CentOS).
+
+Standalone assertion runs are supported via `--tags assert` or `tasks_from: assert.yml`.
 
 ## Role Variables
 
+Defaults from [`defaults/main.yml`](defaults/main.yml):
+
 | Variable | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `tts_assert_enabled` | `true` | Gate pre-flight assertion tasks (`tasks/assert.yml`) to fail fast on invalid environments. |
+
+`meta/argument_specs.yml` declares the same single option.
 
 ## Tags
 
 | Tag | Scope | Description |
-|---|---|---|
+| --- | --- | --- |
 | `tts` | Role | Applies to all tasks within the `tts` role. |
+| `llmops` | Playbook | Group tag applied to the role by `playbooks/tts.yml`. |
 | `assert` | Validation | Executes pre-flight assertion tasks to validate system requirements. |
-| `always` | System | Preamble debug logging. |
+| `always` | System | Preamble debug and the assert include. |
 
+## Notes
 
-## Dependencies
-
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
-
-## Example Playbook
-
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
-
-```yaml
-- name: Execute tasks on servers
-  hosts: servers
-  roles:
-    - role: b08x.llmops.run
-      run_x: 42
-```
-
-Another way to consume this role would be:
-
-```yaml
-- name: Initialize the run role from b08x.llmops
-  hosts: servers
-  gather_facts: false
-  tasks:
-    - name: Trigger invocation of run role
-      ansible.builtin.include_role:
-        name: b08x.llmops.run
-      vars:
-        run_x: 42
-```
-
-## Role Idempotency
-
-Designation of the role as idempotent (True/False)
-
-## Role Atomicity
-
-Designation of the role as atomic if applicable (True/False)
-
-## Roll-back capabilities
-
-Define the roll-back capabilities of the role
-
-## Argument Specification
-
-Including an example of how to add an argument Specification file that validates the arguments provided to the role.
-
-```yaml
-argument_specs:
-  main:
-    short_description: Role description.
-    options:
-      string_arg1:
-        description: string argument description.
-        type: "str"
-        default: "x"
-        choices: ["x", "y"]
-```
+- The role carries empty `vars/`, `files/`, and `templates/` directories and a `tests/` inventory; no Whisper or Piper installation logic exists in the task surface yet. Treat this README's pipeline purpose as the reserved target surface, not implemented behavior.
+- The historical `b08x.llmops.whisper` provenance survives only in file header comments; the role lives in this repository and is not part of the standalone `llmops` collection.
 
 ## License
 
-<!-- TO-DO: Update the license to the one you want to use (delete this line after setting the license) -->
-BSD
-
-## Author Information
-
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+MIT (`meta/main.yml`)
