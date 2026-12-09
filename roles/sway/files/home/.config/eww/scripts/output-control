@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/eww-${UID:-$(id -u)}}"
 NO_AUTOLAYOUT_FLAG="${RUNTIME_DIR}/eww-outputs-no-autolayout"
 
 action="${1:-}"
@@ -11,7 +11,9 @@ arg="${3:-}"
 arg2="${4:-}"
 
 refresh_eww() {
-    if command -v eww >/dev/null 2>&1; then
+    # Only force-push when Sway IPC won't emit an output event
+    if [ "$action" = "toggle-autolayout" ] && command -v eww >/dev/null 2>&1; then
+        mkdir -p "$RUNTIME_DIR"
         eww update outputs_info="$("${SCRIPT_DIR}/daemons/outputs-status")" >/dev/null 2>&1 || true
     fi
 }
@@ -31,6 +33,7 @@ validate_int() {
 }
 
 if [ "$action" = "toggle-autolayout" ]; then
+    mkdir -p "$RUNTIME_DIR"
     if [ -e "$NO_AUTOLAYOUT_FLAG" ]; then
         rm -f "$NO_AUTOLAYOUT_FLAG"
     else
@@ -137,13 +140,13 @@ min_y = min(int((o.get("rect") or {}).get("y", 0)) - dy for o in active)
 if min_x < 0 or min_y < 0:
     # Place target at (0,0) and flow remaining outputs to its right
     cmds = [f"output {target} pos 0 0"]
-    cur_x = int(t_rect.get("width", 1920))
+    cur_x = max(1, int(t_rect.get("width", 0)) or 1920)
     for o in active:
         if o["name"] == target:
             continue
         r = o.get("rect") or {}
         cmds.append(f"output {o['name']} pos {cur_x} 0")
-        cur_x += int(r.get("width", 1920))
+        cur_x += max(1, int(r.get("width", 0)) or 1920)
 
 subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
 subprocess.run(["swaymsg", "focus", "output", target], capture_output=True, check=False)
@@ -234,7 +237,11 @@ elif preset == "primary-only":
     for o in others:
         cmds.append(f"output {o['name']} disable")
 elif preset == "external-only":
-    externals = [o for o in outs if o.get("name") and not o["name"].startswith("eDP")]
+    externals = [
+        o for o in outs
+        if o.get("name")
+        and not o["name"].startswith(("eDP", "HEADLESS-", "WL-"))
+    ]
     internals = [o for o in outs if o.get("name") and o["name"].startswith("eDP")]
     if not externals:
         sys.exit(0)

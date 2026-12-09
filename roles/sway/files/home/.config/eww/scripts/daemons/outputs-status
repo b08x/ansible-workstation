@@ -4,13 +4,15 @@ set -euo pipefail
 exec python3 - "$@" <<'EOF'
 import json
 import os
+import selectors
 import shutil
+import signal
 import subprocess
 import sys
 import time
 
 
-RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/eww-{os.getuid()}"
 NO_AUTOLAYOUT_FLAG = os.path.join(RUNTIME_DIR, "eww-outputs-no-autolayout")
 PREVIEW_W = 420
 PREVIEW_H = 120
@@ -79,8 +81,14 @@ def compute_preview_rects(outputs: list) -> None:
             continue
         pw = max(44, int(round(o["width"] * scale)))
         ph = max(28, int(round(o["height"] * scale)))
-        px = int(round(offset_x + (o["x"] - min_x) * scale))
-        py = int(round(offset_y + (o["y"] - min_y) * scale))
+        px = min(
+            PREVIEW_W - PREVIEW_PAD - pw,
+            max(PREVIEW_PAD, int(round(offset_x + (o["x"] - min_x) * scale))),
+        )
+        py = min(
+            PREVIEW_H - PREVIEW_PAD - ph,
+            max(PREVIEW_PAD, int(round(offset_y + (o["y"] - min_y) * scale))),
+        )
         o.update({"preview_x": px, "preview_y": py, "preview_w": pw, "preview_h": ph})
 
 
@@ -232,6 +240,8 @@ def notify_user(title: str, body: str) -> None:
 
 
 def open_layout_modal() -> None:
+    if subprocess.run(["pgrep", "-x", "swaylock"], capture_output=True, check=False).returncode == 0:
+        return
     manage_script = os.path.expanduser("~/.config/eww/scripts/manage")
     if not os.path.isfile(manage_script):
         return
@@ -247,6 +257,21 @@ def open_layout_modal() -> None:
 
 
 def run_listen() -> None:
+    active_proc = None
+
+    def _cleanup(_signum, _frame) -> None:
+        if active_proc is not None and active_proc.poll() is None:
+            active_proc.terminate()
+            try:
+                active_proc.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                active_proc.kill()
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, _cleanup)
+    signal.signal(signal.SIGINT, _cleanup)
+    signal.signal(signal.SIGHUP, _cleanup)
+
     hotplug_message = ""
     payload = build_payload(hotplug_message)
     emit(payload)
@@ -264,33 +289,57 @@ def run_listen() -> None:
             text=True,
             bufsize=1,
         )
+        active_proc = proc
         if proc.stdout is None:
             time.sleep(1)
             continue
 
-        for line in proc.stdout:
-            if not line.strip():
-                continue
-            payload = build_payload(hotplug_message)
-            curr_names = {o["name"] for o in payload["outputs"]}
-            added = sorted(curr_names - prev_names)
-            removed = sorted(prev_names - curr_names)
+        sel = selectors.DefaultSelector()
+        sel.register(proc.stdout, selectors.EVENT_READ)
+        try:
+            while proc.poll() is None:
+                if not sel.select(timeout=1.0):
+                    continue
+                first_line = proc.stdout.readline()
+                if not first_line:
+                    break
+                # Coalesce bursty dock/DPMS events over 150ms
+                deadline = time.monotonic() + 0.15
+                while True:
+                    rem = deadline - time.monotonic()
+                    if rem <= 0 or not sel.select(timeout=rem):
+                        break
+                    if not proc.stdout.readline():
+                        break
 
-            if added:
-                hotplug_message = f"Connected: {', '.join(added)}"
-                payload["hotplug_message"] = hotplug_message
-                notify_user("Display Connected", ", ".join(added))
-                if len(curr_names) > 1 and auto_layout_enabled():
-                    open_layout_modal()
-            elif removed:
-                hotplug_message = f"Disconnected: {', '.join(removed)}"
-                payload["hotplug_message"] = hotplug_message
-                notify_user("Display Disconnected", ", ".join(removed))
+                payload = build_payload(hotplug_message)
+                curr_names = {o["name"] for o in payload["outputs"]}
+                added = sorted(curr_names - prev_names)
+                removed = sorted(prev_names - curr_names)
 
-            prev_names = curr_names
-            emit(payload)
+                if added:
+                    hotplug_message = f"Connected: {', '.join(added)}"
+                    payload["hotplug_message"] = hotplug_message
+                    notify_user("Display Connected", ", ".join(added))
+                    if len(curr_names) > 1 and auto_layout_enabled():
+                        open_layout_modal()
+                elif removed:
+                    hotplug_message = f"Disconnected: {', '.join(removed)}"
+                    payload["hotplug_message"] = hotplug_message
+                    notify_user("Display Disconnected", ", ".join(removed))
 
-        proc.wait()
+                prev_names = curr_names
+                emit(payload)
+        finally:
+            sel.close()
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            active_proc = None
+
         time.sleep(1)
 
 
