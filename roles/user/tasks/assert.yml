@@ -85,12 +85,3 @@
       become: true
       become_user: "{{ user.name }}"
   tags: ["user", "assert", "always"]
-
-- name: Validate firstboot suite contracts
-  ansible.builtin.include_tasks:
-    file: assert_firstboot.yml
-    apply:
-      become: true
-      become_user: "{{ user.name }}"
-  when: user_firstboot_enabled | default(false) | bool
-  tags: ["user", "assert", "always"]

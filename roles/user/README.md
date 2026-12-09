@@ -60,53 +60,15 @@ The role runs at Layer 1 (Ansible machine orchestration) but installs strictly i
 
 | Task file               | Gate (default)                                  | Purpose                                                                                     |
 | ----------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `assert.yml`            | `user_assert_enabled` (`true`)                   | Fail-fast assertions: platform, package manager, identity, manifest shapes, firstboot manifest/conf contract, runs-as-expected-user            |
+| `assert.yml`            | `user_assert_enabled` (`true`)                   | Fail-fast assertions: platform, package manager, identity, manifest shapes, runs-as-expected-user            |
 | `uv.yml`                | `user_install_uv` (`true`)                       | `uv python install {{ user_uv_python_version }}`; `uv` expected on PATH, installed elsewhere |
 | `bun.yml`               | `user_install_bun` (`true`)                      | User-space Bun at `~/.bun/bin/bun`; skip-if-present guard                                   |
 | `go.yml`                | `user_install_go` (`true`)                       | System-first Go tree, user-space `~/.local/go` fallback; go/gofmt symlinked into `~/.local/bin`; final min-version assert |
 | `cargo.yml`             | `user_install_cargo` (`true`)                    | System-first cargo tree with rustup fallback; DNF-preferred crate installs; non-fatal per-crate failures (`--locked`) |
 | `gnome-extensions.yml`  | `user_install_gnome_extensions` (`desktop_environment == 'gnome'`) | Installs the 4-UUID set from extensions.gnome.org; non-fatal per-UUID failures; skips headless hosts |
 | `vscode-extensions.yml` | `user_install_vscode_extensions` (`false`)       | Opt-in management of the 68-entry list; CLI resolution: override → native `code` → `com.visualstudio.code` Flatpak → friendly skip |
-| `firstboot.yml`         | `user_firstboot_enabled` (`true`) | Deploys the 7-file two-stage firstboot suite (root context) and is the single writer of the machine pull marker |
 
-**Firstboot suite ownership.** `tasks/firstboot.yml` deploys the 7 files in
-`files/firstboot/` — synced byte-identical from the osbuild SSOT
-(`vendor/osbuild/roles/osbuild/files/firstboot/`) — to `/usr/local/bin` (×3),
-`/etc/xdg/autostart` (×1) and `/etc/profile.d` (×3), and writes the machine
-pull marker `~/.initial-firstboot` (the primary workstation user's home;
-root:root 0644, ISO-8601 timestamp — phase-4 amendment: root's home is
-unstat-able by the console user)
-after a full-tag pull only (`ansible_run_tags` gate; see
-`user_firstboot_marker_machine_tags`). The marker writer is stat-guarded
-(byte-stable on re-runs); `user_firstboot_marker_write: false` leaves the
-marker entirely alone, and `user_firstboot_marker_force: true` is its
-skip-if-present override — partial-tag runs never write it regardless. The
-include runs with `become: true, become_user: root` (ADR-6), unlike the rest
-of the dispatcher. The suite is `user`-scoped: `--tags firstboot,user` selects
-it (it no longer matches `base`). `assert.yml` extends the fail-fast gate to
-the firstboot surface: each `user_firstboot_files` entry must reference an
-existing source under `files/firstboot/` with an SSOT-shaped destination
-(`/usr/local/bin` 0755 or `/etc/profile.d`/`/etc/xdg/autostart` 0644), the
-marker path must be an absolute path ending in `.initial-firstboot` inside
-the workstation home — the phase-4 home-location amendment: `user.home` (or
-`/home/<user>`) is the one place the non-root console user can stat it, the
-marker being `root:root 0644` and written by the pull (`/root` is unstat-able
-by non-root users) — and, when present, `/etc/syncopated-user.conf` must parse
-a `WORKSTATION_USER=<account>` line.
-
-**Parity gate (`tests/check_firstboot_parity.yml`).** The suite must stay
-byte-identical to the osbuild SSOT; editing one side without the other turns
-this gate red with a named per-file diff:
-
-```bash
-ansible-playbook roles/user/tests/check_firstboot_parity.yml -i roles/user/tests/inventory
-```
-
-The playbook gates against the osbuild singleton working tree
-(`../../osbuild/roles/osbuild/files/firstboot/`, resolved relative to the
-playbook at runtime) and reports the pinned `vendor/osbuild` copy
-informationally only — that comparison stays red until the final submodule
-re-pin and is never a failure. The run is read-only (`--check` optional).
+> **Note:** The two-stage firstboot suite previously owned by this role has been moved to the standalone playbook [`playbooks/firstboot.yml`](../../playbooks/firstboot.yml) with its scripts in [`files/firstboot/`](../../files/firstboot/).
 
 **The two decision trees share one shape.** Each probes the system binary at `/usr/bin/go` / `/usr/bin/cargo` — never via PATH, which can mask the system one with a user-space install — probes `dnf info`, escalates once for a root DNF install, rescues, re-probes, then resolves and consumes the strategy in separate `set_fact` tasks. Go falls back to the official tarball at `~/.local/go`; cargo falls back to rustup, with a TMPDIR noexec guard that redirects builds to `~/.cargo/tmp`.
 
@@ -117,7 +79,7 @@ re-pin and is never a failure. The run is read-only (`--check` optional).
 
 ## 🔧 Key Variables
 
-All defaults live in `defaults/main.yml` with full parity with `meta/argument_specs.yml` (35 variables).
+All defaults live in `defaults/main.yml` with full parity with `meta/argument_specs.yml` (29 variables).
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -150,12 +112,6 @@ All defaults live in `defaults/main.yml` with full parity with `meta/argument_sp
 | `user_vscode_command` | `""` | Optional CLI override; empty = auto-detect |
 | `user_vscode_force_install` | `false` | Force extension re-installation |
 | `user_vscode_extensions` | 68-entry list | Marketplace extension manifest |
-| `user_firstboot_enabled` | `true` | Gate the 7-file two-stage firstboot suite |
-| `user_firstboot_files` | 7-entry list | The suite manifest (`{ src, dest, owner, group, mode }`); mirror of the osbuild SSOT injection table |
-| `user_firstboot_marker_path` | `{{ user.home \| default('/home/' ~ user.name) }}/.initial-firstboot` | Machine pull-success marker (this role is its single writer; lives in the workstation home — `/root` is unstat-able by non-root users) |
-| `user_firstboot_marker_write` | `true` | Escape hatch that leaves the marker untouched |
-| `user_firstboot_marker_force` | `false` | Skip-if-present override for the marker writer (re-stamps the timestamp) |
-| `user_firstboot_marker_machine_tags` | 14-tag list | Tag selection that counts a pull as full convergence for the marker gate |
 
 ### 🌐 Tier 1: Host & Domain Variables (`inventory/group_vars/all.yml`)
 

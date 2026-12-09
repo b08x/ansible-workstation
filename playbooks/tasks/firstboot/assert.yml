@@ -1,0 +1,132 @@
+---
+# Pre-flight assertions for standalone firstboot playbook (Fail-Fast Pattern)
+
+- name: Assert Ansible facts are gathered
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] is defined
+      - ansible_facts['distribution'] is defined
+    fail_msg: "Ansible facts must be gathered before executing firstboot. Ensure 'gather_facts: true' is set."
+    quiet: true
+  tags: ["firstboot", "assert", "always"]
+
+- name: Assert workstation user identity is defined
+  ansible.builtin.assert:
+    that:
+      - user is defined
+      - user.name is defined
+      - user.name | length > 0
+    fail_msg: "The firstboot playbook requires Tier 1 host variable 'user.name' to resolve the machine pull marker path."
+    quiet: true
+  tags: ["firstboot", "assert", "always"]
+
+- name: Assert workstation user home directory is valid
+  ansible.builtin.assert:
+    that:
+      - user.home is not defined or (user.home is defined and user.home.startswith('/'))
+    fail_msg: "When defined, 'user.home' must be an absolute path starting with '/'. Current value: '{{ user.home | default('') }}'."
+    quiet: true
+  tags: ["firstboot", "assert", "always"]
+
+- name: Assert firstboot suite manifest shape
+  ansible.builtin.assert:
+    that:
+      - firstboot_files | default([]) is sequence
+      - firstboot_files | default([]) is not string
+      - firstboot_files | default([]) | length > 0
+    fail_msg: >-
+      'firstboot_files' must be a non-empty list of { src, dest, owner,
+      group, mode } entries mirroring the osbuild blueprint injection table.
+    quiet: true
+  tags: ["firstboot", "assert", "always"]
+
+- name: Assert each firstboot entry references a real source file and a sane destination
+  ansible.builtin.assert:
+    that:
+      - item.src | default('') | length > 0
+      - lookup('ansible.builtin.fileglob', (playbook_dir | dirname) ~ '/files/firstboot/' ~ (item.src | default(''))) | length > 0
+      - item.dest | default('') is match('^/(usr/local/bin|etc/profile\.d|etc/xdg/autostart)/[^/]+$')
+      - item.owner | default('root') == 'root'
+      - item.dest | default('') is not match('^/usr/local/bin/') or item.mode | default('') == '0755'
+      - item.dest | default('') is not match('^/etc/') or item.mode | default('') == '0644'
+    fail_msg: >-
+      Invalid firstboot manifest entry {{ item }}: 'src' must name an existing
+      file under files/firstboot/, 'dest' must be a filename under
+      /usr/local/bin/ (mode 0755) or /etc/profile.d/ or /etc/xdg/autostart/
+      (mode 0644), owned by root.
+    quiet: true
+  loop: "{{ firstboot_files | default([]) }}"
+  loop_control:
+    label: "{{ item.src | default('?') }}"
+  tags: ["firstboot", "assert", "always"]
+
+- name: Assert the machine pull marker path is the home-based marker
+  vars:
+    _firstboot_expected_home: "{{ user.home | default('/home/' ~ user.name) }}"
+  ansible.builtin.assert:
+    that:
+      - firstboot_marker_path is defined
+      - firstboot_marker_path | default('') is match('^/[^/].*')
+      - (firstboot_marker_path | default('')).startswith(_firstboot_expected_home)
+      - firstboot_marker_path | default('') is match('^.*/\.initial-firstboot$')
+    fail_msg: >-
+      'firstboot_marker_path' must be an absolute path ending in
+      .initial-firstboot, inside the workstation home
+      ('{{ _firstboot_expected_home }}'); Current value:
+      '{{ firstboot_marker_path | default('') }}'.
+    quiet: true
+  tags: ["firstboot", "assert", "always"]
+
+- name: Stat the machine pull marker parent directory
+  ansible.builtin.stat:
+    path: "{{ firstboot_marker_path | dirname }}"
+  register: _firstboot_marker_dir_stat
+  tags: ["firstboot", "assert", "always"]
+
+- name: Assert the machine pull marker parent directory exists in the workstation home
+  ansible.builtin.assert:
+    that:
+      - _firstboot_marker_dir_stat.stat.exists | default(false)
+    fail_msg: >-
+      The machine pull marker '{{ firstboot_marker_path | default('') }}'
+      must live under an existing directory inside the workstation home —
+      its parent '{{ firstboot_marker_path | default('') | dirname }}'
+      is missing.
+    quiet: true
+  tags: ["firstboot", "assert", "always"]
+
+- name: Probe for the osbuild-baked workstation user conf
+  ansible.builtin.stat:
+    path: /etc/syncopated-user.conf
+  register: _firstboot_conf_stat
+  check_mode: false
+  tags: ["firstboot", "assert", "always"]
+
+- name: Read the osbuild-baked workstation user conf when present and readable
+  ansible.builtin.slurp:
+    src: /etc/syncopated-user.conf
+  register: _firstboot_conf
+  check_mode: false
+  when: _firstboot_conf_stat.stat.exists | default(false)
+  tags: ["firstboot", "assert", "always"]
+
+- name: Assert the osbuild-baked user conf honors the pre-flight contract when present
+  vars:
+    _firstboot_conf_name: >-
+      {{ (_firstboot_conf.content | default('')
+          | b64decode | regex_findall('(?m)^WORKSTATION_USER=(\S+)')
+          | first | default('', true)) | trim }}
+  ansible.builtin.assert:
+    that:
+      - _firstboot_conf_name | length > 0
+      - _firstboot_conf_name is match('^[a-z_][a-z0-9_-]{0,31}$')
+    fail_msg: >-
+      /etc/syncopated-user.conf is present but breaks the firstboot
+      pre-flight contract: it must carry a readable
+      'WORKSTATION_USER=<account>' line (baked 0644 by osbuild) so this
+      playbook and the pull resolve the same workstation user. Rebuild the
+      image or repair the conf on this host. Current parsed value:
+      '{{ _firstboot_conf_name | default('') }}'.
+    quiet: true
+  when: _firstboot_conf_stat.stat.exists | default(false)
+  tags: ["firstboot", "assert", "always"]

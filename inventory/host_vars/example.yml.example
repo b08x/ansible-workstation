@@ -758,23 +758,23 @@
 #   - google.google-antigravity
 #   - redhat.ansible
 #   - redhat.vscode-yaml
-# Deploy the 7-file two-stage firstboot suite
-# user_firstboot_enabled: true
-# Firstboot suite file entries ({ src, dest, owner, group, mode }; see roles/user/defaults/main.yml)
-# user_firstboot_files:
+# Deploy the 7-file two-stage firstboot suite (playbooks/firstboot.yml)
+# firstboot_enabled: true
+# Firstboot suite file entries ({ src, dest, owner, group, mode }; see playbooks/firstboot.yml)
+# firstboot_files:
 #   - src: syncopated-firstboot
 #     dest: /usr/local/bin/syncopated-firstboot
 #     owner: root
 #     group: root
 #     mode: "0755"
 # Machine pull-success marker path (written only on full-tag convergence)
-# user_firstboot_marker_path: "{{ user.home | default('/home/' ~ user.name) }}/.initial-firstboot"
+# firstboot_marker_path: "{{ user.home | default('/home/' ~ user.name) }}/.initial-firstboot"
 # Escape hatch to leave the machine marker untouched (e.g. dev hosts)
-# user_firstboot_marker_write: true
+# firstboot_marker_write: true
 # Rewrite the marker timestamp even when it already exists
-# user_firstboot_marker_force: false
-# Machine tags that, with the user tag, count as full convergence for marker gate
-# user_firstboot_marker_machine_tags:
+# firstboot_marker_force: false
+# Machine tags that, with the user/firstboot tag, count as full convergence for marker gate
+# firstboot_marker_machine_tags:
 #   - system
 #   - repos
 #   - cis

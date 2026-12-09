@@ -649,7 +649,15 @@
       tags: ["user"]
 
 # ==============================================================================
-# Play 5: AI Review & Terminal Multiplexer (Opt-in)
+# Play 5: Two-Stage Firstboot Suite (Root Privileged)
+# ==============================================================================
+- name: Two-Stage Firstboot Suite
+  ansible.builtin.import_playbook: playbooks/firstboot.yml
+  vars:
+    firstboot_target_hosts: "{{ target_hosts | default('all') }}"
+
+# ==============================================================================
+# Play 6: AI Review & Terminal Multiplexer (Opt-in)
 # ==============================================================================
 - name: AI Review & Terminal Multiplexer
   hosts: "{{ target_hosts | default('all') }}"
