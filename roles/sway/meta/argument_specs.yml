@@ -58,6 +58,7 @@ argument_specs:
           - catppuccin-latte
           - catppuccin-macchiato
           - catppuccin-mocha
+          - clinical-dark
           - dracula
           - matcha-blue
           - matcha-green
