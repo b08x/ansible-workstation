@@ -58,7 +58,9 @@
     - name: Execute rkvm role
       ansible.builtin.include_role:
         name: rkvm
-      when: rkvm_mode | default('none') != 'none'
+      when:
+        - rkvm_enabled | default(false) | bool
+        - rkvm_mode | default('none') != 'none'
       tags: ["rkvm", "assert"]
 
 - name: Post-flight Execution Assessment and Reboot Verification

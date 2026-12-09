@@ -13,7 +13,6 @@
   gather_facts: false
 
   vars:
-    firstboot_enabled: true
     firstboot_assert_enabled: true
 
     # The 7-file suite and its system destinations (mirror of the osbuild
@@ -80,7 +79,9 @@
   pre_tasks:
     - name: Gather facts when not already populated
       ansible.builtin.setup:
-      when: ansible_facts['distribution'] is not defined
+      when:
+        - firstboot_enabled | default(false) | bool
+        - ansible_facts['distribution'] is not defined
       tags: ["always", "firstboot", "assert"]
 
     - name: Probe for global group variables
@@ -88,12 +89,15 @@
         path: "{{ playbook_dir }}/../inventory/group_vars/all.yml"
       register: _firstboot_group_vars_stat
       check_mode: false
+      when: firstboot_enabled | default(false) | bool
       tags: ["always", "firstboot", "assert"]
 
     - name: Load global group variables when user is not defined
       ansible.builtin.include_vars:
         file: "{{ playbook_dir }}/../inventory/group_vars/all.yml"
-      when: (_firstboot_group_vars_stat.stat.exists | default(false)) and (user is not defined)
+      when:
+        - firstboot_enabled | default(false) | bool
+        - (_firstboot_group_vars_stat.stat.exists | default(false)) and (user is not defined)
       tags: ["always", "firstboot", "assert"]
 
     - name: Probe for the osbuild-baked workstation user conf during user resolution
@@ -101,13 +105,16 @@
         path: /etc/syncopated-user.conf
       register: _firstboot_preflight_conf_stat
       check_mode: false
+      when: firstboot_enabled | default(false) | bool
       tags: ["always", "firstboot", "assert"]
 
     - name: Read the osbuild-baked workstation user conf during user resolution
       ansible.builtin.slurp:
         src: /etc/syncopated-user.conf
       register: _firstboot_preflight_conf
-      when: _firstboot_preflight_conf_stat.stat.exists | default(false)
+      when:
+        - firstboot_enabled | default(false) | bool
+        - _firstboot_preflight_conf_stat.stat.exists | default(false)
       check_mode: false
       tags: ["always", "firstboot", "assert"]
 
@@ -126,14 +133,16 @@
           {{ (_firstboot_preflight_conf.content | default('')
               | b64decode | regex_findall('(?m)^WORKSTATION_USER=(\S+)')
               | first | default('', true)) | trim }}
-      when: _firstboot_preflight_conf_name | default('', true) | trim | length > 0
+      when:
+        - firstboot_enabled | default(false) | bool
+        - _firstboot_preflight_conf_name | default('', true) | trim | length > 0
       tags: ["always", "firstboot", "assert"]
 
     - name: Validate firstboot suite contracts
       ansible.builtin.include_tasks:
         file: tasks/firstboot/assert.yml
       when:
-        - firstboot_enabled | default(true) | bool
+        - firstboot_enabled | default(false) | bool
         - firstboot_assert_enabled | default(true) | bool
       tags: ["firstboot", "assert", "always"]
 
@@ -148,11 +157,11 @@
       loop: "{{ firstboot_files }}"
       loop_control:
         label: "{{ item.dest | dirname }}"
-      when: firstboot_enabled | default(true) | bool
+      when: firstboot_enabled | default(false) | bool
       tags: ["firstboot"]
 
     - name: Deploy the firstboot suite
-      when: firstboot_enabled | default(true) | bool
+      when: firstboot_enabled | default(false) | bool
       tags: ["firstboot"]
       block:
         - name: Install the firstboot suite files
@@ -182,7 +191,7 @@
       ansible.builtin.stat:
         path: "{{ firstboot_marker_path }}"
       register: _firstboot_marker_stat
-      when: firstboot_enabled | default(true) | bool
+      when: firstboot_enabled | default(false) | bool
       tags: ["firstboot"]
 
     - name: Write the pull-success machine marker (root:root 0644, ISO-8601 timestamp)
@@ -199,7 +208,7 @@
              or ((('firstboot' in ansible_run_tags) or ('user' in ansible_run_tags))
                  and (_firstboot_machine_tags_selected | length > 0)) }}
       when:
-        - firstboot_enabled | default(true) | bool
+        - firstboot_enabled | default(false) | bool
         - firstboot_marker_write | default(true) | bool
         - firstboot_marker_force | default(false) | bool or not (_firstboot_marker_stat.stat.exists | default(false))
         - _firstboot_full_tag_run | bool
