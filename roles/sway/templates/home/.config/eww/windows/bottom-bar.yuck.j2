@@ -24,15 +24,39 @@
          :halign "start"
          :spacing 10
       (button :class "menu-button"
+              :visible {!capture_info.recording}
               :onclick "rofi -show drun &"
               "{{ sway_eww_menu_icon }}")
-      (workspaces))
+      (workspaces)
+      (button :class "status-pill systems-pill"
+              :visible {!capture_info.recording}
+              :onclick "~/.config/eww/scripts/manage toggle sidebar &"
+              :tooltip "Runtime: ${containers_info.runtime} | GPU VRAM: ${gpu_info.vram}"
+        (status-pill-content
+          :icon "󰒋"
+          :text "${containers_info.count} ctr • ${kvm_info.vms} vm • ${gpu_info.util}")))
 
     (box :class "bar-center"
          :orientation "horizontal"
          :space-evenly false
          :halign "center"
+         :spacing 8
+      (button :class "status-pill capture-pill"
+              :visible {!capture_info.recording && capture_info.photo}
+              :onclick "~/.config/eww/scripts/screen-capture photo &"
+              :tooltip "Take screenshot (All screens / Window / Region)"
+        (status-pill-content
+          :icon "󰄀"
+          :text "Shot"))
+      (button :class "status-pill rec-pill ${capture_info.recording ? 'recording' : ''}"
+              :visible {capture_info.video}
+              :onclick "~/.config/eww/scripts/screen-capture video &"
+              :tooltip "${capture_info.recording ? 'Stop screen recording' : 'Start screen recording'}"
+        (status-pill-content
+          :icon "${capture_info.recording ? '●' : '󰑊'}"
+          :text "${capture_info.recording ? 'REC • ' + audio_info.source.volume : 'Record'}"))
       (button :class "clock-btn"
+              :visible {!capture_info.recording}
               :onclick "~/.config/eww/scripts/manage toggle calendar-popup &"
         (label :class "clock-text" :text "${time_info}  •  ${date_info}")))
 
@@ -42,12 +66,13 @@
          :halign "end"
          :spacing 8
       (systray :class "systray"
+               :visible {!capture_info.recording}
                :orientation "h"
                :spacing 6
                :icon-size 16
                :prepend-new true)
       (box :class "status-pill battery-pill"
-           :visible {battery_info.present}
+           :visible {!capture_info.recording && battery_info.present}
            :orientation "horizontal"
            :space-evenly false
            :tooltip "${battery_info.tooltip}"
@@ -55,18 +80,20 @@
                :text "${battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}")
         (label :class "status-text" :text "${battery_info.capacity}%"))
       (button :class "status-pill net-pill"
+              :visible {!capture_info.recording}
               :onclick "~/.config/eww/scripts/manage toggle network-popup &"
               :tooltip "${net_info.name} (${net_info.status})"
         (label :class "status-icon"
                :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"))
       (button :class "status-pill ai-usage-pill ${ai_usage_info.status_level}"
+              :visible {!capture_info.recording}
               :onclick "~/.config/eww/scripts/manage toggle ai-usage-popup &"
               :tooltip "${ai_usage_info.tooltip}"
         (status-pill-content
           :icon "󰚩"
           :text "${ai_usage_info.bar_text}"))
       (button :class "status-pill outputs-pill"
-              :visible {outputs_info.available}
+              :visible {!capture_info.recording && outputs_info.available}
               :onclick "~/.config/eww/scripts/manage toggle outputs-popup &"
               :tooltip "Displays: ${outputs_info.summary}"
         (status-pill-content

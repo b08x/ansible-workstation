@@ -23,8 +23,8 @@
     state: restarted
   when:
     - gnome_manage_display_manager | default(true) | bool
-    - ansible_service_mgr == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - _gnome_dm_seat_sessions.stdout | default('') | trim | length == 0
   listen: "Restart GDM"
 

@@ -7,7 +7,7 @@
 
 - name: Resolve herdr platform asset key
   ansible.builtin.set_fact:
-    _herdr_asset_key: "{{ _herdr_os_map[ansible_system] }}-{{ _herdr_arch_map[ansible_architecture] }}"
+    _herdr_asset_key: "{{ _herdr_os_map[ansible_facts['system']] }}-{{ _herdr_arch_map[ansible_facts['architecture']] }}"
   when: not _herdr_bin_stat.stat.exists or (herdr_force_install | default(false) | bool)
   tags: ["herdr", "ai-review", "install"]
 

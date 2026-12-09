@@ -27,6 +27,6 @@
     name: sshd
     enabled: true
     state: started
-  when: ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+  when: ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
   ignore_errors: "{{ ansible_check_mode }}"
   tags: ["cis", "hardening", "sshd"]

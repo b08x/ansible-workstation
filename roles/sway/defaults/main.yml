@@ -13,7 +13,7 @@ sway_app_grid_enabled: false
 sway_font: "pango:monospace 10"
 
 # Aphelion Systems Engineering Theme & Compositor Settings
-sway_compositor: "{{ 'swayfx' if ansible_distribution == 'Fedora' else 'sway' }}"
+sway_compositor: "{{ 'swayfx' if ansible_facts['distribution'] == 'Fedora' else 'sway' }}"
 sway_bar_engine: "waybar"
 sway_theme: "aphelion"
 sway_gtk_theme: ""
@@ -65,6 +65,11 @@ sway_environment_vars:
   SDL_VIDEODRIVER: "wayland"
   _JAVA_AWT_WM_NONREPARENTING: "1"
 
+# Chromium / Electron native Wayland Ozone flags
+sway_ozone_flags:
+  - "--ozone-platform-hint=auto"
+  - "--enable-features=WaylandWindowDecorations"
+
 # Audio and volume management (WirePlumber / PipeWire)
 sway_volume_step: 5
 sway_volume_limit: "1.0"
@@ -106,8 +111,19 @@ sway_eww_dictation_paste_command: ""
 sway_eww_dictation_postprocess_command: ""
 
 # EWW menu button icon (distro-driven)
-sway_eww_menu_icon: "{{ '󰻛' if ansible_distribution == 'Fedora' else '󰣇' }}"
+sway_eww_menu_icon: "{{ '󰻛' if ansible_facts['distribution'] == 'Fedora' else '󰣇' }}"
 
 # SSH agent systemd user socket
 sway_ssh_agent_enabled: true
 sway_ssh_agent_socket: "gcr-ssh-agent.socket"
+
+# Screen capture recording defaults (edit-friendly CFR output)
+sway_screen_capture_profile: "h264"
+sway_screen_capture_fps: 60
+sway_screen_capture_crf: 14
+sway_screen_capture_preset: "veryfast"
+sway_screen_capture_gop: 1
+sway_screen_capture_pix_fmt: "yuv420p"
+sway_screen_capture_prores_profile: 2
+sway_screen_capture_audio_codec: "pcm_s16le"
+sway_screen_capture_audio_sample_rate: 48000

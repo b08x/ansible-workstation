@@ -30,6 +30,9 @@
 - name: User Workstation Setup
   ansible.builtin.import_playbook: user.yml
 
+- name: Two-Stage Firstboot Suite
+  ansible.builtin.import_playbook: firstboot.yml
+
 - name: AI Review & Terminal Multiplexer (Opt-in)
   hosts: "{{ target_hosts | default('workstations') }}"
   become: false

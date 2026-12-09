@@ -17,3 +17,7 @@ galaxy_info:
     - rkvm
 
 dependencies: []
+
+collections:
+  - ansible.posix
+  - community.general

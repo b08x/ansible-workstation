@@ -167,6 +167,34 @@ menu {
       color: $x2;
     }
 
+    .systems-pill {
+      background-color: rgba($x6, 0.14);
+      .status-icon {
+        color: $x6;
+      }
+    }
+
+    .capture-pill .status-icon {
+      color: $x5;
+    }
+
+    .rec-pill {
+      background-color: rgba($x5, 0.16);
+      .status-icon {
+        color: $x5;
+      }
+
+      &.recording {
+        background-color: rgba($urgent, 0.22);
+        border: 1px solid $urgent;
+        .status-icon,
+        .status-text {
+          color: $urgent;
+          font-weight: bold;
+        }
+      }
+    }
+
     .ai-usage-pill {
       &.warn .status-icon,
       &.warn .status-text {

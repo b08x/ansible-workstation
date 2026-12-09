@@ -1,0 +1,61 @@
+---
+# tasks file for systemd-oomd policy in roles/tuning
+
+- name: Configure systemd-oomd memory pressure policy
+  tags: ["tuning", "oomd"]
+  block:
+    - name: Check if systemd-oomd unit exists
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/systemd-oomd.service
+      register: _tuning_oomd_unit
+
+    - name: Ensure systemd-oomd and compositor protection drop-in directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - /etc/systemd/oomd.conf.d
+        - /etc/systemd/system/greetd.service.d
+
+    - name: Install systemd-oomd policy drop-in
+      ansible.builtin.template:
+        src: etc/systemd/oomd.conf.d/10-tuning.conf.j2
+        dest: /etc/systemd/oomd.conf.d/10-tuning.conf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: false
+      notify: Restart systemd-oomd
+
+    - name: Install greetd OOM protection drop-in
+      ansible.builtin.template:
+        src: etc/systemd/system/greetd.service.d/10-oomd-protect.conf.j2
+        dest: /etc/systemd/system/greetd.service.d/10-oomd-protect.conf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: false
+      notify: Reload systemd
+
+    - name: Enable and start systemd-oomd service
+      ansible.builtin.systemd:
+        name: systemd-oomd
+        enabled: true
+        state: started
+      when:
+        - ansible_facts['service_mgr'] == 'systemd'
+        - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+        - _tuning_oomd_unit.stat.exists | default(false)
+  rescue:
+    - name: Report systemd-oomd configuration failure
+      ansible.builtin.debug:
+        msg: >-
+          Failed to configure systemd-oomd policy. Verify systemd-oomd is available
+          and drop-in directories under /etc/systemd/ are writable.
+
+    - name: Fail the play on systemd-oomd configuration failure
+      ansible.builtin.fail:
+        msg: "systemd-oomd configuration failed - see the preceding task output."

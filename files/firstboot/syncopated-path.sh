@@ -18,7 +18,14 @@
 #   - /usr/share/Modules/bin, /usr/lib64/ccache (environment-modules — not installed)
 #   - ~/Tools/bin, ~/Workspace/bin              (ad-hoc — yadm Layer 2 concern)
 
-PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/go/bin:$HOME/.bun/bin:/usr/local/bin:/usr/bin:/bin"
+_syncopated_base_path="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/go/bin:$HOME/.bun/bin:/usr/local/bin:/usr/bin:/bin"
+case ":${PATH:-}:" in
+  *":/usr/local/cuda/bin:"*)
+    _syncopated_base_path="/usr/local/cuda/bin:$_syncopated_base_path"
+    ;;
+esac
+PATH="$_syncopated_base_path${PATH:+:$PATH}"
+unset _syncopated_base_path
 export PATH
 
 # Re-apply rbenv shims when /etc/profile.d/rbenv.sh ran earlier in collation order.

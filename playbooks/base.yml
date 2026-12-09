@@ -24,15 +24,22 @@
     - name: Display ansible_distribution
       ansible.builtin.debug:
         msg: |
-          The host {{ inventory_hostname }} has {{ ansible_distribution }} installed,
-          which belongs to the {{ ansible_os_family }} OS family. Connected as {{ ansible_user }}
+          The host {{ inventory_hostname }} has {{ ansible_facts['distribution'] }} installed,
+          which belongs to the {{ ansible_facts['os_family'] }} OS family. Connected as {{ ansible_user }}
       tags: ["always"]
 
-    - name: Symlink /etc/os-release to /etc/system-release
+    - name: Check /etc/system-release status
+      ansible.builtin.stat:
+        path: /etc/system-release
+      register: _base_system_release
+      tags: ["base"]
+
+    - name: Symlink /etc/os-release to /etc/system-release when absent
       ansible.builtin.file:
         src: /etc/os-release
         dest: /etc/system-release
         state: link
+      when: not (_base_system_release.stat.exists | default(false))
       tags: ["base"]
 
     - name: Perform hardware capability auto-detection

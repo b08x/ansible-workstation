@@ -8,7 +8,7 @@ ConditionVirtualization=!container
 
 [Service]
 Type=oneshot
-{% if ansible_distribution == "Fedora" %}
+{% if ansible_facts['distribution'] == "Fedora" %}
 EnvironmentFile=-/etc/cpupower-service.conf
 ExecStart=/usr/libexec/cpupower
 {% else %}

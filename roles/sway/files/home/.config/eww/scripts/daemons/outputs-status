@@ -4,13 +4,15 @@ set -euo pipefail
 exec python3 - "$@" <<'EOF'
 import json
 import os
+import selectors
 import shutil
+import signal
 import subprocess
 import sys
 import time
 
 
-RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/eww-{os.getuid()}"
 NO_AUTOLAYOUT_FLAG = os.path.join(RUNTIME_DIR, "eww-outputs-no-autolayout")
 PREVIEW_W = 420
 PREVIEW_H = 120
@@ -77,10 +79,10 @@ def compute_preview_rects(outputs: list) -> None:
         if not o["active"] or o["width"] <= 0 or o["height"] <= 0:
             o.update({"preview_x": 0, "preview_y": 0, "preview_w": 0, "preview_h": 0})
             continue
-        pw = max(44, int(round(o["width"] * scale)))
-        ph = max(28, int(round(o["height"] * scale)))
-        px = int(round(offset_x + (o["x"] - min_x) * scale))
-        py = int(round(offset_y + (o["y"] - min_y) * scale))
+        px = max(PREVIEW_PAD, int(round(offset_x + (o["x"] - min_x) * scale)))
+        py = max(PREVIEW_PAD, int(round(offset_y + (o["y"] - min_y) * scale)))
+        pw = min(max(16, int(round(o["width"] * scale))), max(16, PREVIEW_W - PREVIEW_PAD - px))
+        ph = min(max(12, int(round(o["height"] * scale))), max(12, PREVIEW_H - PREVIEW_PAD - py))
         o.update({"preview_x": px, "preview_y": py, "preview_w": pw, "preview_h": ph})
 
 
@@ -231,7 +233,40 @@ def notify_user(title: str, body: str) -> None:
         pass
 
 
+def _node_is_fullscreen(node: dict) -> bool:
+    if int(node.get("fullscreen_mode") or 0) != 0:
+        return True
+    for key in ("nodes", "floating_nodes"):
+        for child in node.get(key) or []:
+            if _node_is_fullscreen(child):
+                return True
+    return False
+
+
+def _has_fullscreen_window() -> bool:
+    if not shutil.which("swaymsg"):
+        return False
+    try:
+        res = subprocess.run(
+            ["swaymsg", "-r", "-t", "get_tree"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        if res.returncode != 0 or not res.stdout.strip():
+            return False
+        tree = json.loads(res.stdout)
+        return _node_is_fullscreen(tree)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+
+
 def open_layout_modal() -> None:
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "swaylock"], capture_output=True, check=False).returncode == 0:
+        return
+    if _has_fullscreen_window():
+        return
     manage_script = os.path.expanduser("~/.config/eww/scripts/manage")
     if not os.path.isfile(manage_script):
         return
@@ -246,11 +281,40 @@ def open_layout_modal() -> None:
         pass
 
 
+def _is_physical_output(name: str) -> bool:
+    return not name.startswith(("HEADLESS-", "WL-"))
+
+
 def run_listen() -> None:
+    active_proc = None
+
+    def _cleanup(_signum, _frame) -> None:
+        if active_proc is not None and active_proc.poll() is None:
+            active_proc.terminate()
+            try:
+                active_proc.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                active_proc.kill()
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, _cleanup)
+    signal.signal(signal.SIGINT, _cleanup)
+    signal.signal(signal.SIGHUP, _cleanup)
+
     hotplug_message = ""
+    hotplug_expires_at = 0.0
+    last_emitted = None
+
+    def emit_if_changed(p: dict) -> None:
+        nonlocal last_emitted
+        serialized = json.dumps(p)
+        if serialized != last_emitted:
+            print(serialized, flush=True)
+            last_emitted = serialized
+
     payload = build_payload(hotplug_message)
-    emit(payload)
-    prev_names = {o["name"] for o in payload["outputs"]}
+    emit_if_changed(payload)
+    prev_names = {o["name"] for o in payload["outputs"] if _is_physical_output(o["name"])}
 
     while True:
         if not shutil.which("swaymsg"):
@@ -264,33 +328,65 @@ def run_listen() -> None:
             text=True,
             bufsize=1,
         )
+        active_proc = proc
         if proc.stdout is None:
             time.sleep(1)
             continue
 
-        for line in proc.stdout:
-            if not line.strip():
-                continue
-            payload = build_payload(hotplug_message)
-            curr_names = {o["name"] for o in payload["outputs"]}
-            added = sorted(curr_names - prev_names)
-            removed = sorted(prev_names - curr_names)
+        sel = selectors.DefaultSelector()
+        sel.register(proc.stdout, selectors.EVENT_READ)
+        try:
+            while proc.poll() is None:
+                if not sel.select(timeout=1.0):
+                    if hotplug_message and time.monotonic() >= hotplug_expires_at:
+                        hotplug_message = ""
+                        emit_if_changed(build_payload(hotplug_message))
+                    continue
+                first_line = proc.stdout.readline()
+                if not first_line:
+                    break
+                # Trailing debounce (150ms quiet window, 500ms max) for bursty dock/DPMS events
+                max_deadline = time.monotonic() + 0.50
+                while True:
+                    rem = min(0.15, max_deadline - time.monotonic())
+                    if rem <= 0 or not sel.select(timeout=rem):
+                        break
+                    if not proc.stdout.readline():
+                        break
 
-            if added:
-                hotplug_message = f"Connected: {', '.join(added)}"
-                payload["hotplug_message"] = hotplug_message
-                notify_user("Display Connected", ", ".join(added))
-                if len(curr_names) > 1 and auto_layout_enabled():
-                    open_layout_modal()
-            elif removed:
-                hotplug_message = f"Disconnected: {', '.join(removed)}"
-                payload["hotplug_message"] = hotplug_message
-                notify_user("Display Disconnected", ", ".join(removed))
+                if hotplug_message and time.monotonic() >= hotplug_expires_at:
+                    hotplug_message = ""
 
-            prev_names = curr_names
-            emit(payload)
+                payload = build_payload(hotplug_message)
+                curr_names = {o["name"] for o in payload["outputs"] if _is_physical_output(o["name"])}
+                added = sorted(curr_names - prev_names)
+                removed = sorted(prev_names - curr_names)
 
-        proc.wait()
+                if added:
+                    hotplug_message = f"Connected: {', '.join(added)}"
+                    hotplug_expires_at = time.monotonic() + 8.0
+                    payload["hotplug_message"] = hotplug_message
+                    notify_user("Display Connected", ", ".join(added))
+                    if len(curr_names) > 1 and auto_layout_enabled():
+                        open_layout_modal()
+                elif removed:
+                    hotplug_message = f"Disconnected: {', '.join(removed)}"
+                    hotplug_expires_at = time.monotonic() + 8.0
+                    payload["hotplug_message"] = hotplug_message
+                    notify_user("Display Disconnected", ", ".join(removed))
+
+                prev_names = curr_names
+                emit_if_changed(payload)
+        finally:
+            sel.close()
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            active_proc = None
+
         time.sleep(1)
 
 

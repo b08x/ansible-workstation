@@ -1,0 +1,14 @@
+[Unit]
+Description=Kanshi Dynamic Display Configuration for Sway Session
+PartOf=graphical-session.target sway-session.target
+After=sway-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/kanshi
+ExecReload=/usr/bin/kanshictl reload
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=sway-session.target

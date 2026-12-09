@@ -20,16 +20,16 @@ Description=RealtimeKit Scheduling Policy Service
 
 [Service]
 EnvironmentFile=/etc/rtkit.conf
-{% if ansible_distribution == "Archlinux" %}
+{% if ansible_facts['distribution'] == "Archlinux" %}
 ExecStart=/usr/lib/rtkit-daemon $ARG1 $ARG2 $ARG3 $ARG4
 {% endif %}
-{% if ansible_os_family == "RedHat" %}
+{% if ansible_facts['os_family'] == "RedHat" %}
 ExecStart=/usr/libexec/rtkit-daemon $ARG1 $ARG2 $ARG3 $ARG4
 {% endif %}
 Type=dbus
 BusName=org.freedesktop.RealtimeKit1
 NotifyAccess=main
-{% if ansible_distribution == "Archlinux" %}
+{% if ansible_facts['distribution'] == "Archlinux" %}
 CapabilityBoundingSet=CAP_SYS_NICE CAP_DAC_READ_SEARCH CAP_SYS_CHROOT CAP_SETGID CAP_SETUID
 {% endif %}
 PrivateNetwork=yes

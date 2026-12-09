@@ -7,7 +7,7 @@
   tags: ["rkvm", "assert", "always"]
 
 - name: Include distribution package variables
-  ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
+  ansible.builtin.include_vars: "{{ ansible_facts['distribution'] }}.yml"
   when: rkvm_mode != 'none'
   tags: ["rkvm", "distro"]
 

@@ -1,0 +1,8 @@
+[Service]
+EnvironmentFile=/etc/rtkit.conf
+ExecStart=
+{% if ansible_facts['distribution'] == "Archlinux" %}
+ExecStart=/usr/lib/rtkit-daemon $ARG1 $ARG2 $ARG3 $ARG4
+{% elif ansible_facts['os_family'] == "RedHat" %}
+ExecStart=/usr/libexec/rtkit-daemon $ARG1 $ARG2 $ARG3 $ARG4
+{% endif %}

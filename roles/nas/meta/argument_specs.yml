@@ -40,7 +40,7 @@ argument_specs:
       nas_nfs_domain:
         type: str
         description: NFSv4 ID mapping domain.
-        default: "{{ ansible_domain | default('localdomain') }}"
+        default: "{{ ansible_facts['domain'] | default('localdomain') }}"
       nas_nfs_allowed_networks:
         type: list
         elements: str
@@ -100,7 +100,7 @@ argument_specs:
       nas_samba_netbios_name:
         type: str
         description: Samba NetBIOS hostname.
-        default: "{{ ansible_hostname | upper }}"
+        default: "{{ ansible_facts['hostname'] | upper }}"
       nas_samba_server_min_protocol:
         type: str
         description: Minimum SMB server protocol level.

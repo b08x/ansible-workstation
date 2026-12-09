@@ -37,7 +37,7 @@ argument_specs:
         description: Font definition string used by Sway window titlebars and UI.
       sway_compositor:
         type: str
-        default: "{{ 'swayfx' if ansible_distribution == 'Fedora' else 'sway' }}"
+        default: "{{ 'swayfx' if ansible_facts['distribution'] == 'Fedora' else 'sway' }}"
         choices:
           - "swayfx"
           - "sway"
@@ -58,6 +58,7 @@ argument_specs:
           - catppuccin-latte
           - catppuccin-macchiato
           - catppuccin-mocha
+          - clinical-dark
           - dracula
           - matcha-blue
           - matcha-green
@@ -177,6 +178,13 @@ argument_specs:
           SDL_VIDEODRIVER: "wayland"
           _JAVA_AWT_WM_NONREPARENTING: "1"
         description: Key-value map of Wayland and desktop session environment variables.
+      sway_ozone_flags:
+        type: list
+        elements: str
+        default:
+          - "--ozone-platform-hint=auto"
+          - "--enable-features=WaylandWindowDecorations"
+        description: Native Wayland Ozone flags written to chrome-flags.conf and code-flags.conf.
       sway_volume_step:
         type: int
         default: 5
@@ -268,7 +276,7 @@ argument_specs:
       sway_eww_menu_icon:
         type: str
         default: >-
-          {{ '󰻛' if ansible_distribution == 'Fedora' else '󰣇' }}
+          {{ '󰻛' if ansible_facts['distribution'] == 'Fedora' else '󰣇' }}
         description: Menu button glyph for EWW bar (distro-driven - Fedora uses U+F0EDB, others use U+F08C7).
       sway_ssh_agent_enabled:
         type: bool
@@ -278,3 +286,47 @@ argument_specs:
         type: str
         default: "gcr-ssh-agent.socket"
         description: Systemd user socket unit name to enable for user.name.
+      sway_screen_capture_profile:
+        type: str
+        default: "h264"
+        choices:
+          - h264
+          - prores
+        description: Screen capture encoding profile ('h264' for high-quality intra/short-GOP H.264 in MKV, 'prores' for Apple ProRes 422 in MOV).
+      sway_screen_capture_fps:
+        type: int
+        default: 60
+        description: Constant frame rate (CFR) for wf-recorder screen capture.
+      sway_screen_capture_crf:
+        type: int
+        default: 14
+        description: Constant Rate Factor (CRF) quality for libx264 screen capture (lower is higher quality).
+      sway_screen_capture_preset:
+        type: str
+        default: "veryfast"
+        description: libx264 encoding speed preset for real-time screen capture.
+      sway_screen_capture_gop:
+        type: int
+        default: 1
+        description: Keyframe interval (GOP size) for libx264; 1 produces all-intra frames for frame-exact editing.
+      sway_screen_capture_pix_fmt:
+        type: str
+        default: "yuv420p"
+        description: Pixel format for libx264 screen capture.
+      sway_screen_capture_prores_profile:
+        type: int
+        default: 2
+        choices:
+          - 0
+          - 1
+          - 2
+          - 3
+        description: ProRes profile integer for prores_ks (0=proxy, 1=lt, 2=standard, 3=hq).
+      sway_screen_capture_audio_codec:
+        type: str
+        default: "pcm_s16le"
+        description: Audio codec for screen capture when audio input is enabled.
+      sway_screen_capture_audio_sample_rate:
+        type: int
+        default: 48000
+        description: Audio sample rate in Hz for screen capture when audio input is enabled.

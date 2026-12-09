@@ -24,13 +24,13 @@
         (
           [
             'https://negativo17.org/repos/nvidia/'
-            ~ (('fedora-' ~ ansible_distribution_major_version)
-               if ansible_distribution == 'Fedora'
-               else 'epel-' ~ ansible_distribution_major_version) ~ '/x86_64/',
+            ~ (('fedora-' ~ ansible_facts['distribution_major_version'])
+               if ansible_facts['distribution'] == 'Fedora'
+               else 'epel-' ~ ansible_facts['distribution_major_version']) ~ '/x86_64/',
             'https://negativo17.org/repos/multimedia/'
-            ~ (('fedora-' ~ ansible_distribution_major_version)
-               if ansible_distribution == 'Fedora'
-               else 'epel-' ~ ansible_distribution_major_version) ~ '/x86_64/'
+            ~ (('fedora-' ~ ansible_facts['distribution_major_version'])
+               if ansible_facts['distribution'] == 'Fedora'
+               else 'epel-' ~ ansible_facts['distribution_major_version']) ~ '/x86_64/'
           ]
           + (_gpu_provider_url_scan.stdout_lines | default([]))
         ) | unique

@@ -8,7 +8,7 @@
     disable_gpg_check: true
   when:
     - gpu_nvidia_ensure_rpmfusion | default(true) | bool
-    - ansible_distribution == 'Fedora'
+    - ansible_facts['distribution'] == 'Fedora'
   tags: ["gpu", "nvidia"]
 
 - name: Ensure RPM Fusion Non-Free repository is installed (Fedora)
@@ -18,20 +18,20 @@
     disable_gpg_check: true
   when:
     - gpu_nvidia_ensure_rpmfusion | default(true) | bool
-    - ansible_distribution == 'Fedora'
+    - ansible_facts['distribution'] == 'Fedora'
   tags: ["gpu", "nvidia"]
 
 - name: Ensure RPM Fusion repositories are installed (Enterprise Linux)
   ansible.builtin.dnf:
     name:
-      - "https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-{{ ansible_distribution_major_version }}.noarch.rpm"
-      - "https://mirrors.rpmfusion.org/nonfree/el/rpmfusion-nonfree-release-{{ ansible_distribution_major_version }}.noarch.rpm"
+      - "https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+      - "https://mirrors.rpmfusion.org/nonfree/el/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
     state: present
     disable_gpg_check: true
   when:
     - gpu_nvidia_ensure_rpmfusion | default(true) | bool
-    - ansible_os_family == 'RedHat'
-    - ansible_distribution != 'Fedora'
+    - ansible_facts['os_family'] == 'RedHat'
+    - ansible_facts['distribution'] != 'Fedora'
   tags: ["gpu", "nvidia"]
 
 - name: Configure NVIDIA container toolkit repository

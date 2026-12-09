@@ -13,7 +13,7 @@
 
 - name: Load OS-specific variables
   ansible.builtin.include_vars:
-    file: "{{ ansible_distribution }}.yml"
+    file: "{{ ansible_facts['distribution'] }}.yml"
   tags: ["always"]
 
 - name: Install Podman and related packages

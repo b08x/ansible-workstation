@@ -5,7 +5,7 @@
   ansible.builtin.systemd:
     name: sshd
     state: restarted
-  when: ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+  when: ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
   listen: "restart sshd"
 
 - name: Flag system reboot required

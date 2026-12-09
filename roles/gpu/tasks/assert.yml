@@ -4,8 +4,8 @@
 - name: Assert Ansible facts are gathered
   ansible.builtin.assert:
     that:
-      - ansible_os_family is defined
-      - ansible_distribution is defined
+      - ansible_facts['os_family'] is defined
+      - ansible_facts['distribution'] is defined
     fail_msg: >-
       Ansible facts must be gathered before executing the gpu role.
       Ensure 'gather_facts: true' is set or execute 'ansible.builtin.setup'.
@@ -15,36 +15,36 @@
 - name: Assert supported OS family and distribution
   ansible.builtin.assert:
     that:
-      - ansible_os_family == 'RedHat'
-      - ansible_distribution in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
+      - ansible_facts['os_family'] == 'RedHat'
+      - ansible_facts['distribution'] in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
     fail_msg: >-
       The gpu role only supports RedHat-family distributions
       (Fedora, AlmaLinux, Rocky Linux). Current host is
-      {{ ansible_distribution | default('Unknown') }}
-      ({{ ansible_os_family | default('Unknown') }}).
-    success_msg: "Supported platform verified: {{ ansible_distribution }} {{ ansible_distribution_major_version | default('') }}"
+      {{ ansible_facts['distribution'] | default('Unknown') }}
+      ({{ ansible_facts['os_family'] | default('Unknown') }}).
+    success_msg: "Supported platform verified: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] | default('') }}"
     quiet: false
   tags: ["gpu", "assert", "always"]
 
 - name: Assert supported package manager
   ansible.builtin.assert:
     that:
-      - ansible_pkg_mgr in ['dnf', 'dnf5']
+      - ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
     fail_msg: >-
       The gpu role requires the dnf or dnf5 package manager to install
       vendor repositories and driver packages. Current host reports
-      '{{ ansible_pkg_mgr | default('Unknown') }}'.
+      '{{ ansible_facts['pkg_mgr'] | default('Unknown') }}'.
     quiet: true
   tags: ["gpu", "assert", "always"]
 
 - name: Assert supported init system
   ansible.builtin.assert:
     that:
-      - ansible_service_mgr == 'systemd'
+      - ansible_facts['service_mgr'] == 'systemd'
     fail_msg: >-
       The gpu role manages systemd services (nvidia-cdi-refresh,
       nvidia-persistenced) and requires the systemd init manager. Current
-      host reports '{{ ansible_service_mgr | default('Unknown') }}'.
+      host reports '{{ ansible_facts['service_mgr'] | default('Unknown') }}'.
     quiet: true
   tags: ["gpu", "assert", "always"]
 

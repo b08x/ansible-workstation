@@ -30,7 +30,7 @@
   pre_tasks:
     - name: Ensure facts are gathered
       ansible.builtin.setup:
-      when: ansible_distribution is not defined
+      when: ansible_facts['distribution'] is not defined
       tags: ["always"]
 
   tasks:
@@ -38,7 +38,7 @@
       ansible.builtin.debug:
         msg: >-
           Configuring repositories and updating packages for {{ inventory_hostname }}
-          ({{ ansible_distribution | default('Unknown') }} {{ ansible_distribution_version | default('') }})
+          ({{ ansible_facts['distribution'] | default('Unknown') }} {{ ansible_facts['distribution_version'] | default('') }})
       tags: ["repos", "repositories"]
 
     - name: Configure DNF performance settings
@@ -52,20 +52,20 @@
           {{
             lookup('ansible.builtin.first_found',
                    files=[
-                     'tasks/repositories/' ~ ansible_distribution ~ '.yml',
+                     'tasks/repositories/' ~ ansible_facts['distribution'] ~ '.yml',
                      'tasks/repositories/EL.yml'
                    ],
                    paths=[playbook_dir])
           }}
       when:
-        - ansible_distribution is defined
+        - ansible_facts['distribution'] is defined
         - enable_third_party_repos | default(true) | bool
       tags: ["repos", "repositories"]
 
     - name: Configure Negativo 17 NVIDIA and Multimedia repositories
       ansible.builtin.include_tasks: tasks/repositories/negativo17.yml
       when:
-        - ansible_distribution is defined
+        - ansible_facts['distribution'] is defined
         - enable_negativo17 | default(true) | bool
       tags: ["repos", "repositories", "negativo17"]
 
@@ -75,5 +75,5 @@
         state: latest # noqa: package-latest
         update_cache: true
         nobest: true
-      when: ansible_distribution is defined
+      when: ansible_facts['distribution'] is defined
       tags: ["upgrade", "repos", "system"]

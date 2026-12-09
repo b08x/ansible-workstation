@@ -7,8 +7,8 @@
   become: false
   gather_facts: false
   vars:
-    claude_user: "{{ user.name | default(ansible_user_id) }}"
-    claude_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    claude_user: "{{ user.name | default(ansible_facts['user_id']) }}"
+    claude_user_home: "{{ user.home | default(ansible_facts['env'].HOME) }}"
     claude_local_bin: "{{ claude_user_home }}/.local/bin"
     claude_npm_package: "@anthropic-ai/claude-code"
     claude_force_install: false

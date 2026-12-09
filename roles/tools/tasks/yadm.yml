@@ -46,7 +46,7 @@
 - name: Check for yadm executable availability
   ansible.builtin.command: which yadm
   environment:
-    PATH: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_env.PATH | default('') }}"
+    PATH: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_facts['env'].PATH | default('') }}"
   register: _tools_yadm_verify
   changed_when: false
   failed_when: false

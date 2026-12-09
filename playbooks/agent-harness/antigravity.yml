@@ -7,8 +7,8 @@
   become: false
   gather_facts: false
   vars:
-    antigravity_user: "{{ user.name | default(ansible_user_id) }}"
-    antigravity_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    antigravity_user: "{{ user.name | default(ansible_facts['user_id']) }}"
+    antigravity_user_home: "{{ user.home | default(ansible_facts['env'].HOME) }}"
     antigravity_local_bin: "{{ antigravity_user_home }}/.local/bin"
     antigravity_install_url: "https://antigravity.google/cli/install.sh"
     antigravity_force_install: false
@@ -111,8 +111,8 @@
           ansible.builtin.file:
             path: /opt/antigravity
             state: directory
-            owner: "{{ ansible_user_id }}"
-            group: "{{ ansible_user_id }}"
+            owner: "{{ ansible_facts['user_id'] }}"
+            group: "{{ ansible_facts['user_id'] }}"
             mode: "0755"
           become: true
           tags: ["antigravity", "agents", "install"]
@@ -146,8 +146,8 @@
                 src: /tmp/Antigravity.tar.gz
                 dest: /opt/antigravity
                 remote_src: true
-                owner: "{{ ansible_user_id }}"
-                group: "{{ ansible_user_id }}"
+                owner: "{{ ansible_facts['user_id'] }}"
+                group: "{{ ansible_facts['user_id'] }}"
               become: true
               tags: ["antigravity", "agents", "install"]
 
@@ -173,7 +173,7 @@
             content: |
               [Desktop Entry]
               Name=Antigravity
-              Exec=/opt/antigravity/Antigravity-x64/antigravity
+              Exec=/opt/antigravity/Antigravity-x64/antigravity --password-store=gnome-libsecret
               Icon=/opt/antigravity-ide/resources/app/resources/linux/code.png
               Type=Application
               Categories=Development;IDE;
@@ -192,8 +192,8 @@
           ansible.builtin.file:
             path: /opt/antigravity-ide
             state: directory
-            owner: "{{ ansible_user_id }}"
-            group: "{{ ansible_user_id }}"
+            owner: "{{ ansible_facts['user_id'] }}"
+            group: "{{ ansible_facts['user_id'] }}"
             mode: "0755"
           become: true
           tags: ["antigravity", "agents", "install"]
@@ -227,8 +227,8 @@
                 src: "/tmp/Antigravity_IDE.tar.gz"
                 dest: /opt/antigravity-ide
                 remote_src: true
-                owner: "{{ ansible_user_id }}"
-                group: "{{ ansible_user_id }}"
+                owner: "{{ ansible_facts['user_id'] }}"
+                group: "{{ ansible_facts['user_id'] }}"
                 extra_opts:
                   - --strip-components=1
               become: true
@@ -256,7 +256,7 @@
             content: |
               [Desktop Entry]
               Name=Antigravity IDE
-              Exec=/opt/antigravity-ide/antigravity-ide %F
+              Exec=/opt/antigravity-ide/antigravity-ide --password-store=gnome-libsecret %F
               Icon=/opt/antigravity-ide/resources/app/resources/linux/code.png
               Type=Application
               Categories=Development;IDE;

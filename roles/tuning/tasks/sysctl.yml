@@ -23,23 +23,22 @@
         group: root
         mode: "0755"
 
-    - name: Test settability of optional sysctl keys
-      ansible.builtin.command:
-        cmd: "sysctl -w {{ item.key }}={{ item.value }}"
-      check_mode: false
-      changed_when: false
-      failed_when: false
+    - name: Test existence of optional sysctl keys
+      ansible.builtin.stat:
+        path: "/proc/sys/{{ item.key | replace('.', '/') }}"
       loop: >-
         {{ tuning_sysctl | dict2items
            | selectattr('key', 'in', tuning_sysctl_optional)
            | list }}
+      loop_control:
+        label: "{{ item.key }}"
       register: _tuning_sysctl_optional_test
 
     - name: Collect optional sysctl keys this host does not support
       ansible.builtin.set_fact:
         _tuning_sysctl_unsupported: >-
           {{ _tuning_sysctl_optional_test.results
-             | selectattr('rc', 'ne', 0)
+             | rejectattr('stat.exists')
              | map(attribute='item.key')
              | list }}
 
@@ -56,7 +55,8 @@
         value: "{{ item.value }}"
         sysctl_file: "{{ tuning_sysctl_file }}"
         state: present
-        reload: true
+        reload: false
+      notify: Reload sysctl
       loop: >-
         {{ tuning_sysctl | dict2items
            | rejectattr('key', 'in', _tuning_sysctl_unsupported)

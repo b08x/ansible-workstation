@@ -13,7 +13,7 @@
           register: _reboot_check_rhel
           changed_when: false
           failed_when: false
-          when: ansible_os_family | default('RedHat') == 'RedHat'
+          when: ansible_facts['os_family'] | default('RedHat') == 'RedHat'
 
         - name: Check for pending reboot flag
           ansible.builtin.stat:

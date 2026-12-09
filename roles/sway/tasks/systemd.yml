@@ -8,8 +8,16 @@
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0755"
-  when: sway_bar_engine == 'eww'
   tags: ["sway", "systemd"]
+
+- name: Ensure user Kanshi configuration directory exists
+  ansible.builtin.file:
+    path: "{{ user.home | default('/home/' ~ user.name) }}/.config/kanshi"
+    state: directory
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0755"
+  tags: ["sway", "systemd", "kanshi"]
 
 - name: Deploy Sway user session systemd services
   ansible.builtin.template:
@@ -23,6 +31,35 @@
     - sway-telemetry.service
   when: sway_bar_engine == 'eww'
   tags: ["sway", "systemd"]
+
+- name: Deploy kanshi user systemd service
+  ansible.builtin.template:
+    src: home/.config/systemd/user/kanshi.service.j2
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/systemd/user/kanshi.service"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+  tags: ["sway", "systemd", "kanshi"]
+
+- name: Check if kanshi user service is enabled
+  ansible.builtin.command:
+    argv: ["systemctl", "--user", "is-enabled", "kanshi.service"]
+  become: true
+  become_user: "{{ user.name }}"
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  register: _sway_kanshi_is_enabled
+  tags: ["sway", "systemd", "kanshi"]
+
+- name: Enable kanshi user service
+  ansible.builtin.command:
+    argv: ["systemctl", "--user", "enable", "kanshi.service"]
+  become: true
+  become_user: "{{ user.name }}"
+  changed_when: true
+  when: _sway_kanshi_is_enabled.rc != 0
+  tags: ["sway", "systemd", "kanshi"]
 
 - name: Check SSH agent systemd user unit presence
   ansible.builtin.stat:

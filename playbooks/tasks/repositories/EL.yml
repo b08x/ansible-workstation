@@ -74,8 +74,8 @@
         key: "{{ item }}"
         state: present
       loop:
-        - "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-free-el-{{ ansible_distribution_major_version }}"
-        - "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-nonfree-el-{{ ansible_distribution_major_version }}"
+        - "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-free-el-{{ ansible_facts['distribution_major_version'] }}"
+        - "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-nonfree-el-{{ ansible_facts['distribution_major_version'] }}"
       register: repo_rpmfusion_keys
       tags: ["rpmfusion"]
 
@@ -102,14 +102,15 @@
 - name: Enable Syncopated COPR repository
   tags: ["copr", "repositories", "repos"]
   when:
-    - (ansible_distribution_major_version | int) >= 10
+    - (ansible_facts['distribution_major_version'] | int) >= 10
     - enable_syncopated_copr | default(true) | bool
   block:
     - name: Check if syncopated COPR is already enabled
-      ansible.builtin.command: "dnf repolist 2>&1 | grep -q syncopated"
+      ansible.builtin.command: dnf repolist
       register: repo_copr_syncopated_check
       changed_when: false
       failed_when: false
+      check_mode: false
       tags: ["copr"]
 
     - name: Enable Syncopated COPR repository
@@ -117,7 +118,7 @@
         cmd: "dnf copr enable -y {{ syncopated_copr | default('b08x/syncopated') }}"
         creates: "/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:{{ (syncopated_copr | default('b08x/syncopated')) | replace('/', ':') }}.repo"
       register: repo_copr_syncopated
-      when: (repo_copr_syncopated_check.rc | default(1)) != 0
+      when: "'syncopated' not in (repo_copr_syncopated_check.stdout | default(''))"
       tags: ["copr"]
 
   rescue:

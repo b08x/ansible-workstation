@@ -31,7 +31,7 @@
 - name: Probe the effective Go compiler executable
   ansible.builtin.command: which go
   environment:
-    PATH: "{{ _user_go_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_env.PATH | default('') }}"
+    PATH: "{{ _user_go_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_facts['env'].PATH | default('') }}"
   register: _user_go_check
   changed_when: false
   failed_when: false
@@ -41,7 +41,7 @@
 - name: Probe the effective Go compiler version
   ansible.builtin.command: go version
   environment:
-    PATH: "{{ _user_go_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_env.PATH | default('') }}"
+    PATH: "{{ _user_go_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_facts['env'].PATH | default('') }}"
   register: _user_go_version_raw
   changed_when: false
   failed_when: false

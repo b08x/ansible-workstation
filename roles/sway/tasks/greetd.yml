@@ -38,8 +38,8 @@
   loop: "{{ _sway_dm_units.results | default([]) }}"
   when:
     - sway_manage_display_manager | default(true) | bool
-    - ansible_service_mgr == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - item.stat.exists | default(false)
   tags: ["sway", "greetd", "systemd"]
 
@@ -77,13 +77,21 @@
     state: started
   when:
     - sway_manage_display_manager | default(true) | bool
-    - ansible_service_mgr == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - (_sway_greetd_unit.stat.exists | default(false)) or not ansible_check_mode
   tags: ["sway", "greetd", "systemd"]
 
-- name: Set default graphical-target for systemd
-  ansible.builtin.systemd:
-    name: graphical.target
-    enabled: true
+- name: Verify current default systemd target
+  ansible.builtin.command: systemctl get-default
+  changed_when: false
+  check_mode: false
+  register: _sway_current_target
+  tags: ["sway", "greetd", "systemd"]
+
+- name: Set default systemd target to graphical.target
+  ansible.builtin.command: systemctl set-default graphical.target
+  when: _sway_current_target.stdout | default('') | trim != 'graphical.target'
+  register: _sway_set_target
+  changed_when: _sway_set_target.rc == 0
   tags: ["sway", "greetd", "systemd"]

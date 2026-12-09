@@ -25,12 +25,24 @@
   when: tuning_rtkit_enabled | default(true) | bool
   tags: ["tuning", "rtkit"]
 
-- name: Install rtkit systemd file
+- name: Ensure rtkit-daemon systemd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/rtkit-daemon.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: tuning_rtkit_enabled | default(true) | bool
+  tags: ["tuning", "rtkit"]
+
+- name: Install rtkit systemd drop-in
   ansible.builtin.template:
-    src: usr/lib/systemd/system/rtkit-daemon.service.j2
-    dest: /usr/lib/systemd/system/rtkit-daemon.service
+    src: etc/systemd/system/rtkit-daemon.service.d/10-tuning.conf.j2
+    dest: /etc/systemd/system/rtkit-daemon.service.d/10-tuning.conf
+    owner: root
+    group: root
     mode: "0644"
-    backup: true
+    backup: false
   register: _tuning_rtkit_systemd
   notify:
     - Reload systemd

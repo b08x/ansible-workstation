@@ -29,6 +29,12 @@
         - /scripts
         - /scripts/daemons
 
+    - name: Ensure user Kanshi configuration directory exists
+      ansible.builtin.file:
+        path: "{{ user.home | default('/home/' ~ user.name) }}/.config/kanshi"
+        state: directory
+        mode: "0755"
+
     - name: Deploy Eww configuration and window definitions
       ansible.builtin.copy:
         src: "home/.config/eww/{{ item }}"

@@ -35,7 +35,7 @@
       ansible.builtin.debug:
         msg: >-
           Starting NVIDIA GPU driver and CUDA stack provisioning on
-          {{ inventory_hostname }} ({{ ansible_distribution }} {{ ansible_distribution_version }})
+          {{ inventory_hostname }} ({{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }})
       tags: ["gpu", "nvidia", "always"]
 
     - name: Hardware and pre-flight capability inspection
@@ -97,7 +97,7 @@
           changed_when: false
           failed_when: false
           check_mode: false
-          when: ansible_os_family == 'RedHat'
+          when: ansible_facts['os_family'] == 'RedHat'
 
         - name: Check driver status via nvidia-smi if loaded
           ansible.builtin.command: nvidia-smi --query-gpu=gpu_name,driver_version,cuda_version --format=csv,noheader

@@ -113,6 +113,11 @@
              :text {outputs_info.summary})
       (button :class "output-layout-open-btn"
               :visible {outputs_info.available}
+              :tooltip "Save current display layout as kanshi profile"
+              :onclick "~/.config/eww/scripts/output-control save-kanshi &"
+              "󰆓 Save")
+      (button :class "output-layout-open-btn"
+              :visible {outputs_info.available}
               :tooltip "Arrange display layout"
               :onclick "~/.config/eww/scripts/manage show outputs-layout &"
               "󰕮 Layout")
@@ -124,6 +129,10 @@
            :visible {outputs_info.hotplug_message != ""}
            :halign "start"
            :text {outputs_info.hotplug_message})
+    (label :class "output-hotplug-banner"
+           :visible {kanshi_status_msg != ""}
+           :halign "start"
+           :text {kanshi_status_msg})
     (label :class "popup-empty"
            :visible {!outputs_info.available}
            :text "No Sway outputs detected")
@@ -245,6 +254,10 @@
            :visible {outputs_info.hotplug_message != ""}
            :halign "start"
            :text {outputs_info.hotplug_message})
+    (label :class "output-hotplug-banner"
+           :visible {kanshi_status_msg != ""}
+           :halign "start"
+           :text {kanshi_status_msg})
     (box :class "layout-preview-frame"
          :visible {outputs_info.available}
          :orientation "vertical"
@@ -310,6 +323,10 @@
            :spacing 8
         (for out in {outputs_info.outputs}
           (layout-output-row :out out))))
+    (label :class "output-hotplug-banner"
+           :visible {kanshi_status_msg != ""}
+           :halign "start"
+           :text {kanshi_status_msg})
     (box :class "layout-modal-footer"
          :orientation "horizontal"
          :space-evenly false
@@ -317,6 +334,11 @@
       (button :class "output-chip"
               :onclick "~/.config/eww/scripts/manage show outputs-popup &"
               "󰍹 Display Settings")
+      (button :class "output-chip"
+              :visible {outputs_info.available}
+              :tooltip "Save current display arrangement to ~/.config/kanshi/config"
+              :onclick "~/.config/eww/scripts/output-control save-kanshi &"
+              "󰆓 Save Kanshi Profile")
       (box :hexpand true)
       (button :class "output-chip active"
               :onclick "~/.config/eww/scripts/manage hide outputs-layout &"

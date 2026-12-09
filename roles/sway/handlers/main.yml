@@ -23,8 +23,8 @@
     state: restarted
   when:
     - sway_manage_display_manager | default(true) | bool
-    - ansible_service_mgr == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
     - _sway_seat_sessions.stdout | default('') | trim | length == 0
   listen: "Restart greetd"
@@ -51,7 +51,7 @@
     WLR_BACKENDS: headless
   changed_when: false
   when:
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
   listen: "Reload sway"
 
@@ -62,7 +62,7 @@
   changed_when: false
   failed_when: false
   when:
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
   listen: "Reload sway"
 
@@ -73,7 +73,7 @@
   changed_when: false
   failed_when: false
   when:
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
   listen: "Reload mako"
 
@@ -84,6 +84,6 @@
   changed_when: false
   failed_when: false
   when:
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - not ansible_check_mode
   listen: "Reload eww"

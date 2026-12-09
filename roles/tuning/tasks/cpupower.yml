@@ -17,16 +17,16 @@
 
     - name: Remove unmanaged cpupower systemd unit on Enterprise Linux
       ansible.builtin.file:
-        path: /usr/lib/systemd/system/cpupower.service
+        path: /etc/systemd/system/cpupower.service
         state: absent
       notify: Reload systemd
-      when: ansible_distribution in ['AlmaLinux', 'Rocky']
+      when: ansible_facts['distribution'] in ['AlmaLinux', 'Rocky']
 
     - name: Remove cpupower defaults on Enterprise Linux
       ansible.builtin.file:
         path: "{{ tuning_cpupower_config_file | default('/etc/default/cpupower') }}"
         state: absent
-      when: ansible_distribution in ['AlmaLinux', 'Rocky']
+      when: ansible_facts['distribution'] in ['AlmaLinux', 'Rocky']
 
 - name: Manage cpupower when enabled
   when: tuning_cpupower_enabled | default(true) | bool
@@ -52,10 +52,12 @@
     - name: Install cpupower systemd unit
       ansible.builtin.template:
         src: usr/lib/systemd/system/cpupower.service.j2
-        dest: /usr/lib/systemd/system/cpupower.service
+        dest: /etc/systemd/system/cpupower.service
+        owner: root
+        group: root
         mode: "0644"
-        backup: true
-      when: ansible_distribution != 'Fedora'
+        backup: false
+      when: ansible_facts['distribution'] != 'Fedora'
       notify:
         - Reload systemd
         - Restart cpupower
@@ -64,7 +66,7 @@
       ansible.builtin.service:
         name: cpupower
         enabled: true
-      when: ansible_virtualization_role != 'guest'
+      when: ansible_facts['virtualization_role'] != 'guest'
       ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Manage irqbalance service

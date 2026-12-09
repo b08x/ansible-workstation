@@ -43,8 +43,8 @@
   tags: ["sway", "config"]
 
 - name: Deploy screenshot chooser for Sway keybinding
-  ansible.builtin.copy:
-    src: home/.config/eww/scripts/screen-capture
+  ansible.builtin.template:
+    src: home/.config/eww/scripts/screen-capture.j2
     dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/scripts/screen-capture"
     owner: "{{ user.name }}"
     group: "{{ user.name }}"

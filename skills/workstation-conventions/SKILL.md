@@ -221,7 +221,7 @@ The repository enforces strict two-tier scoping:
   - `gpu_install_nvidia`, `gpu_install_intel_oneapi`
   - `sway_bar_engine` (`waybar` | `eww`), `sway_compositor` (`swayfx` | `sway`), `sway_fx_corner_radius`
   - `tools_vscode_install_method` (`none` | `rpm` | `flatpak`), `tools_install_flatpaks`
-  - `tuning_cpupower_governor`, `tuning_irqbalance_enabled`, `user_firstboot_enabled`
+  - `tuning_cpupower_governor`, `tuning_irqbalance_enabled`
 
 ### 4.3 Registered Variables (Private Convention `_<role>_*`)
 - **Scope**: Created during playbook/task execution via `register:`.
@@ -298,7 +298,7 @@ For system-wide default user configurations (e.g. desktop configs in `roles/cosm
 
 ### 5.4 System vs User Boundary Separation
 - User toolchains (`cargo`, `go`, `bun`, `uv`, shell dotfiles) execute in **user context** (`become_user: "{{ user.name }}"`).
-- Firstboot machine suite (`roles/user/tasks/firstboot.yml`) executes in **root context** (`become_user: root`), deploying `/usr/local/bin` and `/etc/profile.d` scripts, while writing the convergence marker to the primary user's home (`~/.initial-firstboot`).
+- Firstboot machine suite (`playbooks/firstboot.yml`) executes in **root context** (`become_user: root`), deploying `/usr/local/bin` and `/etc/profile.d` scripts from `files/firstboot/`, while writing the convergence marker to the primary user's home (`~/.initial-firstboot`).
 
 ### 5.5 Jinja2 Whitespace Guardrail (trim_blocks=True vs {%-)
 - **Ansible Default Semantics**: `ansible.builtin.template` runs with `trim_blocks=True` and `lstrip_blocks=False` by default, which automatically strips the first newline *after* a `{% ... %}` block tag.

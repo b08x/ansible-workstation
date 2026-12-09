@@ -10,7 +10,7 @@
       - "{{ user.home | default('/home/' ~ user.name) }}/.cargo/bin"
       - "{{ user.home | default('/home/' ~ user.name) }}/go/bin"
   environment:
-    PATH: "{{ path | join(':') }}:{{ ansible_env.PATH | default('') }}:/sbin:/bin"
+    PATH: "{{ path | join(':') }}:{{ ansible_facts['env'].PATH | default('') }}:/sbin:/bin"
   pre_tasks:
     - name: Gather facts as workstation user
       ansible.builtin.setup:

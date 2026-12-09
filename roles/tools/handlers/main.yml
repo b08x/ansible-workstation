@@ -5,3 +5,17 @@
   ansible.builtin.systemd:
     daemon_reload: true
   listen: "Daemon reload"
+
+- name: Update user desktop database
+  ansible.builtin.command:
+    argv:
+      - update-desktop-database
+      - "{{ user.home | default('/home/' ~ user.name) }}/.local/share/applications"
+  become: true
+  become_user: "{{ user.name }}"
+  changed_when: false
+  failed_when: false
+  when:
+    - user is defined
+    - user.name is defined
+  listen: "Update user desktop database"

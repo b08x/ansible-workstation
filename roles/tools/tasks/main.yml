@@ -42,3 +42,10 @@
     - tools_install_gui_apps | default(false) | bool
     - tools_vscode_install_method != 'none'
   tags: ["vscode", "tools"]
+
+- name: Include Electron secret store configuration tasks
+  ansible.builtin.include_tasks: desktop/secret-store.yml
+  when:
+    - tools_install_gui_apps | default(false) | bool
+    - tools_configure_secret_store | default(false) | bool
+  tags: ["secret-store", "tools"]

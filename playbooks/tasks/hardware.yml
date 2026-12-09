@@ -17,8 +17,8 @@
         detected_gpu_vendor: "{{ _base_gpu_vendor_stat.stdout | default('none') | trim }}"
         has_cuda: "{{ (_base_cuda_stat.rc | default(1)) == 0 }}"
         has_vulkan: "{{ (_base_vulkan_stat.rc | default(1)) == 0 }}"
-        is_virtual_guest: "{{ (ansible_virtualization_role | default('')) == 'guest' }}"
-        detected_chassis_type: "{{ ansible_chassis_type | default('desktop') | lower }}"
+        is_virtual_guest: "{{ (ansible_facts['virtualization_role'] | default('')) == 'guest' }}"
+        detected_chassis_type: "{{ ansible_facts['chassis_type'] | default('desktop') | lower }}"
 
     - name: Calculate recommended tuned profile
       ansible.builtin.set_fact:
@@ -40,7 +40,7 @@
     - name: Display detected hardware capabilities
       ansible.builtin.debug:
         msg:
-          - "Host: {{ inventory_hostname }} ({{ ansible_architecture }})"
+          - "Host: {{ inventory_hostname }} ({{ ansible_facts['architecture'] }})"
           - "Chassis: {{ detected_chassis_type }} | Virtual Guest: {{ is_virtual_guest }}"
           - "GPU Vendor: {{ detected_gpu_vendor }} | CUDA: {{ has_cuda }} | Vulkan: {{ has_vulkan }}"
           - "Recommended Tuned Profile: {{ recommended_tuned_profile }}"

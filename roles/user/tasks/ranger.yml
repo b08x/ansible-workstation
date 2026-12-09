@@ -8,10 +8,11 @@
   block:
     - name: Check if ranger is installed
       ansible.builtin.command:
-        cmd: "command -v ranger"
+        argv: ["which", "ranger"]
       register: _user_ranger_check
       changed_when: false
-      ignore_errors: true
+      failed_when: false
+      check_mode: false
 
     - name: Install Ranger using package manager
       ansible.builtin.package:
@@ -25,6 +26,6 @@
     # the rescue satisfies the same contract via pipx in the user's home.
     - name: Install Ranger using pipx as user
       ansible.builtin.command:
-        cmd: "pipx install ranger-fm"
-        creates: "{{ ansible_user_dir }}/.local/bin/ranger"
+        argv: ["pipx", "install", "ranger-fm"]
+        creates: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin/ranger"
       tags: ["ranger", "base"]

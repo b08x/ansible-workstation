@@ -40,7 +40,7 @@
             print(sys.argv[1])
       - "{{ _user_cargo_home }}/.cargo/tmp"
   environment:
-    TMPDIR: "{{ ansible_env.TMPDIR | default('/tmp') }}"
+    TMPDIR: "{{ ansible_facts['env'].TMPDIR | default('/tmp') }}"
   register: _user_cargo_tmpdir
   changed_when: false
   check_mode: false

@@ -157,6 +157,14 @@ argument_specs:
         type: str
         description: Default file descriptor limits for user manager.
         default: "1024:1048576"
+      tuning_journald_storage:
+        type: str
+        description: Storage mode for systemd-journald.
+        default: persistent
+      tuning_journald_sync_interval:
+        type: str
+        description: Sync interval for systemd-journald disk flushes.
+        default: 15s
       tuning_cpupower_config_file:
         type: str
         description: Configuration file path for cpupower service (/etc/cpupower-service.conf on Fedora, /etc/default/cpupower on EL).
@@ -177,3 +185,19 @@ argument_specs:
       tuning_cpupower_max_freq:
         type: str
         description: Maximum CPU scaling frequency.
+      tuning_oomd_enabled:
+        type: bool
+        description: Enable systemd-oomd memory pressure policy configuration.
+        default: true
+      tuning_oomd_swap_used_limit:
+        type: str
+        description: Swap usage percentage threshold before systemd-oomd acts.
+        default: "80%"
+      tuning_oomd_default_memory_pressure_limit:
+        type: str
+        description: PSI memory pressure percentage threshold for systemd-oomd.
+        default: "70%"
+      tuning_oomd_default_memory_pressure_duration_sec:
+        type: str
+        description: Duration memory pressure must exceed the limit before systemd-oomd acts.
+        default: "20s"
