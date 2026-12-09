@@ -31,7 +31,7 @@ If input is unexpectedly locked out, the process exits automatically after 15 se
 | `rkvm_listen_port` | `5258` | TCP port for `rkvm-server` and `rkvm-client`. |
 | `rkvm_server_host` | `""` | Server IP or hostname (required in `client` mode). |
 | `rkvm_password` | `""` | Shared authentication password (required when active). |
-| `rkvm_switch_keys` | `["LeftCtrl", "LeftAlt"]` | Key combination to switch input between hosts. |
+| `rkvm_switch_keys` | `["left-ctrl", "left-alt"]` | Key combination to switch input between hosts (lowercase-kebab names per /usr/share/doc/rkvm-server/switch-keys.md). |
 | `rkvm_output_mode` | `"uinput"` | Virtual input output backend for `rkvm-client`. |
 | `rkvm_tls_enabled` | `false` | Enable TLS encryption (disabled by default for trusted LAN). |
 | `rkvm_tls_cert_path` | `"/etc/rkvm/cert.pem"` | Path to TLS certificate file on disk. |

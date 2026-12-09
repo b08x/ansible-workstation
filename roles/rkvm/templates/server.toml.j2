@@ -1,7 +1,7 @@
 # Managed by Ansible (roles/rkvm)
 listen = "{{ rkvm_listen_address }}:{{ rkvm_listen_port }}"
 password = "{{ rkvm_password }}"
-switch_keys = {{ rkvm_switch_keys | to_json }}
+switch-keys = {{ rkvm_switch_keys | to_json }}
 {% if rkvm_tls_enabled | default(false) | bool %}
 certificate = "{{ rkvm_tls_cert_path }}"
 key = "{{ rkvm_tls_key_path }}"

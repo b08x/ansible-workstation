@@ -47,9 +47,12 @@ argument_specs:
         type: list
         elements: str
         default:
-          - LeftCtrl
-          - LeftAlt
-        description: Key combination used on the server to switch input between hosts.
+          - left-ctrl
+          - left-alt
+        description: >-
+          Key combination used on the server to switch input between hosts.
+          Values are lowercase-kebab key names per
+          /usr/share/doc/rkvm-server/switch-keys.md (e.g. left-ctrl, left-alt).
       rkvm_output_mode:
         type: str
         default: "uinput"

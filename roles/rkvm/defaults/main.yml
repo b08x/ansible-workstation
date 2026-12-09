@@ -14,8 +14,8 @@ rkvm_server_host: ""
 rkvm_password: ""
 
 rkvm_switch_keys:
-  - LeftCtrl
-  - LeftAlt
+  - left-ctrl
+  - left-alt
 rkvm_output_mode: "uinput"
 
 rkvm_tls_enabled: false
