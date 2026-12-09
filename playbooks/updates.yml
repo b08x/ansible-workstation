@@ -74,8 +74,8 @@
         - name: Assert Ansible facts are gathered
           ansible.builtin.assert:
             that:
-              - ansible_os_family is defined
-              - ansible_distribution is defined
+              - ansible_facts['os_family'] is defined
+              - ansible_facts['distribution'] is defined
             fail_msg: >-
               Ansible facts must be gathered before running updates playbook.
               Ensure 'gather_facts: true' is set or execute 'ansible.builtin.setup'.
@@ -84,27 +84,27 @@
         - name: Assert supported OS family
           ansible.builtin.assert:
             that:
-              - ansible_os_family == 'RedHat'
+              - ansible_facts['os_family'] == 'RedHat'
             fail_msg: >-
               Updates playbook is only supported on RedHat-family distributions.
-              Current host is {{ ansible_distribution | default('Unknown') }}
-              ({{ ansible_os_family | default('Unknown') }}).
+              Current host is {{ ansible_facts['distribution'] | default('Unknown') }}
+              ({{ ansible_facts['os_family'] | default('Unknown') }}).
             quiet: true
 
         - name: Assert supported package manager
           ansible.builtin.assert:
             that:
-              - ansible_pkg_mgr in ['dnf', 'dnf5']
+              - ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
             fail_msg: >-
               The updates playbook requires the dnf/dnf5 package manager.
-              Current host reports '{{ ansible_pkg_mgr | default("Unknown") }}'.
+              Current host reports '{{ ansible_facts['pkg_mgr'] | default("Unknown") }}'.
             quiet: true
 
   tasks:
     - name: Run update_preview module to inspect pending updates
       update_preview:
-        user_home: "{{ user.home | default(ansible_user_dir | default(lookup('env', 'HOME'))) }}"
-        user_name: "{{ user.name | default(ansible_user_id | default(lookup('env', 'USER'))) }}"
+        user_home: "{{ user.home | default(ansible_facts['user_dir'] | default(lookup('env', 'HOME'))) }}"
+        user_name: "{{ user.name | default(ansible_facts['user_id'] | default(lookup('env', 'USER'))) }}"
       register: _updates_preview
       changed_when: false
       check_mode: false
@@ -198,7 +198,7 @@
             update_cache: true
           become: true
           register: _updates_dnf_result
-          when: ansible_pkg_mgr in ['dnf', 'dnf5']
+          when: ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
 
         - name: Apply Flatpak system updates
           ansible.builtin.command:
@@ -206,7 +206,7 @@
           become: true
           register: _updates_flatpak_system_result
           changed_when: _updates_flatpak_system_result.stdout | default('') | length > 0
-          when: ansible_pkg_mgr in ['dnf', 'dnf5']
+          when: ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
 
         - name: Apply Flatpak user updates
           ansible.builtin.command:

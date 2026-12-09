@@ -12,7 +12,7 @@
   tags: ["theme", "assert", "always"]
 
 - name: Include distribution package variables
-  ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
+  ansible.builtin.include_vars: "{{ ansible_facts['distribution'] }}.yml"
   tags: ["theme", "distro"]
 
 - name: Include toolkit package installation tasks

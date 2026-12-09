@@ -10,5 +10,15 @@ emit_state() {
   swaymsg -t get_workspaces 2>/dev/null | jq -c 'map(select(.num != null and .num >= 1 and .num <= 10) | {(.num | tostring): ([(if .focused then "focused" else "occupied" end), (if .urgent then "urgent" else empty end)] | join(" "))}) | add // {}' 2>/dev/null || printf '{}\n'
 }
 
+sub_pid=""
+cleanup() {
+  if [ -n "$sub_pid" ]; then
+    kill "$sub_pid" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT TERM INT HUP
+
 emit_state
-swaymsg -m -t subscribe '["workspace"]' 2>/dev/null | while IFS= read -r _event; do emit_state; done || true
+coproc SWAY_SUB { exec swaymsg -m -t subscribe '["workspace"]' 2>/dev/null; }
+sub_pid="$SWAY_SUB_PID"
+while IFS= read -r _event <&"${SWAY_SUB[0]}"; do emit_state; done || true

@@ -35,7 +35,7 @@
         mode: "0644"
         backup: true
       loop: "{{ _dnf_performance_settings }}"
-      when: ansible_pkg_mgr != 'dnf5'
+      when: ansible_facts['pkg_mgr'] != 'dnf5'
       register: _dnf_conf_changed
 
     - name: Configure DNF5 performance drop-in
@@ -51,7 +51,7 @@
         {{
           _dnf_performance_settings | rejectattr('option', 'equalto', 'fastestmirror') | list
         }}
-      when: ansible_pkg_mgr == 'dnf5'
+      when: ansible_facts['pkg_mgr'] == 'dnf5'
       register: _dnf5_dropin_changed
 
     # noqa: no-handler

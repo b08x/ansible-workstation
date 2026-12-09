@@ -8,8 +8,8 @@
       - sway_compositor in ['swayfx', 'sway']
       - sway_bar_engine is defined
       - sway_bar_engine in ['eww', 'waybar']
-      - ansible_distribution == 'Fedora' or sway_compositor == 'sway'
-      - ansible_distribution == 'Fedora' or sway_bar_engine == 'waybar'
+      - ansible_facts['distribution'] == 'Fedora' or sway_compositor == 'sway'
+      - ansible_facts['distribution'] == 'Fedora' or sway_bar_engine == 'waybar'
       - sway_theme is defined
       - sway_theme in ['aphelion', 'catppuccin-frappe', 'catppuccin-latte', 'catppuccin-macchiato', 'catppuccin-mocha',
         'clinical-dark', 'dracula', 'matcha-blue', 'matcha-green', 'matcha-leaf', 'matcha-red', 'nordic-bluish-accent']

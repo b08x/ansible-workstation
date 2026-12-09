@@ -33,3 +33,25 @@
       owner: "{{ user.name }}"
       group: "{{ user.name }}"
   tags: ["sway", "environment"]
+
+- name: Ensure user .config directory exists for Ozone flags
+  ansible.builtin.file:
+    path: "{{ user.home | default('/home/' ~ user.name) }}/.config"
+    state: directory
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0755"
+  tags: ["sway", "environment", "ozone"]
+
+- name: Deploy Chrome and VS Code Wayland Ozone flags
+  ansible.builtin.template:
+    src: "home/.config/{{ item }}.j2"
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/{{ item }}"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+    backup: true
+  loop:
+    - chrome-flags.conf
+    - code-flags.conf
+  tags: ["sway", "environment", "ozone"]

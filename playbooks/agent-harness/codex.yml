@@ -7,8 +7,8 @@
   become: false
   gather_facts: false
   vars:
-    codex_user: "{{ user.name | default(ansible_user_id) }}"
-    codex_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    codex_user: "{{ user.name | default(ansible_facts['user_id']) }}"
+    codex_user_home: "{{ user.home | default(ansible_facts['env'].HOME) }}"
     codex_local_bin: "{{ codex_user_home }}/.local/bin"
     codex_install_url: "https://chatgpt.com/codex/install.sh"
     codex_force_install: false

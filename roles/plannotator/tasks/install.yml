@@ -7,7 +7,7 @@
 
 - name: Resolve plannotator platform asset and release API URL
   ansible.builtin.set_fact:
-    _plannotator_asset_name: "plannotator-{{ _plannotator_os_map[ansible_system] }}-{{ _plannotator_arch_map[ansible_architecture] }}"
+    _plannotator_asset_name: "plannotator-{{ _plannotator_os_map[ansible_facts['system']] }}-{{ _plannotator_arch_map[ansible_facts['architecture']] }}"
     _plannotator_release_url: >-
       {{ _plannotator_github_api_base }}/{{
       'latest' if plannotator_version == 'latest'

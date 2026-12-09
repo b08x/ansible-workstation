@@ -35,8 +35,8 @@
     enabled: false
     state: stopped
   when:
-    - ansible_service_mgr == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - _cosmic_gdm_unit.stat.exists | default(false)
   notify: Restart display manager
   tags: ["cosmic", "desktop", "greeter", "systemd"]
@@ -47,8 +47,8 @@
     enabled: true
     state: started
   when:
-    - ansible_service_mgr == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - (_cosmic_greeter_unit.stat.exists | default(false)) or not ansible_check_mode
   notify: Restart display manager
   tags: ["cosmic", "desktop", "greeter", "systemd"]

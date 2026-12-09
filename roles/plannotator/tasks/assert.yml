@@ -2,18 +2,18 @@
 - name: Assert Ansible facts are gathered for plannotator
   ansible.builtin.assert:
     that:
-      - ansible_system is defined
-      - ansible_architecture is defined
-    fail_msg: Ansible facts (ansible_system, ansible_architecture) must be gathered before running plannotator.
+      - ansible_facts['system'] is defined
+      - ansible_facts['architecture'] is defined
+    fail_msg: Ansible facts (ansible_facts['system'], ansible_facts['architecture']) must be gathered before running plannotator.
     quiet: true
   tags: ["plannotator", "ai-review", "assert", "always"]
 
 - name: Assert supported OS and CPU architecture for plannotator
   ansible.builtin.assert:
     that:
-      - ansible_system in ['Linux', 'Darwin']
-      - ansible_architecture in ['x86_64', 'aarch64', 'arm64']
-    fail_msg: "Unsupported platform {{ ansible_system }}/{{ ansible_architecture }} for plannotator."
+      - ansible_facts['system'] in ['Linux', 'Darwin']
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64', 'arm64']
+    fail_msg: "Unsupported platform {{ ansible_facts['system'] }}/{{ ansible_facts['architecture'] }} for plannotator."
     quiet: true
   tags: ["plannotator", "ai-review", "assert", "always"]
 

@@ -21,3 +21,6 @@ galaxy_info:
     - greeter
 
 dependencies: []
+
+collections:
+  - community.general

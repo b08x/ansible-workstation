@@ -4,8 +4,8 @@
 - name: Assert Ansible facts are gathered
   ansible.builtin.assert:
     that:
-      - ansible_os_family is defined
-      - ansible_distribution is defined
+      - ansible_facts['os_family'] is defined
+      - ansible_facts['distribution'] is defined
     fail_msg: "Ansible facts must be gathered before executing the user role. Ensure 'gather_facts: true' is set."
     quiet: true
   tags: ["user", "assert", "always"]
@@ -13,12 +13,12 @@
 - name: Assert supported OS family and distribution
   ansible.builtin.assert:
     that:
-      - ansible_os_family == 'RedHat'
-      - ansible_distribution in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
+      - ansible_facts['os_family'] == 'RedHat'
+      - ansible_facts['distribution'] in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
     fail_msg: >-
       The user role only supports RedHat-family distributions (Fedora, AlmaLinux, Rocky Linux).
-      Current: {{ ansible_distribution | default('Unknown') }}.
-    success_msg: "Supported platform verified: {{ ansible_distribution }} {{ ansible_distribution_major_version | default('') }}"
+      Current: {{ ansible_facts['distribution'] | default('Unknown') }}.
+    success_msg: "Supported platform verified: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] | default('') }}"
     quiet: false
   tags: ["user", "assert", "always"]
 
@@ -73,8 +73,8 @@
 - name: Assert package manager is DNF family
   ansible.builtin.assert:
     that:
-      - ansible_pkg_mgr in ['dnf', 'dnf5']
-    fail_msg: "The user role reaches DNF/DNF5 package management (Go/cargo system fallbacks). Detected: '{{ ansible_pkg_mgr | default('unknown') }}'."
+      - ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
+    fail_msg: "The user role reaches DNF/DNF5 package management (Go/cargo system fallbacks). Detected: '{{ ansible_facts['pkg_mgr'] | default('unknown') }}'."
     quiet: true
   tags: ["user", "assert", "always"]
 

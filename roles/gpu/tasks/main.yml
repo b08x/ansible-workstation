@@ -18,7 +18,7 @@
   ansible.builtin.include_vars:
     file: "{{ _gpu_distro_vars }}"
   vars:
-    _gpu_distro_vfile: "{{ ansible_distribution }}-{{ ansible_distribution_major_version }}.yml"
+    _gpu_distro_vfile: "{{ ansible_facts['distribution'] }}-{{ ansible_facts['distribution_major_version'] }}.yml"
     _gpu_distro_vars: >-
       {{ lookup('ansible.builtin.first_found',
                 files=[_gpu_distro_vfile],

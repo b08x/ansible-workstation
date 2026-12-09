@@ -79,16 +79,10 @@ def compute_preview_rects(outputs: list) -> None:
         if not o["active"] or o["width"] <= 0 or o["height"] <= 0:
             o.update({"preview_x": 0, "preview_y": 0, "preview_w": 0, "preview_h": 0})
             continue
-        pw = max(44, int(round(o["width"] * scale)))
-        ph = max(28, int(round(o["height"] * scale)))
-        px = min(
-            PREVIEW_W - PREVIEW_PAD - pw,
-            max(PREVIEW_PAD, int(round(offset_x + (o["x"] - min_x) * scale))),
-        )
-        py = min(
-            PREVIEW_H - PREVIEW_PAD - ph,
-            max(PREVIEW_PAD, int(round(offset_y + (o["y"] - min_y) * scale))),
-        )
+        px = max(PREVIEW_PAD, int(round(offset_x + (o["x"] - min_x) * scale)))
+        py = max(PREVIEW_PAD, int(round(offset_y + (o["y"] - min_y) * scale)))
+        pw = min(max(16, int(round(o["width"] * scale))), max(16, PREVIEW_W - PREVIEW_PAD - px))
+        ph = min(max(12, int(round(o["height"] * scale))), max(12, PREVIEW_H - PREVIEW_PAD - py))
         o.update({"preview_x": px, "preview_y": py, "preview_w": pw, "preview_h": ph})
 
 
@@ -239,8 +233,39 @@ def notify_user(title: str, body: str) -> None:
         pass
 
 
+def _node_is_fullscreen(node: dict) -> bool:
+    if int(node.get("fullscreen_mode") or 0) != 0:
+        return True
+    for key in ("nodes", "floating_nodes"):
+        for child in node.get(key) or []:
+            if _node_is_fullscreen(child):
+                return True
+    return False
+
+
+def _has_fullscreen_window() -> bool:
+    if not shutil.which("swaymsg"):
+        return False
+    try:
+        res = subprocess.run(
+            ["swaymsg", "-r", "-t", "get_tree"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        if res.returncode != 0 or not res.stdout.strip():
+            return False
+        tree = json.loads(res.stdout)
+        return _node_is_fullscreen(tree)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+
+
 def open_layout_modal() -> None:
-    if subprocess.run(["pgrep", "-x", "swaylock"], capture_output=True, check=False).returncode == 0:
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "swaylock"], capture_output=True, check=False).returncode == 0:
+        return
+    if _has_fullscreen_window():
         return
     manage_script = os.path.expanduser("~/.config/eww/scripts/manage")
     if not os.path.isfile(manage_script):
@@ -254,6 +279,10 @@ def open_layout_modal() -> None:
         )
     except OSError:
         pass
+
+
+def _is_physical_output(name: str) -> bool:
+    return not name.startswith(("HEADLESS-", "WL-"))
 
 
 def run_listen() -> None:
@@ -273,9 +302,19 @@ def run_listen() -> None:
     signal.signal(signal.SIGHUP, _cleanup)
 
     hotplug_message = ""
+    hotplug_expires_at = 0.0
+    last_emitted = None
+
+    def emit_if_changed(p: dict) -> None:
+        nonlocal last_emitted
+        serialized = json.dumps(p)
+        if serialized != last_emitted:
+            print(serialized, flush=True)
+            last_emitted = serialized
+
     payload = build_payload(hotplug_message)
-    emit(payload)
-    prev_names = {o["name"] for o in payload["outputs"]}
+    emit_if_changed(payload)
+    prev_names = {o["name"] for o in payload["outputs"] if _is_physical_output(o["name"])}
 
     while True:
         if not shutil.which("swaymsg"):
@@ -299,37 +338,45 @@ def run_listen() -> None:
         try:
             while proc.poll() is None:
                 if not sel.select(timeout=1.0):
+                    if hotplug_message and time.monotonic() >= hotplug_expires_at:
+                        hotplug_message = ""
+                        emit_if_changed(build_payload(hotplug_message))
                     continue
                 first_line = proc.stdout.readline()
                 if not first_line:
                     break
-                # Coalesce bursty dock/DPMS events over 150ms
-                deadline = time.monotonic() + 0.15
+                # Trailing debounce (150ms quiet window, 500ms max) for bursty dock/DPMS events
+                max_deadline = time.monotonic() + 0.50
                 while True:
-                    rem = deadline - time.monotonic()
+                    rem = min(0.15, max_deadline - time.monotonic())
                     if rem <= 0 or not sel.select(timeout=rem):
                         break
                     if not proc.stdout.readline():
                         break
 
+                if hotplug_message and time.monotonic() >= hotplug_expires_at:
+                    hotplug_message = ""
+
                 payload = build_payload(hotplug_message)
-                curr_names = {o["name"] for o in payload["outputs"]}
+                curr_names = {o["name"] for o in payload["outputs"] if _is_physical_output(o["name"])}
                 added = sorted(curr_names - prev_names)
                 removed = sorted(prev_names - curr_names)
 
                 if added:
                     hotplug_message = f"Connected: {', '.join(added)}"
+                    hotplug_expires_at = time.monotonic() + 8.0
                     payload["hotplug_message"] = hotplug_message
                     notify_user("Display Connected", ", ".join(added))
                     if len(curr_names) > 1 and auto_layout_enabled():
                         open_layout_modal()
                 elif removed:
                     hotplug_message = f"Disconnected: {', '.join(removed)}"
+                    hotplug_expires_at = time.monotonic() + 8.0
                     payload["hotplug_message"] = hotplug_message
                     notify_user("Display Disconnected", ", ".join(removed))
 
                 prev_names = curr_names
-                emit(payload)
+                emit_if_changed(payload)
         finally:
             sel.close()
             if proc.poll() is None:

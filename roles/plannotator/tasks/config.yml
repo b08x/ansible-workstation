@@ -29,7 +29,7 @@
     backup: true
   become: true
   become_user: "{{ user.name }}"
-  when: ansible_system == "Linux"
+  when: ansible_facts['system'] == "Linux"
   tags: ["plannotator", "ai-review", "config"]
 
 - name: Manage plannotator exports in Darwin shell profile
@@ -43,5 +43,5 @@
       {% endfor %}
   become: true
   become_user: "{{ user.name }}"
-  when: ansible_system == "Darwin"
+  when: ansible_facts['system'] == "Darwin"
   tags: ["plannotator", "ai-review", "config"]

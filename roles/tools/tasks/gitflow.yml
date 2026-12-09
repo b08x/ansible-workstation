@@ -7,13 +7,13 @@
   ansible.builtin.dnf:
     name: gitflow
     state: present
-  when: ansible_distribution == 'Fedora' or (ansible_distribution_major_version | int) >= 10
+  when: ansible_facts['distribution'] == 'Fedora' or (ansible_facts['distribution_major_version'] | int) >= 10
   tags: ["gitflow", "tools"]
 
 - name: Check if git-flow is installed
   ansible.builtin.command: which git-flow
   environment:
-    PATH: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_env.PATH | default('') }}"
+    PATH: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_facts['env'].PATH | default('') }}"
   register: _tools_gitflow_check
   changed_when: false
   failed_when: false
@@ -22,7 +22,7 @@
 
 - name: Deploy gitflow-avh from source
   when:
-    - ansible_distribution != 'Fedora'
+    - ansible_facts['distribution'] != 'Fedora'
     - (_tools_gitflow_check.rc | default(1)) != 0 or (tools_gitflow_force_install | default(false) | bool)
   tags: ["gitflow", "tools"]
   block:

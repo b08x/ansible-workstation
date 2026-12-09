@@ -3,7 +3,7 @@
 # Supports: Fedora, AlmaLinux, Rocky Linux, RedHat (RedHat family only)
 
 - name: Load distribution-specific variables
-  ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
+  ansible.builtin.include_vars: "{{ ansible_facts['distribution'] }}.yml"
   tags: ["nas", "nas_packages"]
 
 - name: Gather package facts

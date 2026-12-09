@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for flag in sway_ozone_flags | default([]) %}
+{{ flag }}
+{% endfor %}

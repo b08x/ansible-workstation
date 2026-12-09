@@ -4,7 +4,7 @@
 - name: Report missing toolkit package keys for this distribution
   ansible.builtin.debug:
     msg: >-
-      _theme_distro_packages has no {{ item }} key for {{ ansible_distribution }};
+      _theme_distro_packages has no {{ item }} key for {{ ansible_facts['distribution'] }};
       skipping those packages.
   loop: "{{ ['qt', 'gtk'] | reject('in', _theme_distro_packages | default({})) | list }}"
   tags: ["theme", "desktop", "toolkits"]

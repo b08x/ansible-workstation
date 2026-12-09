@@ -25,7 +25,7 @@ nas_nfs_user_gid: 65534
 
 # NFS Domain (for NFSv4 ID mapping)
 # Default: uses system's DNS domain
-nas_nfs_domain: "{{ ansible_domain | default('localdomain') }}"
+nas_nfs_domain: "{{ ansible_facts['domain'] | default('localdomain') }}"
 
 # NFS Allowed Networks (CIDR notation)
 # List of network addresses allowed to access NFS exports
@@ -128,7 +128,7 @@ nas_samba_group_system: false
 # Samba Global Settings
 nas_samba_workgroup: WORKGROUP
 nas_samba_server_string: "Samba Server %v"
-nas_samba_netbios_name: "{{ ansible_hostname | upper }}"
+nas_samba_netbios_name: "{{ ansible_facts['hostname'] | upper }}"
 
 # Samba Security Settings
 nas_samba_server_min_protocol: NT1

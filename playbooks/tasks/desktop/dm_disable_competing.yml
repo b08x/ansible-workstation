@@ -14,7 +14,7 @@
   changed_when: false
   failed_when: false
   check_mode: false
-  when: ansible_service_mgr | default('') == 'systemd'
+  when: ansible_facts['service_mgr'] | default('') == 'systemd'
   tags: ["desktop", "system", "login_manager"]
 
 - name: Check active state of competing display managers
@@ -25,7 +25,7 @@
   changed_when: false
   failed_when: false
   check_mode: false
-  when: ansible_service_mgr | default('') == 'systemd'
+  when: ansible_facts['service_mgr'] | default('') == 'systemd'
   tags: ["desktop", "system", "login_manager"]
 
 - name: Stop and disable competing display managers when enabled or active
@@ -37,8 +37,8 @@
   loop_control:
     index_var: _desktop_dm_idx
   when:
-    - ansible_service_mgr | default('') == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] | default('') == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
     - (_desktop_dm_enabled.results[_desktop_dm_idx].rc | default(1) == 0) or
       (_desktop_dm_active_competing.results[_desktop_dm_idx].rc | default(1) == 0)
   tags: ["desktop", "system", "login_manager"]

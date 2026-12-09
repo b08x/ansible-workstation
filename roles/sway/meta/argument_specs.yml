@@ -37,7 +37,7 @@ argument_specs:
         description: Font definition string used by Sway window titlebars and UI.
       sway_compositor:
         type: str
-        default: "{{ 'swayfx' if ansible_distribution == 'Fedora' else 'sway' }}"
+        default: "{{ 'swayfx' if ansible_facts['distribution'] == 'Fedora' else 'sway' }}"
         choices:
           - "swayfx"
           - "sway"
@@ -178,6 +178,13 @@ argument_specs:
           SDL_VIDEODRIVER: "wayland"
           _JAVA_AWT_WM_NONREPARENTING: "1"
         description: Key-value map of Wayland and desktop session environment variables.
+      sway_ozone_flags:
+        type: list
+        elements: str
+        default:
+          - "--ozone-platform-hint=auto"
+          - "--enable-features=WaylandWindowDecorations"
+        description: Native Wayland Ozone flags written to chrome-flags.conf and code-flags.conf.
       sway_volume_step:
         type: int
         default: 5
@@ -269,7 +276,7 @@ argument_specs:
       sway_eww_menu_icon:
         type: str
         default: >-
-          {{ '󰻛' if ansible_distribution == 'Fedora' else '󰣇' }}
+          {{ '󰻛' if ansible_facts['distribution'] == 'Fedora' else '󰣇' }}
         description: Menu button glyph for EWW bar (distro-driven - Fedora uses U+F0EDB, others use U+F08C7).
       sway_ssh_agent_enabled:
         type: bool

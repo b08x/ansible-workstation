@@ -11,6 +11,7 @@
   loop:
     - /etc/systemd/system.conf.d
     - /etc/systemd/user.conf.d
+    - /etc/systemd/journald.conf.d
   tags: ["tuning", "systemd"]
 
 - name: Install systemd system manager timeout drop-in
@@ -45,3 +46,14 @@
     backup: true
   notify: Reload systemd
   tags: ["tuning", "systemd"]
+
+- name: Install systemd journald sync drop-in
+  ansible.builtin.template:
+    src: etc/systemd/journald.conf.d/90-sync.conf.j2
+    dest: /etc/systemd/journald.conf.d/90-sync.conf
+    owner: root
+    group: root
+    mode: "0644"
+    backup: false
+  notify: Restart systemd-journald
+  tags: ["tuning", "systemd", "journald"]

@@ -4,8 +4,8 @@
 - name: Assert Ansible facts are gathered
   ansible.builtin.assert:
     that:
-      - ansible_os_family is defined
-      - ansible_distribution is defined
+      - ansible_facts['os_family'] is defined
+      - ansible_facts['distribution'] is defined
     fail_msg: "Ansible facts must be gathered before executing the rkvm role."
     quiet: true
   tags: ["rkvm", "assert", "always"]
@@ -13,24 +13,24 @@
 - name: Assert supported OS family
   ansible.builtin.assert:
     that:
-      - ansible_os_family == 'RedHat'
-    fail_msg: "The rkvm role requires a RedHat-family OS (got '{{ ansible_os_family }}')."
+      - ansible_facts['os_family'] == 'RedHat'
+    fail_msg: "The rkvm role requires a RedHat-family OS (got '{{ ansible_facts['os_family'] }}')."
     quiet: true
   tags: ["rkvm", "assert", "always"]
 
 - name: Assert package manager is DNF
   ansible.builtin.assert:
     that:
-      - ansible_pkg_mgr in ['dnf', 'dnf5']
-    fail_msg: "The rkvm role requires dnf or dnf5 (got '{{ ansible_pkg_mgr }}')."
+      - ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
+    fail_msg: "The rkvm role requires dnf or dnf5 (got '{{ ansible_facts['pkg_mgr'] }}')."
     quiet: true
   tags: ["rkvm", "assert", "always"]
 
 - name: Assert init manager is systemd
   ansible.builtin.assert:
     that:
-      - ansible_service_mgr == 'systemd'
-    fail_msg: "The rkvm role requires systemd (got '{{ ansible_service_mgr }}')."
+      - ansible_facts['service_mgr'] == 'systemd'
+    fail_msg: "The rkvm role requires systemd (got '{{ ansible_facts['service_mgr'] }}')."
     quiet: true
   tags: ["rkvm", "assert", "always"]
 

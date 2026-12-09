@@ -14,34 +14,34 @@
         name: input-remapper
         state: present
       when:
-        - ansible_distribution == "Fedora"
+        - ansible_facts['distribution'] == "Fedora"
         - not _tools_input_remapper_service.stat.exists | default(false)
 
     - name: Build and install input-remapper from source (EL family)
       when:
-        - ansible_distribution != "Fedora"
+        - ansible_facts['distribution'] != "Fedora"
         - not _tools_input_remapper_service.stat.exists | default(false)
       block:
         - name: Install dependencies
           ansible.builtin.pip:
-            name: "{{ item }}"
+            name:
+              - evdev
+              - pydantic
+              - dasbus
+              - PyGObject
+              - psutil
             state: present
-          loop:
-            - evdev
-            - pydantic
-            - dasbus
-            - PyGObject
-            - psutil
 
-        - name: Ensure clean state for input-remapper clone
-          ansible.builtin.file:
-            path: /tmp/input-remapper
-            state: absent
+        - name: Allocate temporary input-remapper build directory
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: input-remapper-
+          register: _tools_input_remapper_build_dir
 
         - name: Clone input-remapper
           ansible.builtin.git:
             repo: https://github.com/sezanzeb/input-remapper.git
-            dest: /tmp/input-remapper
+            dest: "{{ _tools_input_remapper_build_dir.path }}"
             clone: true
             update: true
             version: main
@@ -58,14 +58,15 @@
         - name: Install input-remapper service
           ansible.builtin.command:
             cmd: python3 -m install --root /
-            chdir: /tmp/input-remapper
+            chdir: "{{ _tools_input_remapper_build_dir.path }}"
             creates: /etc/systemd/system/input-remapper.service
           notify: Daemon reload
-
-        - name: Clean up input-remapper clone
+      always:
+        - name: Clean up temporary input-remapper build directory
           ansible.builtin.file:
-            path: /tmp/input-remapper
+            path: "{{ _tools_input_remapper_build_dir.path }}"
             state: absent
+          when: _tools_input_remapper_build_dir is defined and _tools_input_remapper_build_dir.path is defined
 
     - name: Enable input-remapper service
       ansible.builtin.systemd:

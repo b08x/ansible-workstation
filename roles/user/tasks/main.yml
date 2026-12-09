@@ -11,7 +11,7 @@
   tags: ["user", "assert", "always"]
 
 - name: Include distribution variables
-  ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
+  ansible.builtin.include_vars: "{{ ansible_facts['distribution'] }}.yml"
   tags: ["user", "distro"]
 
 - name: Include sudoers configuration tasks

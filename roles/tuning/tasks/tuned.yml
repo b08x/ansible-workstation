@@ -29,7 +29,7 @@
     name: tuned
     state: started
     enabled: "{{ tuning_tuned_enabled | default(true) | bool }}"
-  when: ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+  when: ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
   ignore_errors: "{{ ansible_check_mode }}"
   tags: ["tuning", "tuned"]
 
@@ -43,7 +43,7 @@
   failed_when: false
   when:
     - tuning_tuned_enabled | default(true) | bool
-    - ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+    - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
   tags: ["tuning", "tuned"]
 
 - name: Set active tuned profile
@@ -52,6 +52,6 @@
   changed_when: true
   when:
     - tuning_tuned_enabled | default(true) | bool
-    - ansible_virtualization_type | default('') not in ['docker', 'podman', 'container']
+    - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
     - _tuning_effective_tuned_profile not in (_tuning_tuned_active.stdout | default(''))
   tags: ["tuning", "tuned"]

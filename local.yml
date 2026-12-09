@@ -27,7 +27,7 @@
   pre_tasks:
     - name: Ensure facts are gathered
       ansible.builtin.setup:
-      when: ansible_distribution is not defined
+      when: ansible_facts['distribution'] is not defined
       tags: ["always"]
 
     - name: Announce local system provisioning start
@@ -389,7 +389,7 @@
         - name: Display pre-flight capability findings
           ansible.builtin.debug:
             msg:
-              - "Host: {{ inventory_hostname }} ({{ ansible_distribution }} {{ ansible_distribution_version }})"
+              - "Host: {{ inventory_hostname }} ({{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }})"
               - "Workstation User: {{ workstation_user }}"
               - "KVM Support: {{ _preflight_kvm_stat.stat.exists | default(false) }} -> Libvirt: {{ auto_enable_libvirt }}"
               - "Default Target: {{ _preflight_default_target.stdout | default('unknown') }} -> Desktop: {{ auto_enable_desktop }}"
@@ -408,7 +408,7 @@
           {{
             lookup('ansible.builtin.first_found',
                    files=[
-                     'playbooks/tasks/repositories/' ~ ansible_distribution ~ '.yml',
+                     'playbooks/tasks/repositories/' ~ ansible_facts['distribution'] ~ '.yml',
                      'playbooks/tasks/repositories/EL.yml'
                    ],
                    paths=[playbook_dir])
@@ -510,7 +510,7 @@
           register: _reboot_check_rhel
           changed_when: false
           failed_when: false
-          when: ansible_os_family == 'RedHat'
+          when: ansible_facts['os_family'] == 'RedHat'
 
         - name: Check for pending reboot flag
           ansible.builtin.stat:
@@ -536,7 +536,7 @@
               - "============================================================"
               - "Syncopated Workstation System Provisioning Complete (ansible-pull)"
               - "Host: {{ inventory_hostname }}"
-              - "Distribution: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+              - "Distribution: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
               - "Target User: {{ workstation_user }}"
               - "Libvirt Enabled: {{ auto_enable_libvirt }}"
               - "Desktop Enabled: {{ auto_enable_desktop }}"
@@ -556,7 +556,7 @@
     _local_user: "{{ workstation_user | default(user.name | default('b08x')) }}"
     _local_home: "{{ user.home | default('/home/' ~ _local_user) }}"
   environment:
-    PATH: "{{ _local_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_env.PATH | default('') }}"
+    PATH: "{{ _local_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_facts['env'].PATH | default('') }}"
   tags: ["user"]
 
   pre_tasks:

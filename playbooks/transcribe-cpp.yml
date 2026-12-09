@@ -127,8 +127,8 @@
         - name: Assert Ansible facts are gathered
           ansible.builtin.assert:
             that:
-              - ansible_os_family is defined
-              - ansible_distribution is defined
+              - ansible_facts['os_family'] is defined
+              - ansible_facts['distribution'] is defined
             fail_msg: >-
               Ansible facts must be gathered before building transcribe.cpp.
               Ensure 'gather_facts: true' is set or execute 'ansible.builtin.setup'.
@@ -137,23 +137,23 @@
         - name: Assert supported OS family and distribution
           ansible.builtin.assert:
             that:
-              - ansible_os_family == 'RedHat'
-              - ansible_distribution in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
+              - ansible_facts['os_family'] == 'RedHat'
+              - ansible_facts['distribution'] in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
             fail_msg: >-
               transcribe.cpp is only supported on RedHat-family distributions
               (Fedora, AlmaLinux, Rocky Linux). Current host is
-              {{ ansible_distribution | default('Unknown') }}
-              ({{ ansible_os_family | default('Unknown') }}).
-            success_msg: "Supported platform verified: {{ ansible_distribution }} {{ ansible_distribution_major_version | default('') }}"
+              {{ ansible_facts['distribution'] | default('Unknown') }}
+              ({{ ansible_facts['os_family'] | default('Unknown') }}).
+            success_msg: "Supported platform verified: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] | default('') }}"
             quiet: false
 
         - name: Assert supported package manager
           ansible.builtin.assert:
             that:
-              - ansible_pkg_mgr in ['dnf', 'dnf5']
+              - ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
             fail_msg: >-
               The transcribe.cpp playbook requires the dnf/dnf5 package manager.
-              Current host reports '{{ ansible_pkg_mgr | default("Unknown") }}'.
+              Current host reports '{{ ansible_facts['pkg_mgr'] | default("Unknown") }}'.
             quiet: true
 
         - name: Verify effective privileges (escalated)
@@ -276,7 +276,7 @@
           when: has_vulkan_device is not defined
 
         - name: Probe CPU cores and memory when facts are missing
-          when: ansible_processor_vcpus is not defined or ansible_memtotal_mb is not defined
+          when: ansible_facts['processor_vcpus'] is not defined or ansible_facts['memtotal_mb'] is not defined
           block:
             - name: Probe nproc
               ansible.builtin.command:
@@ -320,15 +320,15 @@
             transcribe_host_cores: >-
               {{
                 [
-                  ansible_processor_vcpus | default(0) | int,
-                  ansible_processor_nproc | default(0) | int,
-                  ((ansible_processor_cores | default(0) | int) * (ansible_processor_count | default(1) | int)),
+                  ansible_facts['processor_vcpus'] | default(0) | int,
+                  ansible_facts['processor_nproc'] | default(0) | int,
+                  ((ansible_facts['processor_cores'] | default(0) | int) * (ansible_facts['processor_count'] | default(1) | int)),
                   _transcribe_nproc_probe.stdout | default(0) | int
                 ] | max
               }}
             transcribe_host_mem_mb: >-
               {{
-                ansible_memtotal_mb | default(_transcribe_mem_probe.stdout | default(0)) | int
+                ansible_facts['memtotal_mb'] | default(_transcribe_mem_probe.stdout | default(0)) | int
               }}
 
         - name: Evaluate host hardware specifications
@@ -505,7 +505,7 @@
             cmd: >-
               {{ ('source "' ~ transcribe_oneapi_setvars ~ '" >/dev/null 2>&1;') if transcribe_backend == 'sycl' else '' }}
               {{ transcribe_build_resource_wrapper }}
-              cmake --build build --config Release -j{{ transcribe_host_cores | default(ansible_processor_vcpus | default(4)) }}
+              cmake --build build --config Release -j{{ transcribe_host_cores | default(ansible_facts['processor_vcpus'] | default(4)) }}
             executable: /bin/bash
             chdir: "{{ transcribe_build_dir }}"
           changed_when: true

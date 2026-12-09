@@ -8,7 +8,7 @@
   tasks:
     - name: Gather facts when not already populated
       ansible.builtin.setup:
-      when: ansible_distribution is not defined
+      when: ansible_facts['distribution'] is not defined
       tags: ["always", "desktop", "assert"]
 
     - name: Probe for global group variables

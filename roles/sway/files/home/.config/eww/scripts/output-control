@@ -13,8 +13,20 @@ arg2="${4:-}"
 refresh_eww() {
     # Only force-push when Sway IPC won't emit an output event
     if [ "$action" = "toggle-autolayout" ] && command -v eww >/dev/null 2>&1; then
-        mkdir -p "$RUNTIME_DIR"
-        eww update outputs_info="$("${SCRIPT_DIR}/daemons/outputs-status")" >/dev/null 2>&1 || true
+        local auto_layout="true"
+        if [ -e "$NO_AUTOLAYOUT_FLAG" ]; then
+            auto_layout="false"
+        fi
+        local current updated=""
+        current="$(eww get outputs_info 2>/dev/null || true)"
+        if [ -n "$current" ] && command -v jq >/dev/null 2>&1; then
+            updated="$(printf '%s' "$current" | jq -c --argjson val "$auto_layout" '.auto_layout = $val' 2>/dev/null || true)"
+        fi
+        if [ -n "$updated" ]; then
+            eww update outputs_info="$updated" >/dev/null 2>&1 || true
+        else
+            eww update outputs_info="$("${SCRIPT_DIR}/daemons/outputs-status")" >/dev/null 2>&1 || true
+        fi
     fi
 }
 
@@ -33,12 +45,15 @@ validate_int() {
 }
 
 if [ "$action" = "toggle-autolayout" ]; then
-    mkdir -p "$RUNTIME_DIR"
-    if [ -e "$NO_AUTOLAYOUT_FLAG" ]; then
-        rm -f "$NO_AUTOLAYOUT_FLAG"
-    else
-        : > "$NO_AUTOLAYOUT_FLAG"
-    fi
+    install -d -m 0700 "$RUNTIME_DIR"
+    (
+        flock -x 9
+        if [ -e "$NO_AUTOLAYOUT_FLAG" ]; then
+            rm -f "$NO_AUTOLAYOUT_FLAG"
+        else
+            : > "$NO_AUTOLAYOUT_FLAG"
+        fi
+    ) 9>"${RUNTIME_DIR}/eww-outputs-no-autolayout.lock"
     refresh_eww
     exit 0
 fi
@@ -198,7 +213,7 @@ others = [o for o in active if o["name"] != primary["name"]]
 
 def dims(o):
     r = o.get("rect") or {}
-    return max(1, int(r.get("width", 1920))), max(1, int(r.get("height", 1080)))
+    return max(1, int(r.get("width") or 1920)), max(1, int(r.get("height") or 1080))
 
 cmds = []
 if preset == "extend-right":
@@ -289,7 +304,7 @@ sizes = {}
 for o in active:
     r = o.get("rect") or {}
     positions[o["name"]] = [int(r.get("x", 0)), int(r.get("y", 0))]
-    sizes[o["name"]] = (max(1, int(r.get("width", 1920))), max(1, int(r.get("height", 1080))))
+    sizes[o["name"]] = (max(1, int(r.get("width") or 1920)), max(1, int(r.get("height") or 1080)))
 
 if direction in ("nudge-left", "nudge-right", "nudge-up", "nudge-down"):
     step = 100
@@ -336,8 +351,137 @@ subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
 PYEOF
         refresh_eww
         ;;
+    save-kanshi)
+        python3 - "${output_name}" <<'PYEOF'
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+requested_name = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+if not shutil.which("swaymsg"):
+    print("swaymsg not found", file=sys.stderr)
+    sys.exit(1)
+
+res = subprocess.run(["swaymsg", "-r", "-t", "get_outputs"], capture_output=True, text=True, check=False)
+if res.returncode != 0 or not res.stdout.strip():
+    print("Failed to query Sway outputs", file=sys.stderr)
+    sys.exit(1)
+
+outputs = [
+    o for o in json.loads(res.stdout)
+    if o.get("name") and not o["name"].startswith(("HEADLESS-", "WL-"))
+]
+if not outputs:
+    print("No physical Sway outputs found", file=sys.stderr)
+    sys.exit(1)
+
+if requested_name:
+    profile_name = re.sub(r"[^A-Za-z0-9._+-]+", "-", requested_name).strip("-") or "default"
+else:
+    profile_name = "+".join(sorted(o["name"] for o in outputs))
+
+lines = [f"profile {profile_name} {{"]
+for o in sorted(outputs, key=lambda x: x["name"]):
+    make = (o.get("make") or "").strip()
+    model = (o.get("model") or "").strip()
+    serial = (o.get("serial") or "").strip()
+    if make and model and serial and "Unknown" not in (make, model, serial):
+        ident = f'"{make} {model} {serial}"'
+    else:
+        ident = o["name"]
+
+    if not o.get("active"):
+        lines.append(f"    output {ident} disable")
+        continue
+
+    parts = [f"output {ident}", "enable"]
+    cm = o.get("current_mode") or {}
+    w = int(cm.get("width") or 0)
+    h = int(cm.get("height") or 0)
+    refresh = int(cm.get("refresh") or 0)
+    if w > 0 and h > 0:
+        if refresh > 0:
+            parts.append(f"mode {w}x{h}@{refresh / 1000:.3f}Hz")
+        else:
+            parts.append(f"mode {w}x{h}")
+    rect = o.get("rect") or {}
+    parts.append(f"position {int(rect.get('x') or 0)},{int(rect.get('y') or 0)}")
+    if o.get("scale") is not None:
+        parts.append(f"scale {o['scale']}")
+    transform = (o.get("transform") or "").strip()
+    if transform:
+        parts.append(f"transform {transform}")
+    lines.append("    " + " ".join(parts))
+
+lines.append("}")
+new_block = "\n".join(lines) + "\n"
+
+config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+kanshi_dir = os.path.join(config_home, "kanshi")
+kanshi_cfg = os.path.join(kanshi_dir, "config")
+os.makedirs(kanshi_dir, mode=0o755, exist_ok=True)
+os.chmod(kanshi_dir, 0o755)
+
+existing = ""
+if os.path.exists(kanshi_cfg):
+    with open(kanshi_cfg, "r", encoding="utf-8") as fh:
+        existing = fh.read()
+
+# Replace matching profile block (brace-balanced) or append cleanly
+header_re = re.compile(rf"^\s*profile\s+{re.escape(profile_name)}\s*\{{")
+out_chunks = []
+raw_lines = existing.splitlines(keepends=True)
+i = 0
+replaced = False
+while i < len(raw_lines):
+    if not replaced and header_re.match(raw_lines[i]):
+        depth = raw_lines[i].count("{") - raw_lines[i].count("}")
+        i += 1
+        while i < len(raw_lines) and depth > 0:
+            depth += raw_lines[i].count("{") - raw_lines[i].count("}")
+            i += 1
+        out_chunks.append(new_block)
+        replaced = True
+        continue
+    out_chunks.append(raw_lines[i])
+    i += 1
+
+if not replaced:
+    if out_chunks and not out_chunks[-1].endswith("\n"):
+        out_chunks.append("\n")
+    if out_chunks and out_chunks[-1].strip():
+        out_chunks.append("\n")
+    out_chunks.append(new_block)
+
+fd, tmp_path = tempfile.mkstemp(prefix=".kanshi-config-", dir=kanshi_dir)
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("".join(out_chunks))
+    os.chmod(tmp_path, 0o644)
+    os.replace(tmp_path, kanshi_cfg)
+finally:
+    if os.path.exists(tmp_path):
+        os.unlink(tmp_path)
+
+reloaded = False
+if shutil.which("kanshictl"):
+    reloaded = subprocess.run(["kanshictl", "reload"], capture_output=True, check=False).returncode == 0
+if not reloaded and shutil.which("systemctl"):
+    if subprocess.run(["systemctl", "--user", "is-active", "--quiet", "kanshi.service"], check=False).returncode == 0:
+        subprocess.run(["systemctl", "--user", "reload-or-restart", "kanshi.service"], capture_output=True, check=False)
+
+if shutil.which("eww"):
+    subprocess.run(["eww", "update", f"kanshi_status_msg=Saved kanshi profile: {profile_name}"], capture_output=True, check=False)
+if shutil.which("notify-send"):
+    subprocess.Popen(["notify-send", "-a", "Displays", "Kanshi Profile Saved", profile_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+PYEOF
+        ;;
     *)
-        echo "Usage: $0 {toggle|scale|transform|mode|position|primary|layout|place|toggle-autolayout} ..." >&2
+        echo "Usage: $0 {toggle|scale|transform|mode|position|primary|layout|place|toggle-autolayout|save-kanshi} ..." >&2
         exit 1
         ;;
 esac

@@ -7,8 +7,8 @@
       - _tuning_distro_packages is defined
       - _tuning_distro_packages | length > 0
     fail_msg: >-
-      No distribution package list found for {{ ansible_distribution }}.
-      Ensure vars/{{ ansible_distribution }}.yml defines _tuning_distro_packages.
+      No distribution package list found for {{ ansible_facts['distribution'] }}.
+      Ensure vars/{{ ansible_facts['distribution'] }}.yml defines _tuning_distro_packages.
     quiet: true
   tags: ["tuning", "packages", "always"]
 

@@ -10,7 +10,7 @@
         file: "{{ lookup('ansible.builtin.first_found', _dev_tools_var_files) }}"
       vars:
         _dev_tools_var_files:
-          - "vars/dev_tools_{{ ansible_distribution }}.yml"
+          - "vars/dev_tools_{{ ansible_facts['distribution'] }}.yml"
           - "vars/dev_tools_EL.yml"
       tags: ["dev-tools", "packages"]
 

@@ -23,3 +23,6 @@ galaxy_info:
     - extensions
 
 dependencies: []
+
+collections:
+  - community.general

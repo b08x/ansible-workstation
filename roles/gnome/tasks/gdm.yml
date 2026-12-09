@@ -43,6 +43,6 @@
     enabled: true
     state: started
   when:
-    - ansible_service_mgr == 'systemd'
-    - ansible_virtualization_type | default('') not in ['container', 'docker', 'podman']
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
   tags: ["gnome", "desktop", "gdm", "systemd"]

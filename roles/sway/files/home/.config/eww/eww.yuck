@@ -63,6 +63,7 @@
 (defvar audio_visible false)
 (defvar outputs_visible false)
 (defvar outputs_layout_visible false)
+(defvar kanshi_status_msg "")
 (defvar network_visible false)
 (defvar ai_usage_visible false)
 (defvar net_connect_ssid "")

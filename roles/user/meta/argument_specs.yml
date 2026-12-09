@@ -48,7 +48,7 @@ argument_specs:
       user_go_url:
         type: str
         description: Official Go binary tarball download URL (arch selected at use site).
-        default: "https://go.dev/dl/go{{ user_go_version }}.linux-{{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}.tar.gz"
+        default: "https://go.dev/dl/go{{ user_go_version }}.linux-{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}.tar.gz"
       user_go_dest_dir:
         type: str
         description: User-space Go tree; go/gofmt are symlinked into ~/.local/bin.

@@ -10,7 +10,7 @@
         file: "{{ lookup('ansible.builtin.first_found', _cli_tools_var_files) }}"
       vars:
         _cli_tools_var_files:
-          - "vars/cli_tools_{{ ansible_distribution }}.yml"
+          - "vars/cli_tools_{{ ansible_facts['distribution'] }}.yml"
           - "vars/cli_tools_EL.yml"
       tags: ["cli-tools", "packages", "zsh"]
 

@@ -7,8 +7,8 @@
   become: false
   gather_facts: false
   vars:
-    crush_user: "{{ user.name | default(ansible_user_id) }}"
-    crush_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    crush_user: "{{ user.name | default(ansible_facts['user_id']) }}"
+    crush_user_home: "{{ user.home | default(ansible_facts['env'].HOME) }}"
     crush_local_bin: "{{ crush_user_home }}/.local/bin"
     crush_go_bin: "{{ crush_user_home }}/go/bin"
     crush_go_package: "github.com/charmbracelet/crush@latest"
@@ -78,7 +78,7 @@
             cmd: "go install {{ crush_go_package }}"
           environment:
             GOPATH: "{{ crush_user_home }}/go"
-            PATH: "{{ crush_local_bin }}:{{ crush_user_home }}/.local/go/bin:{{ ansible_env.PATH }}"
+            PATH: "{{ crush_local_bin }}:{{ crush_user_home }}/.local/go/bin:{{ ansible_facts['env'].PATH }}"
             GOTOOLCHAIN: "auto"
           changed_when: true
           tags: ["crush", "agents"]

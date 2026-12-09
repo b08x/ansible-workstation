@@ -192,7 +192,7 @@ def _build_context(overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     context: dict[str, Any] = {
         **defaults_data,
         "user": dict(group_all_data["user"]),
-        "ansible_distribution": "Fedora",
+        "ansible_facts": {"distribution": "Fedora"},
     }
     if overrides:
         context.update(overrides)

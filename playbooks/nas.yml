@@ -10,7 +10,7 @@
       name: b08x
       home: /home/b08x
   environment:
-    PATH: "{{ ansible_env.PATH }}:/sbin:/bin:{{ path|join(':') }}"
+    PATH: "{{ ansible_facts['env'].PATH }}:/sbin:/bin:{{ path|join(':') }}"
 
   roles:
     - { role: nas, tags: ["nas"] }

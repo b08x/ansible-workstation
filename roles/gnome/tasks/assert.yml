@@ -4,8 +4,8 @@
 - name: Assert Ansible facts are gathered
   ansible.builtin.assert:
     that:
-      - ansible_os_family is defined
-      - ansible_distribution is defined
+      - ansible_facts['os_family'] is defined
+      - ansible_facts['distribution'] is defined
     fail_msg: >-
       Ansible facts must be gathered before executing the gnome role.
       Ensure 'gather_facts: true' is set or execute 'ansible.builtin.setup'.
@@ -15,29 +15,29 @@
 - name: Assert supported OS family and distribution
   ansible.builtin.assert:
     that:
-      - ansible_os_family == 'RedHat'
-      - ansible_distribution in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
+      - ansible_facts['os_family'] == 'RedHat'
+      - ansible_facts['distribution'] in ['Fedora', 'AlmaLinux', 'Rocky', 'RedHat', 'CentOS']
     fail_msg: >-
       The gnome role only supports RedHat-family distributions.
-      Current host is {{ ansible_distribution | default('Unknown') }}.
+      Current host is {{ ansible_facts['distribution'] | default('Unknown') }}.
     quiet: false
   tags: ["gnome", "assert", "always"]
 
 - name: Assert package manager is DNF
   ansible.builtin.assert:
     that:
-      - ansible_pkg_mgr in ['dnf', 'dnf5']
+      - ansible_facts['pkg_mgr'] in ['dnf', 'dnf5']
     fail_msg: >-
       The gnome role relies on DNF/DNF5 package management.
-      Detected package manager: '{{ ansible_pkg_mgr | default('unknown') }}'.
+      Detected package manager: '{{ ansible_facts['pkg_mgr'] | default('unknown') }}'.
     quiet: true
   tags: ["gnome", "assert", "always"]
 
 - name: Assert init system is systemd
   ansible.builtin.assert:
     that:
-      - ansible_service_mgr == 'systemd'
-    fail_msg: "The gnome role requires systemd (detected '{{ ansible_service_mgr | default('unknown') }}')."
+      - ansible_facts['service_mgr'] == 'systemd'
+    fail_msg: "The gnome role requires systemd (detected '{{ ansible_facts['service_mgr'] | default('unknown') }}')."
     quiet: true
   tags: ["gnome", "assert", "always"]
 

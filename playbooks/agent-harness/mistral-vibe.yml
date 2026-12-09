@@ -7,8 +7,8 @@
   become: false
   gather_facts: false
   vars:
-    mistral_vibe_user: "{{ user.name | default(ansible_user_id) }}"
-    mistral_vibe_user_home: "{{ user.home | default(ansible_env.HOME) }}"
+    mistral_vibe_user: "{{ user.name | default(ansible_facts['user_id']) }}"
+    mistral_vibe_user_home: "{{ user.home | default(ansible_facts['env'].HOME) }}"
     mistral_vibe_local_bin: "{{ mistral_vibe_user_home }}/.local/bin"
     mistral_vibe_install_url: "https://mistral.ai/vibe/install.sh"
     mistral_vibe_force_install: false
@@ -67,7 +67,7 @@
           ansible.builtin.command:
             cmd: bash /tmp/mistral_vibe_install.sh
           environment:
-            PATH: "{{ mistral_vibe_local_bin }}:{{ ansible_env.PATH }}"
+            PATH: "{{ mistral_vibe_local_bin }}:{{ ansible_facts['env'].PATH }}"
           changed_when: true
           tags: ["mistral_vibe", "agents"]
       always:

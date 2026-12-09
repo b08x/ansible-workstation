@@ -19,10 +19,10 @@ enable_third_party_repos: true
 
 # Ordered PATH directories for workstation user shell profile
 workstation_path_dirs:
-  - "{{ ansible_user_dir }}/.local/bin"
-  - "{{ ansible_user_dir }}/.cargo/bin"
-  - "{{ ansible_user_dir }}/go/bin"
-  - "{{ ansible_user_dir }}/.bun/bin"
+  - "{{ ansible_facts['user_dir'] }}/.local/bin"
+  - "{{ ansible_facts['user_dir'] }}/.cargo/bin"
+  - "{{ ansible_facts['user_dir'] }}/go/bin"
+  - "{{ ansible_facts['user_dir'] }}/.bun/bin"
   - "/usr/local/bin"
   - "/usr/bin"
   - "/bin"

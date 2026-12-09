@@ -23,3 +23,6 @@ galaxy_info:
     - greetd
 
 dependencies: []
+
+collections:
+  - community.general

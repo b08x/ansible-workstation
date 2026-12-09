@@ -15,7 +15,7 @@ tuning_zram_enabled: true
 tuning_systemd_enabled: true
 tuning_rtirq_enabled: true
 tuning_rtkit_enabled: true
-tuning_cpupower_enabled: "{{ ansible_distribution == 'Fedora' }}"
+tuning_cpupower_enabled: "{{ ansible_facts['distribution'] == 'Fedora' }}"
 tuning_irqbalance_enabled: false
 tuning_tuned_enabled: true
 tuning_tuned_profile: "{{ recommended_tuned_profile | default('throughput-performance') }}"
@@ -36,6 +36,8 @@ tuning_sysctl_optional:
   - dev.hpet.max-user-freq
   - kernel.unprivileged_userns_clone
   - kernel.nmi_watchdog
+  - kernel.hardlockup_panic
+  - kernel.softlockup_panic
 
 tuning_sysctl:
   vm.swappiness: 150
@@ -44,7 +46,10 @@ tuning_sysctl:
   vm.page-cluster: 0
   vm.dirty_background_bytes: 67108864
   vm.dirty_writeback_centisecs: 1500
-  kernel.nmi_watchdog: 0
+  kernel.nmi_watchdog: 1
+  kernel.hardlockup_panic: 1
+  kernel.softlockup_panic: 1
+  kernel.panic: 10
   kernel.unprivileged_userns_clone: 1
   kernel.printk: "3 3 3 3"
   kernel.kptr_restrict: 2
@@ -103,11 +108,21 @@ tuning_zram_packages:
 tuning_systemd_timeout_start_sec: 15s
 tuning_systemd_timeout_stop_sec: 10s
 tuning_systemd_user_limit_nofile: "1024:1048576"
+tuning_journald_storage: persistent
+tuning_journald_sync_interval: 15s
 
 # ----------------------------------------------------------------------------
 # CPU Power Configuration (/etc/cpupower-service.conf on Fedora, /etc/default/cpupower on EL)
 # ----------------------------------------------------------------------------
-tuning_cpupower_config_file: "{{ '/etc/cpupower-service.conf' if ansible_distribution == 'Fedora' else '/etc/default/cpupower' }}"
+tuning_cpupower_config_file: "{{ '/etc/cpupower-service.conf' if ansible_facts['distribution'] == 'Fedora' else '/etc/default/cpupower' }}"
 tuning_cpupower_governor: powersave
 tuning_cpupower_min_freq: ""
 tuning_cpupower_max_freq: ""
+
+# ----------------------------------------------------------------------------
+# systemd-oomd Policy (/etc/systemd/oomd.conf.d/)
+# ----------------------------------------------------------------------------
+tuning_oomd_enabled: true
+tuning_oomd_swap_used_limit: "80%"
+tuning_oomd_default_memory_pressure_limit: "70%"
+tuning_oomd_default_memory_pressure_duration_sec: "20s"
