@@ -221,3 +221,4 @@ roles/syncopated/files/specs/**/*.tar.xz
 roles/syncopated/files/specs/**/*.tar.zst
 roles/syncopated/files/specs/**/*.tgz
 roles/syncopated/files/specs/**/*.zip
+.specs/scratchpad/

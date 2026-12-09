@@ -1,4 +1,4 @@
-<!--# cspell: ignore SSOT CMDB -->
+<!--# cspell: ignore SSOT CMDB rpmlint rpmspec spectool rpmdevtools copr-cli rpkg -->
 # AGENTS.md
 
 Ensure that all practices and instructions described by
@@ -17,7 +17,9 @@ All multi-host orchestration playbooks live in `playbooks/`, with `local.yml` at
   system, desktop, tools, flatpak, user, firstboot, and reboot-check, plus opt-in plays for
   herdr/plannotator and rkvm.
 
-Roles live directly in `roles/`: `cis`, `containerd`, `cosmic`, `gnome`, `gpu`, `herdr`, `libvirt`, `nas`, `networking`, `plannotator`, `rkvm`, `sway`, `theme`, `tools`, `tts`, `tuning`, `user` — 17 in total. The former `common` role is dissolved; `cis` absorbed its CIS L2 baseline hardening surface (auditd, sshd, crypto policy, limits/umask, security packages). Desktop-environment provisioning is split into `theme` (shared wallpapers, icon/GTK themes), `gnome` (GNOME core stack, GDM, extensions), `cosmic` (COSMIC desktop environment and `cosmic-greeter`), and `sway` (Sway/SwayFX compositor and Waybar/Eww), dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` | `cosmic` | `sway`). Host developer utilities, IDEs (VS Code), Flatpaks, and input-remapper live in `tools`. Coding agent CLIs and the Antigravity Hub & IDE are provisioned by the standalone playbooks in `playbooks/agent-harness/`. The transcribe.cpp (Whisper) transcription CLI is built by the standalone opt-in playbook `playbooks/transcribe-cpp.yml`. The two-stage firstboot suite lives in `playbooks/firstboot.yml` + `files/firstboot/` (not `roles/user`); the firstboot and rkvm plays are disabled by default (`firstboot_enabled` / `rkvm_enabled` default `false`). `herdr` and `plannotator` are opt-in via `herdr_enabled` / `plannotator_enabled` in `playbooks/workstation.yml`. System Flatpaks are opt-in via `playbooks/flatpak.yml` (`tools_install_flatpaks` defaults to `false`).
+Roles live directly in `roles/`: `cis`, `containerd`, `cosmic`, `gnome`, `gpu`, `herdr`, `libvirt`, `nas`, `networking`, `plannotator`, `rkvm`, `syncopated`, `theme`, `tools`, `tts`, `tuning`, `user` — 18 in total. The former `common` role is dissolved; `cis` absorbed its CIS L2 baseline hardening surface (auditd, sshd, crypto policy, limits/umask, security packages). Desktop-environment provisioning is split into `theme` (shared wallpapers, icon/GTK themes), `gnome` (GNOME core stack, GDM, extensions), `cosmic` (COSMIC desktop environment and `cosmic-greeter`), and `sway` (Sway/SwayFX compositor and Waybar/Eww), dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` | `cosmic` | `sway`). Host developer utilities, IDEs (VS Code), Flatpaks, and input-remapper live in `tools`. Coding agent CLIs and the Antigravity Hub & IDE are provisioned by the standalone playbooks in `playbooks/agent-harness/`. The transcribe.cpp (Whisper) transcription CLI is built by the standalone opt-in playbook `playbooks/transcribe-cpp.yml`. The two-stage firstboot suite lives in `playbooks/firstboot.yml` + `files/firstboot/` (not `roles/user`); the firstboot and rkvm plays are disabled by default (`firstboot_enabled` / `rkvm_enabled` default `false`), and the rkvm play additionally gates on `rkvm_mode != 'none'` — `rkvm_mode: "none"` in `inventory/host_vars/gir.yml` and `soundbot.yml` currently disables the server/client legs outright (the configured values are commented in place). `herdr` and `plannotator` are opt-in via `herdr_enabled` / `plannotator_enabled` in `playbooks/workstation.yml`. System Flatpaks are opt-in via `playbooks/flatpak.yml` (`tools_install_flatpaks` defaults to `false`).
+
+The `syncopated` role is the RPM packaging workflow for the `b08x/syncopated` COPR project (migrated from `rpmbuild`). It is **not** imported by `playbooks/workstation.yml` or `local.yml` — it is invoked standalone, and every leg is gated by a dispatch flag that defaults to `false` (`syncopated_srpm_enabled`, `syncopated_mock_enabled`, `syncopated_copr_enabled`, `syncopated_updates_enabled`); the srpm and mock legs are implemented, while `copr.yml` and `updates.yml` are fail-fast stubs. Its package catalog lives in `roles/syncopated/vars/catalog.yml` (Tier 2 key `syncopated_catalog`), verbatim specs in `roles/syncopated/files/specs/`, and spec templates in `roles/syncopated/templates/*.spec.j2` (reference copies only — **no task renders them**). Vendor blobs/source tarballs are never committed: sources are fetched at SRPM build time from spec `Source:` URLs, `.gitignore` guards blob extensions under `roles/syncopated/files/specs/`, and the former global `*.spec` / `*.manifest` ignore rules were removed so specs are tracked normally.
 
 
 Image building roles and playbooks (`osbuild`, `composer_cli`) and declarative
@@ -32,6 +34,16 @@ at `~/WorkspaceV3/Syncopated/llmops`.
 
 Repo-root YAML configuration: `ansible-navigator.yml` and `local.yml` (pull playbook). The
 `argspec_validation_plays*.yml` pair lives in `playbooks/_argspec/`.
+
+Repo-root container configuration for the `syncopated` packaging workflow: `Containerfile`,
+`compose.yml` (services `tooling` and `mock`), and `.containerignore`. The `tooling` service
+installs ansible-core, rpm-build/rpmdevtools/rpmlint, mock, copr-cli, rpkg and the language
+toolchains on Fedora 44; the `mock` service runs `privileged: true` because mock needs
+`CAP_SYS_ADMIN`. Build with `podman compose build tooling`; both services bind-mount the
+whole repo at `/app:z` and mount `~/.config/copr` read-only for COPR credentials. This
+stack is the sanctioned execution environment for the mutating `syncopated` legs — it
+replaces the retired rpmbuilder execution environment (the ansible-builder wiring was not
+migrated).
 
 ## Commands
 
@@ -50,6 +62,17 @@ ansible-lint
 
 # Run pre-commit on all files
 pre-commit run --all-files
+
+# syncopated role smoke test (assert leg; Tier 1 group_vars do not load for
+# implicit localhost, hence the explicit inventory)
+ansible-playbook roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory
+
+# syncopated mutating legs — ONLY inside the compose stack, never on a host
+podman compose build tooling
+podman compose run --rm tooling ansible-playbook roles/syncopated/tests/test.yml \
+  -i roles/syncopated/tests/inventory -e syncopated_srpm_enabled=true --tags srpm
+podman compose run --rm mock ansible-playbook roles/syncopated/tests/test.yml \
+  -i roles/syncopated/tests/inventory -e syncopated_mock_enabled=true --tags mock
 
 ```
 
@@ -72,6 +95,11 @@ pre-commit run --all-files
 - **CRITICAL: NEVER execute test playbooks or mutation runs directly against the user's host workstation.**
 - **All tests, role checks, and playbook validations MUST run inside dev containers, disposable VMs, or other isolated environments, never on the live workstation.**
 - Pre-flight validation checks must always use `--check` mode (`--tags assert --check`) or isolated test environments.
+- The `syncopated` SRPM/mock legs mutate the filesystem and shell out to `rpmbuild`,
+  `spectool` and `mock`; their only sanctioned invocation is inside the `tooling` /
+  `mock` services of `compose.yml`. They do not support `--check` (a `--check` run
+  with no pre-existing artifacts fails at the post-build asserts — that is the honest
+  outcome).
 
 ## Testing
 
@@ -79,6 +107,10 @@ pre-commit run --all-files
 - Syntax check: `ansible-playbook playbooks/workstation.yml --syntax-check`
 - Pre-flight assertions: `ansible-playbook playbooks/workstation.yml --tags "assert" --check`
   (never on the live host — pre-flight `--check` or isolated containers only)
+- Python unit tests for the repo-local modules, filter/handler logic and templates:
+  `python -m pytest tests/` (`test_update_preview`, `test_summarize_updates`,
+  `test_desktop_reconcile`, `test_sway_templates`). pytest lives in the system
+  interpreter, not in `.venv`.
 - Requires: ansible-core >= 2.15.0
 
 ## Linting
@@ -100,6 +132,10 @@ from the repo root.
 - Distribution-specific tasks in `tasks/distro/{{ ansible_distribution }}.yml`
 - Tags: use `tags: ['always']` for critical tasks, domain tags for filtering
 - Variable precedence: role defaults < group_vars < host_vars < extra vars
+- rkvm 0.7.1 expects **lowercase-kebab** switch-key names (`left-ctrl`, `left-alt`,
+  per `/usr/share/doc/rkvm-server/switch-keys.md`), not `LeftCtrl`-style; the role
+  defaults and `meta/argument_specs.yml` were corrected accordingly, so any host_vars
+  override must use the new spelling.
 
 ### Variable Naming & Scoping
 - **Tier 1 (Host & Domain Scope)**: Semantic, unprefixed names (`user.*`, `desktop_environment`, `enable_third_party_repos`, `workstation_path_dirs`, `workstation_prompt_reboot`) represent machine hardware, primary user identity (SSOT), or system-wide capabilities in `group_vars/` or `host_vars/`. Do NOT force artificial role prefixes onto them, as doing so distorts their semantic meaning and forces redundant multi-role copies. `var-naming[no-role-prefix]` is deliberately skipped in `.ansible-lint` for this reason.
@@ -123,12 +159,29 @@ Plugin paths are wired in `ansible.cfg` (`library`, `module_utils`,
 - `plugins/callback/` — callback plugins. `llm_analyzer` explains every play and
   task with an LLM on a background worker pool and records each prediction to an
   append-only trace store. See [`plugins/callback/README.md`](plugins/callback/README.md).
-- `plugins/callback_utils/` — support modules for `llm_analyzer`. They live
-  outside `plugins/callback/` on purpose; see
+  Since the `ansible_metrics` refactor it imports its engine, style and trace
+  helpers from the **external `ansible_metrics` package**
+  (`~/WorkspaceV3/Syncopated/ansible-metrics`, `src/ansible_metrics/`) instead of
+  the repo-local helpers — that package is *not* in `requirements.txt` and is not
+  installed in the system interpreter or `.venv`, so enabling `callbacks_enabled`
+  today fails at import time until it is installed.
+- `plugins/callback_utils/` — the legacy support modules for `llm_analyzer`
+  (`llm_engine`, `llm_pool`, `llm_report`, `llm_style`, `llm_suggestions`,
+  `llm_trace_store`, …). They are no longer imported by the callback; only the
+  docs under `docs/llm_analyzer/` still reference them. They must stay outside
+  `plugins/callback/` on purpose (Ansible globs `*.py` there and demands a
+  `CallbackModule`); see
   [`plugins/callback_utils/README.md`](plugins/callback_utils/README.md) before
   adding a file to either directory.
+- `plugins/modules/` — Ansible modules wired via `library` in `ansible.cfg`:
+  `update_preview` (host package update preview) plus the RPM/COPR packaging
+  modules ported from `rpmbuilder` — `copr_project`, `copr_package`, `rpm_bump`,
+  `rpm_update_check`.
+- `plugins/module_utils/` — shared module helpers wired via `module_utils`:
+  `copr_api` (COPR API client used by the copr_* modules), `repo`, `spec`.
 - `scripts/llm_trainset.py` — builds a DSPy trainset from captured traces and
-  scores it (`stats`, `evaluate`, `backfill`, `examples`, `sql`).
+  scores it (`stats`, `evaluate`, `backfill`, `examples`, `sql`); also imports
+  `ansible_metrics` (`gold`, `traces`), so it shares the same install gap.
 
 ## Agent Skills
 

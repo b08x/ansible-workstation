@@ -11,11 +11,11 @@ gem "decode"
 gem "dotenv"
 gem "journald-logger"
 gem "rake"
-gem "ratatui_ruby"
+gem "ratatui_ruby", "~> 1.4" # Enables TUI mode
 gem "rubydex"
 gem "ruby_tree_sitter"
 gem "subspace"
-gem "terrapin"
+gem "thor-interactive"
 gem "tree_sitter_language_pack"
 gem "yajl-ruby", require: "yajl"
 
@@ -48,13 +48,15 @@ group :development, :test do
   gem "rubocop-thread_safety"
 
   # Developer tools
-  gem "ruby-lsp"
   gem "solargraph"
 end
 
 gem "pycall", "~> 1.5"
 
-gem "rllama", "~> 1.2"
+gem "fpm", "~> 1.18"
 
+gem "ruby-lsp", "~> 0.11.2"
 
-gem "lancelot", path: "/home/b08x/WorkspaceV3/ruby-scientist-labs/lancelot"
+gem "tty-command", "~> 0.10.1"
+
+gem "tty-which", "~> 0.5.0"
