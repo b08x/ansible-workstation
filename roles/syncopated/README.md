@@ -9,8 +9,9 @@
 
 RPM packaging workflow role for the Syncopated COPR project. Migrated from the
 rpmbuilder repository (GitLab #31/#32) as a skeleton: the pre-flight assert
-leg, the package catalog, and the SRPM and mock build legs are live; the COPR
-and updates legs remain fail-fast stubs gated by their dispatch flags.
+leg, package catalog, SRPM and mock build legs are live. COPR publish and
+upstream update legs are independently gated; update checks are read-only by
+default.
 
 ## 🎬 Screencast
 
@@ -128,6 +129,22 @@ sequenceDiagram
     Dispatcher->>MockBuild: per target, per chroot, mock --rebuild
     MockBuild-->>MockSvc: RPMs in syncopated_mock_result_dir
 ```
+
+Repeated mock rebuilds can reuse persistent caches with the opt-in Compose
+profile. The default `mock` service remains ephemeral:
+
+```console
+$ podman compose --profile mock-cache run --rm mock-cached ansible-playbook ...
+```
+
+The profile stores mock chroots and DNF data in the named volumes
+`syncopated-mock-cache` and `syncopated-dnf-cache`. Remove those volumes with
+`podman volume rm syncopated-mock-cache syncopated-dnf-cache` when a clean
+cache is needed.
+
+The `updates` leg reports upstream status without changing repository files by
+default (`syncopated_updates_check_only: true`). Setting it to `false` opts in
+to spec/catalog version bumps for packages with `update.auto_rebuild: true`.
 
 ## 🔒 Templates are NOT rendered
 

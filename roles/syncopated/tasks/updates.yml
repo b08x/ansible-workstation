@@ -1,13 +1,32 @@
 ---
-# STUB — implemented in a later phase (tracked as follow-up cards).
-# Fail loudly instead of silently no-op-ing: reaching this file means the
-# operator explicitly set the gate to true.
-- name: Refuse unimplemented updates leg
-  ansible.builtin.fail:
-    msg: >-
-      syncopated_updates_enabled is true but tasks/updates.yml is a stub
-      (roles/syncopated skeleton, GitLab #31). TODO(updates): check upstream
-      for catalog updates via the per-package update blocks (check, url, repo,
-      project, version_pattern, version_prefix, include_prerelease,
-      auto_rebuild).
+- name: Check upstream versions for Syncopated catalog packages
+  rpm_update_check:
+    entries: "{{ syncopated_catalog }}"
+    packages: "{{ syncopated_updates_packages }}"
+    timeout: "{{ syncopated_updates_timeout }}"
+  register: _syncopated_update_report
+  changed_when: false
+  tags: ["syncopated", "updates"]
+
+- name: Report upstream update findings
+  ansible.builtin.debug:
+    msg:
+      checked: "{{ _syncopated_update_report.checked }}"
+      updates: "{{ _syncopated_update_report.updates }}"
+      manual_updates: "{{ _syncopated_update_report.manual_updates }}"
+      failed_checks: "{{ _syncopated_update_report.failed_checks }}"
+      unmanaged: "{{ _syncopated_update_report.unmanaged }}"
+  changed_when: false
+  tags: ["syncopated", "updates"]
+
+- name: Apply opted-in package version bumps
+  rpm_bump:
+    repo_dir: "{{ syncopated_specs_root }}"
+    package: "{{ item.package }}"
+    version: "{{ item.version }}"
+    catalog_file: "{{ role_path }}/vars/catalog.yml"
+  loop: "{{ _syncopated_update_report.updates }}"
+  loop_control:
+    label: "{{ item.package }} -> {{ item.version }}"
+  when: not (syncopated_updates_check_only | bool)
   tags: ["syncopated", "updates"]

@@ -1,12 +1,67 @@
 ---
-# STUB — implemented in a later phase (tracked as follow-up cards).
-# Fail loudly instead of silently no-op-ing: reaching this file means the
-# operator explicitly set the gate to true.
-- name: Refuse unimplemented COPR leg
-  ansible.builtin.fail:
-    msg: >-
-      syncopated_copr_enabled is true but tasks/copr.yml is a stub
-      (roles/syncopated skeleton, GitLab #31). TODO(copr): publish SRPMs to
-      the {{ syncopated_owner }}/{{ syncopated_project }} COPR project for
-      {{ syncopated_copr_chroots }}.
+- name: Ensure Syncopated COPR project and configured chroots
+  copr_project:
+    owner: "{{ syncopated_owner }}"
+    project: "{{ syncopated_project }}"
+    arches: [x86_64]
+    options: "{{ syncopated_copr_project_options }}"
+    config_file: "{{ syncopated_copr_config_file }}"
+  register: _syncopated_copr_project
+  tags: ["syncopated", "copr"]
+
+- name: Resolve ordered package targets for publication
+  ansible.builtin.include_tasks: targets.yml
+  tags: ["syncopated", "copr", "targets"]
+
+- name: Resolve SRPM artifact path from spec metadata
+  ansible.builtin.command:
+    argv:
+      - rpmspec
+      - -q
+      - --srpm
+      - --qf
+      - "%{NAME}-%{VERSION}-%{RELEASE}.src.rpm\\n"
+      - "{{ syncopated_specs_root }}/{{ item.spec_path }}"
+  loop: "{{ _syncopated_build_targets }}"
+  loop_control:
+    label: "{{ item.package }}"
+  register: _syncopated_copr_srpm_names
+  changed_when: false
+  check_mode: false
+  tags: ["syncopated", "copr"]
+
+- name: Assert SRPM artifacts exist before COPR publication
+  ansible.builtin.stat:
+    path: "{{ syncopated_srpm_dir }}/{{ item.stdout_lines[0] | trim }}"
+  loop: "{{ _syncopated_copr_srpm_names.results }}"
+  loop_control:
+    label: "{{ item.item.package }}"
+  register: _syncopated_copr_srpm_stats
+  tags: ["syncopated", "copr"]
+
+- name: Refuse publication when any resolved SRPM is missing
+  ansible.builtin.assert:
+    that: item.stat.exists
+    fail_msg: >-
+      Missing SRPM for {{ item.item.item.package }} at
+      {{ item.stat.path }}. Run the SRPM leg in the tooling Compose service first.
+    quiet: true
+  loop: "{{ _syncopated_copr_srpm_stats.results }}"
+  loop_control:
+    label: "{{ item.item.item.package }}"
+  tags: ["syncopated", "copr"]
+
+- name: Upload SRPMs and submit/watch COPR builds
+  copr_package:
+    owner: "{{ syncopated_owner }}"
+    project: "{{ syncopated_project }}"
+    package: "{{ item.item.item.package }}"
+    srpm_path: "{{ item.stat.path }}"
+    chroots: "{{ syncopated_copr_chroots }}"
+    state: watched
+    interval: "{{ syncopated_copr_watch_interval }}"
+    config_file: "{{ syncopated_copr_config_file }}"
+  loop: "{{ _syncopated_copr_srpm_stats.results }}"
+  loop_control:
+    label: "{{ item.item.item.package }}"
   tags: ["syncopated", "copr"]

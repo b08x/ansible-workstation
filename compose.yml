@@ -41,3 +41,23 @@ services:
       - .:/app:z
       # copr creds are mounted read-only from the host home.
       - ${HOME}/.config/copr:/tmp/.config/copr:ro,Z
+  # Opt-in alternative for repeated rebuilds; use `--profile mock-cache`.
+  mock-cached:
+    image: syncopated/tooling:dev
+    profiles: [mock-cache]
+    user: "0:0"
+    working_dir: /app
+    environment:
+      HOME: /tmp
+    privileged: true
+    volumes:
+      - .:/app:z
+      - ${HOME}/.config/copr:/tmp/.config/copr:ro,Z
+      - syncopated-mock-cache:/var/cache/mock:Z
+      - syncopated-dnf-cache:/var/cache/dnf:Z
+
+volumes:
+  syncopated-mock-cache:
+    name: syncopated-mock-cache
+  syncopated-dnf-cache:
+    name: syncopated-dnf-cache

@@ -13,7 +13,16 @@ syncopated_chroots:
   - fedora-44-x86_64
   - epel-10-x86_64
 syncopated_copr_chroots:
+  - fedora-44-x86_64
   - epel-10-x86_64
+syncopated_copr_project_options:
+  follow_fedora_branching: true
+  fedora_review: true
+  appstream: false
+  auto_prune: true
+  enable_net: true
+syncopated_copr_config_file: "{{ user.home }}/.config/copr"
+syncopated_copr_watch_interval: 90
 
 # Selector
 syncopated_package: ""
@@ -22,6 +31,7 @@ syncopated_package: ""
 syncopated_srpm_force: false
 syncopated_srpm_rpmlint_enabled: false
 syncopated_mock_force: false
+syncopated_mock_cache_enabled: false
 
 # Paths
 syncopated_specs_root: "{{ role_path }}/files"
@@ -33,3 +43,6 @@ syncopated_srpm_enabled: false
 syncopated_mock_enabled: false
 syncopated_copr_enabled: false
 syncopated_updates_enabled: false
+syncopated_updates_check_only: true
+syncopated_updates_packages: []
+syncopated_updates_timeout: 20

@@ -1,0 +1,9 @@
+---
+- name: Build and publish Syncopated RPM packages
+  hosts: "{{ target_hosts | default('localhost') }}"
+  connection: local
+  gather_facts: true
+  become: true
+  roles:
+    - role: syncopated
+      tags: [syncopated]

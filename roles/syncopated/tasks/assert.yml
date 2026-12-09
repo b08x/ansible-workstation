@@ -105,3 +105,17 @@
       syncopated_srpm_dir and syncopated_mock_result_dir must be absolute paths.
     quiet: true
   tags: ["syncopated", "assert", "always"]
+
+- name: Assert COPR project options and update safety mode
+  ansible.builtin.assert:
+    that:
+      - syncopated_copr_project_options is mapping
+      - syncopated_copr_config_file is string and syncopated_copr_config_file.startswith('/')
+      - syncopated_copr_watch_interval | int > 0
+      - syncopated_updates_check_only | bool or syncopated_updates_enabled | bool
+    fail_msg: >-
+      COPR options/config and update safety settings are invalid. The config
+      path must be absolute, watch interval positive, and file mutation must
+      only be enabled with the updates leg.
+    quiet: true
+  tags: ["syncopated", "assert", "always"]
