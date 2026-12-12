@@ -352,7 +352,7 @@ syncopated_catalog:
       url: ""
       version_pattern: ""
       version_prefix: ""
-    version: 0.4.4
+    version: 0.4.5
   swayfx:
     build_after: []
     exclusions: []
