@@ -1,0 +1,26 @@
+# Relax two upstream pyproject.toml constraints so python3-evdev 2.0.0 builds
+# on epel-10-x86_64 (BaseOS python3-setuptools 69.0.3, not overridden by EPEL):
+# 1. build-system.requires "setuptools>=77.0" -> ">=69": evdev is a plain
+#    setuptools project with C extensions and uses no setuptools-77-only
+#    build features.
+# 2. project.license PEP 639 SPDX string form -> PEP 621 table form
+#    ({text = ...}): the string form is only understood by setuptools >= 77;
+#    the table form is valid on both setuptools 69 (el10) and >= 77 (fedora).
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools>=77.0"]
++requires = ["setuptools>=69"]
+ build-backend = "setuptools.build_meta"
+
+ [project]
+@@ -8,7 +8,7 @@
+ description = "Bindings to the Linux input handling subsystem"
+ keywords = ["evdev", "input", "uinput"]
+ readme = "README.md"
+-license = "BSD-3-Clause"
++license = {text = "BSD-3-Clause"}
+ requires-python = ">=3.11"
+ authors = [
+   { name="Georgi Valkov", email="georgi.t.valkov@gmail.com" },

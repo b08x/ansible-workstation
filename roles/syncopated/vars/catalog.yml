@@ -27,6 +27,23 @@ syncopated_catalog:
       version_pattern: ""
       version_prefix: ""
     version: "0.2"
+  dive:
+    build_after: []
+    exclusions: []
+    name: dive
+    source_url: https://github.com/wagoodman/dive
+    spec_path: specs/b08x/syncopated/dive/dive.spec
+    template: go
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.13.1
   eww:
     build_after: []
     exclusions: []
@@ -282,6 +299,23 @@ syncopated_catalog:
       version_pattern: ""
       version_prefix: ""
     version: 0.11.5
+  ripgrep-all:
+    build_after: []
+    exclusions: []
+    name: ripgrep-all
+    source_url: https://github.com/phiresky/ripgrep-all
+    spec_path: specs/b08x/syncopated/ripgrep-all/ripgrep-all.spec
+    template: rust
+    update:
+      auto_rebuild: true
+      check: github-releases
+      include_prerelease: false
+      project: ""
+      repo: ""
+      url: ""
+      version_pattern: ""
+      version_prefix: ""
+    version: 0.10.10
   rkvm-certificate-gen:
     build_after: []
     exclusions: []

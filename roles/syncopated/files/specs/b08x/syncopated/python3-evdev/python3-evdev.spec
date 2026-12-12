@@ -16,6 +16,11 @@ Summary:        Python bindings for the Linux input handling subsystem
 License:        BSD-3-Clause
 URL:            https://python-evdev.readthedocs.io
 Source0:        https://github.com/gvalkov/python-evdev/archive/refs/tags/v%{version}.tar.gz
+# Relax the upstream setuptools lower bound (>=77) to one satisfiable in
+# epel-10-x86_64, where BaseOS ships python3-setuptools 69.0.3 and EPEL does
+# not override it. evdev is a plain setuptools project with C extensions and
+# uses no setuptools-77-only build features.
+Patch0:         python3-evdev-%{version}-relax-setuptools-bound.patch
 
 BuildRequires:  gcc
 BuildRequires:  kernel-headers
@@ -43,7 +48,7 @@ touchscreen.
 
 #------------------------------------------------------------------------------
 %prep
-%autosetup
+%autosetup -n python-evdev-%{version}
 
 %generate_buildrequires
 %pyproject_buildrequires
