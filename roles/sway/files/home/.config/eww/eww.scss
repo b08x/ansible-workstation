@@ -168,6 +168,17 @@ menu {
     }
 
 
+    .capture-pill,
+    .rec-pill {
+      padding: 2px 16px;
+      min-width: 28px;
+
+      .status-icon {
+        margin-right: 0;
+        font-size: 22px;
+      }
+    }
+
     .capture-pill .status-icon {
       color: $x5;
     }
