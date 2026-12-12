@@ -1,0 +1,27 @@
+(defwindow system-status-sidebar
+  :monitor 0 :namespace "eww-system-status-sidebar" :stacking "overlay"
+  :exclusive false :focusable "ondemand"
+  :geometry (geometry :x "16px" :y "52px" :width "300px" :height "1px" :anchor "bottom right")
+  (system-status-sidebar-widget))
+
+(defwidget status-row [icon title detail action tip class]
+  (button :class "status-row ${class}" :onclick action :tooltip tip
+    (box :space-evenly false :spacing 8
+      (label :class "tile-icon" :text icon)
+      (box :orientation "vertical" :space-evenly false :valign "center"
+        (label :class "tile-title" :halign "start" :text title)
+        (label :class "tile-detail" :halign "start" :limit-width 28 :text detail)))))
+
+(defwidget system-status-sidebar-widget []
+  (box :class "system-status-pane" :orientation "vertical" :space-evenly false :spacing 8
+    (box :class "sidebar-header" :space-evenly false :spacing 4
+      (label :class "header-title" :text "System status" :hexpand true :halign "start")
+      (button :tooltip "Close system status" :onclick "~/.config/eww/scripts/manage hide system-status-sidebar" "󰅖"))
+    (status-row :icon "󰚩" :title "AI usage" :detail {ai_usage_info.bar_text}
+      :tip {ai_usage_info.tooltip} :class {ai_usage_info.status_level}
+      :action "~/.config/eww/scripts/manage show ai-usage-popup &")
+    (box :visible {battery_info.present}
+      (status-row
+        :icon {battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}
+        :title "Battery" :detail "${battery_info.capacity}% • ${battery_info.status}"
+        :tip {battery_info.tooltip} :class "" :action ""))))

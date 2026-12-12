@@ -226,7 +226,8 @@ menu {
 
 // Quick controls inherit the provisioned Sway palette.
 .sidebar-pane,
-.dictation-sidebar-pane {
+.dictation-sidebar-pane,
+.system-status-pane {
   background-color: $xbg;
   border: 1px solid $x8;
   border-radius: 24px;
@@ -1006,5 +1007,26 @@ menu {
       font-size: 10px;
       color: $x7;
     }
+  }
+}
+
+// System status sidebar rows (battery + AI usage).
+.system-status-pane {
+  .status-row {
+    background-color: mix($xfg, $xbg, 8%);
+    border-radius: 16px;
+    padding: 8px 10px;
+    &:hover, &:focus { background-color: mix($accent, $xbg, 24%); }
+    &.warn .tile-icon { color: $urgent; }
+    &.crit .tile-icon { color: $urgent; }
+    .tile-icon {
+      background-color: mix($accent, $xbg, 22%);
+      border-radius: 12px;
+      min-width: 35px;
+      min-height: 38px;
+      font-size: 17px;
+    }
+    .tile-title { font-size: 13px; font-weight: bold; }
+    .tile-detail { font-size: 11px; opacity: 0.75; }
   }
 }

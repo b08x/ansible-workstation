@@ -52,6 +52,7 @@
         - windows/network.yuck
         - windows/ai-usage.yuck
         - windows/dictation-sidebar.yuck
+        - windows/system-status-sidebar.yuck
       notify: Reload eww
 
     - name: Render Eww stylesheet, widget colors, and bottom bar

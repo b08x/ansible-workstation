@@ -64,34 +64,6 @@
                :spacing 6
                :icon-size 16
                :prepend-new true)
-      (box :class "status-pill battery-pill"
-           :visible {!capture_info.recording && battery_info.present}
-           :orientation "horizontal"
-           :space-evenly false
-           :tooltip "${battery_info.tooltip}"
-        (label :class "status-icon"
-               :text "${battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}")
-        (label :class "status-text" :text "${battery_info.capacity}%"))
-      (button :class "status-pill net-pill"
-              :visible {!capture_info.recording}
-              :onclick "~/.config/eww/scripts/manage toggle network-popup &"
-              :tooltip "${net_info.name} (${net_info.status})"
-        (label :class "status-icon"
-               :text "${net_info.kind == 'ethernet' ? '󰈀' : net_info.kind == 'wifi' ? '󰖩' : '󰤭'}"))
-      (button :class "status-pill ai-usage-pill ${ai_usage_info.status_level}"
-              :visible {!capture_info.recording}
-              :onclick "~/.config/eww/scripts/manage toggle ai-usage-popup &"
-              :tooltip "${ai_usage_info.tooltip}"
-        (status-pill-content
-          :icon "󰚩"
-          :text "${ai_usage_info.bar_text}"))
-      (button :class "status-pill outputs-pill"
-              :visible {!capture_info.recording && outputs_info.available}
-              :onclick "~/.config/eww/scripts/manage toggle outputs-popup &"
-              :tooltip "Displays: ${outputs_info.summary}"
-        (status-pill-content
-          :icon "󰍹"
-          :text "${outputs_info.active_count}"))
       (eventbox :onscroll "~/.config/eww/scripts/audio-control volume sink {} &"
         (button :class "status-pill audio-pill ${audio_info.sink.muted ? 'muted' : ''}"
                 :onclick "~/.config/eww/scripts/manage toggle audio-popup &"
@@ -112,6 +84,10 @@
               :onclick "~/.config/eww/scripts/idle-toggle &"
               :tooltip "${idle_info.active ? 'Idle lock active (click to inhibit)' : 'Idle lock inhibited (click to enable)'}"
               "${idle_info.active ? '󰌾' : '󰅶'}")
+      (button :class "toggle-btn system-status-btn"
+              :onclick "~/.config/eww/scripts/manage toggle system-status-sidebar &"
+              :tooltip "System status"
+              "󰋼")
       (button :class "toggle-btn dictation-sidebar-btn"
               :visible {dictation_info.paste.available || dictation_info.postprocess.available}
               :onclick "~/.config/eww/scripts/manage toggle dictation-sidebar &"
