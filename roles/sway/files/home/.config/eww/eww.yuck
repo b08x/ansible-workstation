@@ -33,7 +33,7 @@
   "~/.config/eww/scripts/daemons/workspaces-status")
 
 (defpoll time_info :interval "1s"
-  "date '+%H:%M'")
+  "date '+%I:%M %p'")
 
 (defpoll date_info :interval "60s"
   "date '+%a %b %d'")

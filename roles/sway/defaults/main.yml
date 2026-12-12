@@ -111,7 +111,7 @@ sway_eww_dictation_paste_command: ""
 sway_eww_dictation_postprocess_command: ""
 
 # EWW menu button icon (distro-driven)
-sway_eww_menu_icon: "{{ '󰻛' if ansible_facts['distribution'] == 'Fedora' else '󰣇' }}"
+sway_eww_menu_icon: "{{ '' if ansible_facts['distribution'] == 'Fedora' else '󰣇' }}"
 
 # SSH agent systemd user socket
 sway_ssh_agent_enabled: true
