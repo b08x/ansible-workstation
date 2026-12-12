@@ -8,10 +8,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
 RPM packaging workflow role for the Syncopated COPR project. Migrated from the
-rpmbuilder repository (GitLab #31/#32) as a skeleton: the pre-flight assert
-leg, package catalog, SRPM and mock build legs are live. COPR publish and
-upstream update legs are independently gated; update checks are read-only by
-default.
+rpmbuilder repository (GitLab #31/#32): the pre-flight assert leg, package
+catalog, and the SRPM, mock, COPR publish, and upstream update legs are all
+implemented. The COPR publish and upstream update legs are independently
+gated; update checks are read-only by default.
 
 ## 🎬 Screencast
 
@@ -33,6 +33,11 @@ default.
 - `tasks/targets.yml` / `srpm_build.yml` / `mock_build.yml` — the shared
   topological build-order resolver and the per-package build/rebuild units
   included by the srpm and mock legs.
+- `tasks/copr.yml` / `updates.yml` — COPR publication through the repo-local
+  `copr_project` / `copr_package` modules (one package per invocation via the
+  `syncopated_package` selector) and the upstream update check
+  (`rpm_update_check`, read-only by default; opt-in version bumps via
+  `rpm_bump`).
 - `tasks/assert.yml` — fail-fast pre-flight: facts gathered, RedHat-family
   platform, effective root (`id -u`), `user.*` identity vars, catalog loaded,
   supported mock/COPR chroots, the package selector, and COPR identity
@@ -60,8 +65,8 @@ classDiagram
     class targets_yml["targets.yml — build-order resolver (Kahn peel)"]
     class srpm_build_yml["srpm_build.yml — one SRPM per target"]
     class mock_build_yml["mock_build.yml — one rebuild per target per chroot"]
-    class copr_yml["copr.yml — fail-fast stub"]
-    class updates_yml["updates.yml — fail-fast stub"]
+    class copr_yml["copr.yml — COPR publish leg (copr_project / copr_package)"]
+    class updates_yml["updates.yml — upstream update leg (rpm_update_check / rpm_bump)"]
 
     main_yml --> assert_yml : "syncopated_assert_enabled"
     main_yml --> srpm_yml : "syncopated_srpm_enabled"
@@ -194,8 +199,11 @@ $ ansible-playbook roles/syncopated/tests/test.yml -i roles/syncopated/tests/inv
 ## 🚦 Dispatch gates
 
 All legs default to `false`. Enable explicitly (e.g. `-e
-syncopated_srpm_enabled=true`) — a stub leg fails loudly rather than silently
-no-op-ing, because reaching it means the operator asked for the work.
+syncopated_srpm_enabled=true`). The copr leg additionally requires
+`syncopated_package` to name a single catalog key — one SRPM per invocation, so
+builds stay reviewable — and refuses to run without pre-built SRPMs in
+`syncopated_srpm_dir`. The updates leg reports only while
+`syncopated_updates_check_only` is true.
 
 ## 🛡️ Hardening guarantees
 
@@ -250,8 +258,11 @@ guarantees were re-verified after the srpm and mock legs went live (GitLab
   artifact probes run with `check_mode: false`. The mutating builds
   themselves do not support `--check` — with no pre-existing artifacts a
   `--check` run fails at the post-build asserts, which is the honest
-  outcome; run the legs for real inside the compose stack. The copr and
-  updates stubs still fail in `--check` runs — that is by design.
+  outcome; run the legs for real inside the compose stack. The copr leg
+  behaves the same way: its modules support check mode and submit nothing,
+  but the leg still fails at its SRPM-existence asserts without pre-built
+  SRPMs. The updates leg is check-safe — `rpm_update_check` is read-only
+  and `rpm_bump` writes only when check mode is off.
 - **Tag selection.** `--tags assert` (and any leg tag such as `srpm` or
   `mock`) always runs the announce, catalog load, and assert block first,
   because those tasks carry `always`. Leg tags only *select* an include;
