@@ -3,7 +3,7 @@
 [![ansible-core](https://img.shields.io/badge/ansible--core-%E2%89%A5%202.15-black.svg)](https://docs.ansible.com/ansible-core/devel/)
 [![platform](https://img.shields.io/badge/platform-x86__64-lightgrey.svg)](https://en.wikipedia.org/wiki/X86-64)
 [![mock chroots](https://img.shields.io/badge/mock%20chroots-fedora--44%20%C2%B7%20epel--10-blue.svg)](https://rpm-software-management.github.io/mock/)
-[![Podman](https://img.shields.io/badge/Podman-compose%20stack-892CA0.svg)](https://podman.io/)
+[![Distrobox](https://img.shields.io/badge/Distrobox-ephemeral%20boxes-892CA0.svg)](https://github.com/89luca89/distrobox)
 [![COPR](https://img.shields.io/badge/COPR-b08x%2Fsyncopated-512e5f.svg)](https://copr.fedorainfracloud.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
@@ -11,7 +11,11 @@ RPM packaging workflow role for the Syncopated COPR project. Migrated from the
 rpmbuilder repository (GitLab #31/#32): the pre-flight assert leg, package
 catalog, and the SRPM, mock, COPR publish, and upstream update legs are all
 implemented. The COPR publish and upstream update legs are independently
-gated; update checks are read-only by default.
+gated; update checks are read-only by default. Every mutating leg's
+sanctioned invocation surface is the ephemeral distrobox contract
+(`syncopated-tooling` / `syncopated-mock` boxes from the workspace
+`Containerfile` image) — a recorded user decision that replaced the retired
+compose stack.
 
 ## 🎬 Screencast
 
@@ -52,7 +56,8 @@ gated; update checks are read-only by default.
 ## 🧭 Diagrams
 
 GitLab renders these `mermaid` blocks natively. Every node and edge below is
-grounded in the role's task files, catalog, and the compose stack.
+grounded in the role's task files, catalog, and the distrobox invocation
+surface.
 
 ### Task architecture — dispatcher and legs
 
@@ -110,42 +115,97 @@ erDiagram
     }
 ```
 
-### Operator flow — compose stack invocations
+### Operator flow — distrobox invocations
+
+The mutating legs never run on a workstation host. Their sanctioned invocation
+surface is the ephemeral distrobox contract (the rpm-build-workflow
+orchestration's `knowledge/distrobox-invocation.md`): two boxes created per
+phase from the workspace tooling image and destroyed per phase, with the
+pinned output dirs host-bound so artifacts survive box destruction. The
+retired compose stack (`compose.yml`, services `tooling` and `mock`) stays on
+disk but is never driven.
 
 ```mermaid
 sequenceDiagram
     actor Operator
-    participant Tooling as "podman compose tooling"
+    participant Image as "podman build (Containerfile)"
+    participant Tooling as "syncopated-tooling distrobox"
     participant Dispatcher as "tasks/main.yml"
     participant Targets as "targets.yml"
     participant SrpmBuild as "srpm_build.yml"
-    participant MockSvc as "podman compose mock"
+    participant MockBox as "syncopated-mock distrobox (privileged)"
     participant MockBuild as "mock_build.yml"
 
-    Operator->>Tooling: compose run --rm tooling, srpm_enabled=true, --tags srpm
-    Tooling->>Dispatcher: ansible-playbook tests/test.yml
+    Operator->>Image: podman build -f Containerfile -t syncopated/tooling:dev .
+    Operator->>Tooling: distrobox create, --volume /tmp/srpm:/tmp/srpm:z
+    Tooling->>Dispatcher: distrobox enter --no-tty -- srpm_enabled=true, --tags srpm
     Dispatcher->>Dispatcher: catalog load + assert gate
     Dispatcher->>Targets: resolve build_after order
     Targets-->>Dispatcher: _syncopated_build_targets
     Dispatcher->>SrpmBuild: rpmspec probe, spectool -g, rpmbuild -bs
-    SrpmBuild-->>Tooling: SRPM in syncopated_srpm_dir
-    Operator->>MockSvc: compose run --rm mock, mock_enabled=true, --tags mock
-    MockSvc->>Dispatcher: mock leg, same test.yml entry
+    SrpmBuild-->>Tooling: SRPM in /tmp/srpm (host bind)
+    Operator->>Tooling: distrobox rm --force --yes
+    Operator->>MockBox: distrobox create, --privileged, both host binds
+    MockBox->>Dispatcher: distrobox enter --no-tty -- mock_enabled=true, --tags mock
     Dispatcher->>MockBuild: per target, per chroot, mock --rebuild
-    MockBuild-->>MockSvc: RPMs in syncopated_mock_result_dir
+    MockBuild-->>MockBox: RPMs in /tmp/mock-results (host bind)
+    Operator->>MockBox: distrobox rm --force --yes
 ```
 
-Repeated mock rebuilds can reuse persistent caches with the opt-in Compose
-profile. The default `mock` service remains ephemeral:
+Both boxes are ephemeral and auto-destroyed: every phase that creates a box
+removes it in the same phase (`distrobox rm <name> --force --yes`, success and
+failure alike). No persistent caches are part of the distrobox surface; the
+retired compose `mock-cache` profile's named volumes
+(`syncopated-mock-cache`, `syncopated-dnf-cache`) are no longer driven —
+removing them is a destructive operation that always asks first.
+
+Canonical commands (workspace root):
 
 ```console
-$ podman compose --profile mock-cache run --rm mock-cached ansible-playbook ...
+# Build the tooling image once (rebuild only when missing or the
+# Containerfile changed)
+$ podman build -f Containerfile -t syncopated/tooling:dev .
+
+# Assert gate / smoke test (read-only, fail-fast)
+$ distrobox create --name syncopated-tooling --image syncopated/tooling:dev \
+    --yes --volume /tmp/srpm:/tmp/srpm:z
+$ distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+    roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory
+$ distrobox rm syncopated-tooling --force --yes
+
+# SRPM leg (unprivileged tooling box)
+$ distrobox create --name syncopated-tooling --image syncopated/tooling:dev \
+    --yes --volume /tmp/srpm:/tmp/srpm:z
+$ distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+    roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+    -e syncopated_srpm_enabled=true --tags srpm
+$ distrobox rm syncopated-tooling --force --yes
+
+# Mock leg (privileged mock box — mock needs CAP_SYS_ADMIN)
+$ distrobox create --name syncopated-mock --image syncopated/tooling:dev \
+    --yes --additional-flags "--privileged" \
+    --volume /tmp/srpm:/tmp/srpm:z --volume /tmp/mock-results:/tmp/mock-results:z
+$ distrobox enter syncopated-mock --no-tty -- ansible-playbook \
+    roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+    -e syncopated_mock_enabled=true --tags mock
+$ distrobox rm syncopated-mock --force --yes
+
+# Read-only upstream update check (unprivileged tooling box)
+$ distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+    roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+    -e syncopated_updates_enabled=true --tags updates
 ```
 
-The profile stores mock chroots and DNF data in the named volumes
-`syncopated-mock-cache` and `syncopated-dnf-cache`. Remove those volumes with
-`podman volume rm syncopated-mock-cache syncopated-dnf-cache` when a clean
-cache is needed.
+The default output dirs (`syncopated_srpm_dir: /tmp/srpm`,
+`syncopated_mock_result_dir: /tmp/mock-results`) are exactly the host binds,
+so no `-e` path overrides are needed on the distrobox surface. Selectors and
+force flags pass through unchanged (`-e syncopated_package=<key>`,
+`-e syncopated_srpm_force=true` / `-e syncopated_mock_force=true`,
+`-e syncopated_srpm_rpmlint_enabled=true`). The boxes are rootless podman
+containers sharing the host home (so the workspace repository and
+`~/.config/copr` are visible at their host paths); the effective root the
+assert leg requires is reached through the box's passwordless sudo
+(`become: true`), not by running the box as root.
 
 The `updates` leg reports upstream status without changing repository files by
 default (`syncopated_updates_check_only: true`). Setting it to `false` opts in
@@ -190,10 +250,15 @@ ignore rule was removed; no negation rule is used or needed).
 - `user:` fixture inline because Tier 1 `group_vars/all.yml` does not load for
   implicit localhost — verified against this repo's inventory layout.
 
-Run the smoke test with:
+Run the smoke test (the assert gate; read-only and fail-fast) inside the
+ephemeral `syncopated-tooling` distrobox — see the canonical commands above:
 
 ```console
-$ ansible-playbook roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory
+$ distrobox create --name syncopated-tooling --image syncopated/tooling:dev \
+    --yes --volume /tmp/srpm:/tmp/srpm:z
+$ distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+    roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory
+$ distrobox rm syncopated-tooling --force --yes
 ```
 
 ## 🚦 Dispatch gates
@@ -248,17 +313,20 @@ guarantees were re-verified after the srpm and mock legs went live (GitLab
   asserts confirm the SRPM artifact was produced and that every chroot
   yielded at least one RPM — a tool reporting success without an artifact
   fails.
-- **Mutation stays inside the compose stack.** The mutating legs stage the
+- **Mutation stays inside ephemeral distroboxes.** The mutating legs stage the
   package tree (`ansible.builtin.copy`, `remote_src: true`), run
   `spectool` / `rpmbuild` / `mock`, and write only under
   `syncopated_srpm_dir` / `syncopated_mock_result_dir`. Their sanctioned
-  invocations run inside the `tooling` / `mock` services of `compose.yml`,
-  not on a workstation host.
+  invocations run inside the ephemeral `syncopated-tooling` (unprivileged) and
+  `syncopated-mock` (`--privileged`, mock needs `CAP_SYS_ADMIN`) distroboxes
+  built from the workspace `Containerfile` image
+  (`syncopated/tooling:dev`), never on a workstation host; `/tmp/srpm` and
+  `/tmp/mock-results` are host-bound so artifacts survive box destruction.
 - **Check-mode posture.** The `id -u` probe and the read-only toolchain /
   artifact probes run with `check_mode: false`. The mutating builds
   themselves do not support `--check` — with no pre-existing artifacts a
   `--check` run fails at the post-build asserts, which is the honest
-  outcome; run the legs for real inside the compose stack. The copr leg
+  outcome; run the legs for real inside the distrobox boxes. The copr leg
   behaves the same way: its modules support check mode and submit nothing,
   but the leg still fails at its SRPM-existence asserts without pre-built
   SRPMs. The updates leg is check-safe — `rpm_update_check` is read-only

@@ -1,0 +1,39 @@
+FROM registry.fedoraproject.org/fedora:44
+
+# Add negativo17 NVIDIA and Multimedia repositories
+RUN dnf -y install dnf-plugins-core && \
+    dnf config-manager addrepo --from-repofile=https://negativo17.org/repos/fedora-nvidia.repo && \
+    dnf config-manager addrepo --from-repofile=https://negativo17.org/repos/fedora-multimedia.repo
+
+# Install CUDA userspace/devel stack, GCC 15 for NVCC compatibility, and dev/packaging tools
+RUN dnf -y update && \
+    dnf -y install \
+        nvidia-driver-cuda \
+        cuda-devel \
+        gcc15 \
+        gcc15-c++ \
+        ansible-core \
+        rpm-build \
+        rpmlint \
+        mock \
+        copr-cli \
+        python3-copr \
+        rpkg \
+        python3-specfile \
+        golang \
+        cargo \
+        rust-packaging \
+        go-vendor-tools \
+        pyproject-rpm-macros \
+        cargo-rpm-macros \
+        git \
+        make \
+        curl \
+        python3-pip \
+        fzf \
+        ranger \
+        micro && \
+    dnf clean all
+
+# Default NVCC to GCC 15 to avoid unsupported host compiler errors
+ENV NVCC_PREPEND_FLAGS="-ccbin /usr/bin/g++-15"

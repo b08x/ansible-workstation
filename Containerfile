@@ -1,5 +1,7 @@
 # Syncopated COPR tooling container.
-# Build: podman compose build tooling
+# Build: podman build -f Containerfile -t syncopated/tooling:dev .
+# Source image for the ephemeral syncopated-tooling / syncopated-mock
+# distroboxes (the retired compose stack is no longer driven).
 # Replaces the rpmbuilder execution environment (EE); the ansible-builder
 # wiring is not migrated.
 FROM registry.fedoraproject.org/fedora:44

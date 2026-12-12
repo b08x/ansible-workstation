@@ -35,15 +35,18 @@ at `~/WorkspaceV3/Syncopated/llmops`.
 Repo-root YAML configuration: `ansible-navigator.yml` and `local.yml` (pull playbook). The
 `argspec_validation_plays*.yml` pair lives in `playbooks/_argspec/`.
 
-Repo-root container configuration for the `syncopated` packaging workflow: `Containerfile`,
-`compose.yml` (services `tooling` and `mock`), and `.containerignore`. The `tooling` service
-installs ansible-core, rpm-build/rpmdevtools/rpmlint, mock, copr-cli, rpkg and the language
-toolchains on Fedora 44; the `mock` service runs `privileged: true` because mock needs
-`CAP_SYS_ADMIN`. Build with `podman compose build tooling`; both services bind-mount the
-whole repo at `/app:z` and mount `~/.config/copr` read-only for COPR credentials. This
-stack is the sanctioned execution environment for the mutating `syncopated` legs — it
-replaces the retired rpmbuilder execution environment (the ansible-builder wiring was not
-migrated).
+Repo-root container configuration for the `syncopated` packaging workflow: `Containerfile`
+and `.containerignore`. The image installs ansible-core, rpm-build/rpmdevtools/rpmlint, mock,
+copr-cli, rpkg and the language toolchains on Fedora 44. Build it with
+`podman build -f Containerfile -t syncopated/tooling:dev .`; it is the source image for the
+ephemeral distroboxes `syncopated-tooling` (unprivileged) and `syncopated-mock`
+(`--additional-flags "--privileged"`, because mock needs `CAP_SYS_ADMIN`) that form the
+sanctioned execution surface for the mutating `syncopated` legs — a recorded user decision
+that replaced the compose stack (`compose.yml` stays on disk but is never driven; see the
+syncopated role README for the canonical box commands). Boxes share the host home (so the
+repo and `~/.config/copr` are visible at their host paths) and are created and
+force-removed per phase; `/tmp/srpm` and `/tmp/mock-results` are host-bound so artifacts
+survive box destruction.
 
 ## Commands
 
@@ -64,23 +67,39 @@ ansible-lint
 pre-commit run --all-files
 
 # syncopated role smoke test (assert leg; Tier 1 group_vars do not load for
-# implicit localhost, hence the explicit inventory)
-ansible-playbook roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory
+# implicit localhost, hence the explicit inventory) — inside the tooling box:
+#   distrobox create --name syncopated-tooling --image syncopated/tooling:dev \
+#     --yes --volume /tmp/srpm:/tmp/srpm:z
+#   distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+#     roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory
+#   distrobox rm syncopated-tooling --force --yes
 
-# syncopated mutating legs — ONLY inside the compose stack, never on a host
-podman compose build tooling
-podman compose run --rm tooling ansible-playbook roles/syncopated/tests/test.yml \
-  -i roles/syncopated/tests/inventory -e syncopated_srpm_enabled=true --tags srpm
-podman compose run --rm mock ansible-playbook roles/syncopated/tests/test.yml \
-  -i roles/syncopated/tests/inventory -e syncopated_mock_enabled=true --tags mock
-# copr leg (one package per invocation; needs the SRPM from a prior srpm-leg run)
-podman compose run --rm tooling ansible-playbook roles/syncopated/tests/test.yml \
-  -i roles/syncopated/tests/inventory -e syncopated_copr_enabled=true \
-  -e syncopated_package=<catalog-key> --tags copr
+# syncopated mutating legs — ONLY inside the ephemeral distroboxes, never on a host
+# (boxes are created and force-removed per phase; the compose stack is retired)
+podman build -f Containerfile -t syncopated/tooling:dev .
+distrobox create --name syncopated-tooling --image syncopated/tooling:dev --yes \
+  --volume /tmp/srpm:/tmp/srpm:z
+distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+  -e syncopated_srpm_enabled=true --tags srpm
+distrobox rm syncopated-tooling --force --yes
+distrobox create --name syncopated-mock --image syncopated/tooling:dev --yes \
+  --additional-flags "--privileged" \
+  --volume /tmp/srpm:/tmp/srpm:z --volume /tmp/mock-results:/tmp/mock-results:z
+distrobox enter syncopated-mock --no-tty -- ansible-playbook \
+  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+  -e syncopated_mock_enabled=true --tags mock
+distrobox rm syncopated-mock --force --yes
+# copr leg (one package per invocation; needs the SRPM from a prior srpm-leg run;
+# syncopated-tooling box recreated as above first)
+distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+  -e syncopated_copr_enabled=true -e syncopated_package=<catalog-key> --tags copr
 # updates leg (read-only by default; opt into bumps with
 # -e syncopated_updates_check_only=false)
-podman compose run --rm tooling ansible-playbook roles/syncopated/tests/test.yml \
-  -i roles/syncopated/tests/inventory -e syncopated_updates_enabled=true --tags updates
+distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+  -e syncopated_updates_enabled=true --tags updates
 
 ```
 
@@ -104,11 +123,13 @@ podman compose run --rm tooling ansible-playbook roles/syncopated/tests/test.yml
 - **All tests, role checks, and playbook validations MUST run inside dev containers, disposable VMs, or other isolated environments, never on the live workstation.**
 - Pre-flight validation checks must always use `--check` mode (`--tags assert --check`) or isolated test environments.
 - The `syncopated` SRPM/mock legs mutate the filesystem and shell out to `rpmbuild`,
-  `spectool` and `mock`; their only sanctioned invocation is inside the `tooling` /
-  `mock` services of `compose.yml`. They do not support `--check` (a `--check` run
+  `spectool` and `mock`; their only sanctioned invocation is inside the ephemeral
+  `syncopated-tooling` / `syncopated-mock` distroboxes (created and force-removed per
+  phase; the compose stack is retired and never driven). They do not support `--check`
+  (a `--check` run
   with no pre-existing artifacts fails at the post-build asserts — that is the honest
   outcome). The copr leg mutates the remote COPR project (never the local tree) and
-  runs in the `tooling` service; the updates leg is read-only while
+  runs in the `syncopated-tooling` box; the updates leg is read-only while
   `syncopated_updates_check_only` is true and mutates spec/catalog files only when
   the operator opts in.
 

@@ -1,5 +1,10 @@
 ---
 # Syncopated COPR tooling compose stack.
+# RETIRED, kept on disk only: a recorded user decision replaced this stack
+# with the ephemeral distrobox invocation surface (syncopated-tooling /
+# syncopated-mock boxes from the syncopated/tooling:dev image; see the
+# syncopated role README and the rpm-build-workflow contract's
+# knowledge/distrobox-invocation.md). Never drive this file.
 name: syncopated
 
 services:
