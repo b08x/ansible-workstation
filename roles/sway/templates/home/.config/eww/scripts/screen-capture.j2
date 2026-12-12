@@ -28,8 +28,8 @@ case "${1:-}" in
         fi
         run_props=(--property=Type=exec --property=KillSignal=SIGINT)
         if [[ "$1" == photo ]]; then
-            unit=eww-screenshot.service
-            run_props+=(--property=KillMode=process)
+            # Unique unit per shot: a lingering wl-copy must never block the next run.
+            unit="eww-screenshot-$(date +%s%N).service"
         fi
         # Return to Eww before closing the widget or waiting for input.
         env_args=(--setenv=WAYLAND_DISPLAY)
@@ -92,9 +92,14 @@ if [[ "$2" == photo ]]; then
     file="$dir/Screenshot-$stamp.png"
     tmp=$(mktemp "$dir/.screenshot-XXXXXXXX")
     trap 'rm -f -- "$tmp"' EXIT
+    flock -u 9
     grim -t png "${grim_args[@]}" "$tmp"
     mv -- "$tmp" "$file"
-    if has wl-copy && wl-copy --type image/png < "$file"; then
+    # wl-copy forks a clipboard server that outlives this unit; hand it to its own
+    # transient unit, without the picker lock fd, so it cannot pin this unit or lock.
+    if has wl-copy && systemd-run --user --quiet --no-block --collect \
+        --property=StandardInput=file:"$file" --setenv=WAYLAND_DISPLAY \
+        -- wl-copy --type image/png; then
         notify "Saved $file and copied to clipboard"
     else
         notify "Saved $file"
