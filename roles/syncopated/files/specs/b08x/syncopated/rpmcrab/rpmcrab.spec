@@ -39,18 +39,18 @@ fi
 %build
 # Exporting ZSTD_SYS_USE_PKG_CONFIG=1 in both phases ensures zstd-sys links 
 # cleanly against system libzstd instead of recompiling its vendored C code or 
-# triggering a rebuild in %install
+# triggering a rebuild in %%install
 export ZSTD_SYS_USE_PKG_CONFIG=1
 %cargo_build
 
 %install
-# v0.4.5 restructured upstream into a cargo workspace: the repo root is a
-# virtual manifest, so `cargo install --path .` (hardcoded inside
-# %cargo_install) fails. Run from the member crate that ships the binary —
-# crates/rpmcrab has default-run = "rpmcrab", so it is the bin installed.
 export ZSTD_SYS_USE_PKG_CONFIG=1
-cd crates/rpmcrab
-%cargo_install
+# According to the Fedora Rust Packaging Guidelines, 
+# %%cargo_install should not be used for standalone application 
+# packages (especially when using offline vendored dependencies via vendor-deps/), 
+# as it relies on crate-registry metadata and 
+# cargo install behavior that often conflicts with custom build setups
+install -Dpm 0755 target/rpm/%{name} %{buildroot}%{_bindir}/%{name}
 
 %files
 %license LICENSE

@@ -7,8 +7,8 @@
 #
 # Please preserve changelog entries
 #
-%global vips_version_base 8.18
-%global vips_version %{vips_version_base}.7
+%global vips_version_base 8.19
+%global vips_version %{vips_version_base}.0
 %global vips_soname_major 42
 #global vips_prever rc3
 %global vips_tagver %{vips_version}%{?vips_prever:-%{vips_prever}}
@@ -102,20 +102,20 @@ BuildRequires:  pkgconfig(Imath)
 BuildRequires:  pkgconfig(matio)
 %endif
 BuildRequires:  pkgconfig(cfitsio)
-BuildRequires:  pkgconfig(pangoft2)
+BuildRequires:  pkgconfig(pangoft2) >= 1.38.0
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  pkgconfig(libtiff-4)
 # Ensure we use libwebp7 on EL-7
 # upstream requires 0.6
 BuildRequires:  pkgconfig(libwebp) > 1
 BuildRequires:  pkgconfig(libexif)
-BuildRequires:  pkgconfig(libarchive) >= 3
+BuildRequires:  pkgconfig(libarchive) >= 3.2.0
 BuildRequires:  pkgconfig(librsvg-2.0) >= 2.40.3
 BuildRequires:  pkgconfig(libjpeg)
 %if %{with libspng}
 BuildRequires:  pkgconfig(spng) >= 0.7
 %else
-BuildRequires:  pkgconfig(libpng) >= 1.2.9
+BuildRequires:  pkgconfig(libpng) >= 1.4.0
 %endif
 %if %{with niftic}
 BuildRequires:  nifticlib-devel
@@ -505,6 +505,10 @@ export CXXFLAGS="%{optflags} -ftree-vectorize"
 
 
 %changelog
+* Sat Dec 12 2026 Robert Pannick <rwpannick@gmail.com> - 8.19.0-1
+- update to 8.19.0
+- raise libarchive min version to 3.2.0, libpng to 1.4.0, pangoft2 to 1.38.0
+
 * Wed Sep 30 2026 Remi Collet <remi@remirepo.net> - 8.18.7-1
 - update to 8.18.7
 
