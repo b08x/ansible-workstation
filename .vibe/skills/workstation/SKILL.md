@@ -40,7 +40,7 @@ playbooks/
                               #   reconcile_removals), hardware.yml, hardware_probes.yml,
                               #   repositories/
   vars/                       # cli_tools_{Fedora,EL}.yml, dev_tools_{Fedora,EL}.yml
-  nas.yml, tts.yml, transcribe-cpp.yml, nvidia.yml, cargo.yml, updates.yml,
+  nas.yml, tts.yml, transcribe-cpp.yml, nvidia.yml, cargo.yml,
   big-agi.yml                 # standalone OPT-IN playbooks (see below)
   agent-harness/              # standalone coding-agent installers: antigravity, claude,
                               #   codex, crush, hermes, mistral-vibe, opencode (+ README)
@@ -59,11 +59,10 @@ vars/packages/                # AUTO-GENERATED package taxonomy (00-distribution
                               #   scripts/csv_to_packages.py, never the YAML
 plugins/                      # callback/ (rich_ci_formatter = active stdout_callback,
                               #   llm_analyzer commented out), callback_utils/,
-                              #   modules/ (update_preview.py), module_utils/ (empty);
+                              #   modules/ (RPM/COPR modules), module_utils/ (repo.py, spec.py);
                               #   ansible.cfg wires filter_plugins but plugins/filter/
                               #   does not exist
 tests/                        # pytest: test_desktop_reconcile.py,
-                              #   test_summarize_updates.py, test_update_preview.py
 docs/                         # conventions.md, variable-precedence.md, failure-points.md,
                               #   layering-architecture.md, overview.md, usage.md,
                               #   bootstrap.md, build-process.md,
@@ -394,7 +393,6 @@ roles.
 Opt-in playbooks **not imported by any entry playbook**: `nas.yml`,
 `tts.yml` (unprivileged wrapper), `transcribe-cpp.yml` (Whisper CLI),
 `nvidia.yml` (Negativo 17 NVIDIA + CUDA + container toolkit), `cargo.yml`,
-`updates.yml` (preview + opt-in `--tags apply`), `big-agi.yml`,
 `agent-harness/{antigravity,claude,codex,crush,hermes,mistral-vibe,
 opencode}.yml`. Shared conventions: self-documenting header, own
 `<name>_*` play-vars namespace (extra-vars-only overrides), fail-fast

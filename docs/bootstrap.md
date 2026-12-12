@@ -239,7 +239,7 @@ ansible-playbook playbooks/workstation.yml -K --check
 ansible-playbook playbooks/workstation.yml -K --tags assert --check
 ```
 
-Every role carries a primary tag for Tag-as-Select filtering. The current vocabulary: `assert`, `always`, `base`, `cis`, `cli-tools`, `dev-tools`, `system`, `repositories`, `desktop`, `theme`, `gnome`, `cosmic`, `sway`, `tools`, `flatpak`, `user`, `firstboot`, `ai-review`, `rkvm`, `gpu`, `networking`, `containerd`, `libvirt`, `tuning`, `updates`, `transcribe`, `nas`, `tts`, `hardware`.
+Every role carries a primary tag for Tag-as-Select filtering. The current vocabulary: `assert`, `always`, `base`, `cis`, `cli-tools`, `dev-tools`, `system`, `repositories`, `desktop`, `theme`, `gnome`, `cosmic`, `sway`, `tools`, `flatpak`, `user`, `firstboot`, `ai-review`, `rkvm`, `gpu`, `networking`, `containerd`, `libvirt`, `tuning`, `transcribe`, `nas`, `tts`, `hardware`.
 
 ### Workflow C: Local Virtualization Testing (`Vagrantfile`)
 

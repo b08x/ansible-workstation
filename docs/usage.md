@@ -114,7 +114,6 @@ These subsystems are off by default. Enable each with the listed command.
 | [`playbooks/agent-harness/ai-review.yml`](../playbooks/agent-harness/ai-review.yml) | herdr terminal multiplexer and plannotator | `ansible-playbook playbooks/agent-harness/ai-review.yml -e herdr_enabled=true` (or `plannotator_enabled=true`) |
 | [`playbooks/flatpak.yml`](../playbooks/flatpak.yml) | Flathub and system Flatpaks | `ansible-playbook playbooks/flatpak.yml -e tools_install_flatpaks=true` |
 | [`playbooks/transcribe-cpp.yml`](../playbooks/transcribe-cpp.yml) | Build the transcribe.cpp (Whisper) transcription CLI | `ansible-playbook playbooks/transcribe-cpp.yml` |
-| [`playbooks/updates.yml`](../playbooks/updates.yml) | Preview pending DNF/Flatpak/toolchain updates; apply them only when asked | `ansible-playbook playbooks/updates.yml` (preview) · add `-e apply_updates=true --tags apply` to apply |
 | [`playbooks/reboot-check.yml`](../playbooks/reboot-check.yml) | Post-flight reboot assessment and verification summary | `ansible-playbook playbooks/reboot-check.yml` |
 
 For the per-agent coding CLI playbooks (Claude, Codex, Mistral Vibe, and

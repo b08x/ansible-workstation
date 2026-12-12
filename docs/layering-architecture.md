@@ -228,7 +228,7 @@ workstation/
 │   ├── desktop.yml            # Desktop play: theme, gnome, cosmic, sway (desktop_environment SSOT)
 │   ├── tools.yml / user.yml   # Tools and user plays
 │   ├── cli-tools.yml / dev-tools.yml / flatpak.yml
-│   ├── firstboot.yml / updates.yml / reboot-check.yml
+│   ├── firstboot.yml / reboot-check.yml
 │   ├── repositories.yml / nvidia.yml / rkvm.yml
 │   ├── nas.yml / tts.yml / transcribe-cpp.yml / cargo.yml
 │   ├── agent-harness/         # Agent CLI provisioning (claude, antigravity, crush, opencode, ...)
