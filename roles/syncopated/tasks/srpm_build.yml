@@ -1,5 +1,31 @@
 ---
 # Per-package SRPM build (GitLab #34): one invocation per resolved target; rpmspec probes the real artifact name.
+# Stage + fetch run unconditionally (idempotent) so the probe sees the same _sourcedir
+# as rpmbuild — %forgemeta embeds a %(...) shell command in distprefix that only
+# resolves when the source tarball is present in _sourcedir.
+
+- name: Stage the package tree so spec, patches, and side files sit in sourcedir
+  ansible.builtin.copy:
+    dest: "{{ syncopated_srpm_dir }}/{{ item.package }}/"
+    mode: preserve
+    remote_src: true
+    src: "{{ syncopated_specs_root }}/{{ item.spec_path | dirname }}/"
+  tags: ["syncopated", "srpm"]
+
+- name: Fetch spec sources into the staged sourcedir
+  ansible.builtin.command:
+    argv: "{{ _syncopated_srpm_fetch_argv }}"
+  vars:
+    _syncopated_srpm_fetch_argv:
+      - spectool
+      - -g
+      - -C
+      - "{{ syncopated_srpm_dir }}/{{ item.package }}"
+      - "{{ syncopated_srpm_dir }}/{{ item.package }}/{{ item.spec_path | basename }}"
+  register: _syncopated_srpm_fetch
+  changed_when: true
+  failed_when: _syncopated_srpm_fetch.rc != 0 or "Download failed" in _syncopated_srpm_fetch.stdout or "Download failed" in _syncopated_srpm_fetch.stderr
+  tags: ["syncopated", "srpm"]
 
 - name: Probe the SRPM artifact name the spec will produce
   ansible.builtin.command:
@@ -9,6 +35,8 @@
       - rpmspec
       - -q
       - --srpm
+      - --define
+      - "_sourcedir {{ syncopated_srpm_dir }}/{{ item.package }}"
       - --qf
       - "%{NAME}-%{VERSION}-%{RELEASE}.src.rpm"
       - "{{ syncopated_specs_root }}/{{ item.spec_path }}"
@@ -27,27 +55,6 @@
   when: syncopated_srpm_force | default(false) | bool or not _syncopated_srpm_present.stat.exists
   tags: ["syncopated", "srpm"]
   block:
-    - name: Stage the package tree so spec, patches, and side files sit in sourcedir
-      ansible.builtin.copy:
-        dest: "{{ syncopated_srpm_dir }}/{{ item.package }}/"
-        mode: preserve
-        remote_src: true
-        src: "{{ syncopated_specs_root }}/{{ item.spec_path | dirname }}/"
-
-    - name: Fetch spec sources into the staged sourcedir
-      ansible.builtin.command:
-        argv: "{{ _syncopated_srpm_fetch_argv }}"
-      vars:
-        _syncopated_srpm_fetch_argv:
-          - spectool
-          - -g
-          - -C
-          - "{{ syncopated_srpm_dir }}/{{ item.package }}"
-          - "{{ syncopated_srpm_dir }}/{{ item.package }}/{{ item.spec_path | basename }}"
-      register: _syncopated_srpm_fetch
-      changed_when: true
-      failed_when: _syncopated_srpm_fetch.rc != 0 or "Download failed" in _syncopated_srpm_fetch.stdout or "Download failed" in _syncopated_srpm_fetch.stderr
-
     - name: Build the source package from the staged spec
       ansible.builtin.command:
         argv: "{{ _syncopated_srpm_build_argv }}"
