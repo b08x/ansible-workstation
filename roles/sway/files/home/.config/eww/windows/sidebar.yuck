@@ -21,7 +21,7 @@
   (box :class "sidebar-pane" :orientation "vertical" :space-evenly false :spacing 8
     (box :class "sidebar-header" :space-evenly false :spacing 4
       (label :class "header-title" :text "System controls" :hexpand true :halign "start")
-      (button :tooltip "Power and session actions" :onclick "~/.config/eww/scripts/manage show powermenu" "󰐥")
+      (button :tooltip "Power and session actions" :onclick "~/.config/eww/scripts/manage show powermenu &" "󰐥")
       (button :tooltip "Close sidebar" :onclick "~/.config/eww/scripts/manage hide sidebar" "󰅖"))
     (box :spacing 6
       (sidebar-tile :icon "󰈀" :title "Network" :detail {net_info.name} :tip {net_info.name}
