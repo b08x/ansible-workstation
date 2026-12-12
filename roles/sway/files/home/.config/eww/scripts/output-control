@@ -385,6 +385,7 @@ else:
     profile_name = "+".join(sorted(o["name"] for o in outputs))
 
 lines = [f"profile {profile_name} {{"]
+exec_lines = []
 for o in sorted(outputs, key=lambda x: x["name"]):
     make = (o.get("make") or "").strip()
     model = (o.get("model") or "").strip()
@@ -415,8 +416,14 @@ for o in sorted(outputs, key=lambda x: x["name"]):
     transform = (o.get("transform") or "").strip()
     if transform:
         parts.append(f"transform {transform}")
+        if transform != "normal":
+            # Re-assert the rotation through sway after kanshi applies the profile;
+            # `swaymsg output ... transform` is absolute, so this pins the saved value
+            # even if the wlr-output-management apply path rotates it differently.
+            exec_lines.append(f"    exec swaymsg output {ident} transform {transform}")
     lines.append("    " + " ".join(parts))
 
+lines.extend(exec_lines)
 lines.append("}")
 new_block = "\n".join(lines) + "\n"
 
@@ -467,12 +474,9 @@ finally:
     if os.path.exists(tmp_path):
         os.unlink(tmp_path)
 
-reloaded = False
-if shutil.which("kanshictl"):
-    reloaded = subprocess.run(["kanshictl", "reload"], capture_output=True, check=False).returncode == 0
-if not reloaded and shutil.which("systemctl"):
-    if subprocess.run(["systemctl", "--user", "is-active", "--quiet", "kanshi.service"], check=False).returncode == 0:
-        subprocess.run(["systemctl", "--user", "reload-or-restart", "kanshi.service"], capture_output=True, check=False)
+# No kanshi reload here: the layout is already live, and re-applying it through
+# wlr-output-management can flip the rotation (90 -> 270). kanshi picks the new
+# profile up on the next hotplug / service restart.
 
 if shutil.which("eww"):
     subprocess.run(["eww", "update", f"kanshi_status_msg=Saved kanshi profile: {profile_name}"], capture_output=True, check=False)

@@ -27,19 +27,22 @@
               :visible {!capture_info.recording}
               :onclick "rofi -show drun &"
               "{{ sway_eww_menu_icon }}")
-      (workspaces)
-      (button :class "status-pill systems-pill"
-              :visible {!capture_info.recording}
-              :onclick "~/.config/eww/scripts/manage toggle sidebar &"
-              :tooltip "Runtime: ${containers_info.runtime} | GPU VRAM: ${gpu_info.vram}"
-        (status-pill-content
-          :icon "󰒋"
-          :text "${containers_info.count} ctr • ${kvm_info.vms} vm • ${gpu_info.util}")))
+      (workspaces))
 
     (box :class "bar-center"
          :orientation "horizontal"
          :space-evenly false
          :halign "center"
+         :spacing 8
+      (button :class "clock-btn"
+              :visible {!capture_info.recording}
+              :onclick "~/.config/eww/scripts/manage toggle calendar-popup &"
+        (label :class "clock-text" :text "${time_info}  •  ${date_info}")))
+
+    (box :class "bar-right"
+         :orientation "horizontal"
+         :space-evenly false
+         :halign "end"
          :spacing 8
       (button :class "status-pill capture-pill"
               :visible {!capture_info.recording && capture_info.photo}
@@ -55,16 +58,6 @@
         (status-pill-content
           :icon "${capture_info.recording ? '●' : '󰑊'}"
           :text "${capture_info.recording ? 'REC • ' + audio_info.source.volume : 'Record'}"))
-      (button :class "clock-btn"
-              :visible {!capture_info.recording}
-              :onclick "~/.config/eww/scripts/manage toggle calendar-popup &"
-        (label :class "clock-text" :text "${time_info}  •  ${date_info}")))
-
-    (box :class "bar-right"
-         :orientation "horizontal"
-         :space-evenly false
-         :halign "end"
-         :spacing 8
       (systray :class "systray"
                :visible {!capture_info.recording}
                :orientation "h"

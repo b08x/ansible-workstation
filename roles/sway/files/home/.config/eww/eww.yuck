@@ -42,18 +42,6 @@
   :initial "{\"photo\":false,\"video\":false,\"recording\":false}"
   "~/.config/eww/scripts/screen-capture status")
 
-(defpoll containers_info :interval "5s"
-  :initial "{\"count\": 0, \"runtime\": \"none\"}"
-  "~/.config/eww/scripts/daemons/containers-status")
-
-(defpoll kvm_info :interval "5s"
-  :initial "{\"vms\": 0}"
-  "~/.config/eww/scripts/daemons/kvm-status")
-
-(defpoll gpu_info :interval "3s"
-  :initial "{\"util\": \"N/A\", \"vram\": \"N/A\"}"
-  "~/.config/eww/scripts/daemons/gpu-status")
-
 (defvar ai_usage_info "{\"updated_at\":\"--\",\"bar_text\":\"AI\",\"summary\":\"AI Usage (click to fetch)\",\"status_level\":\"ok\",\"tooltip\":\"AI Usage (click to fetch)\",\"agy\":{\"available\":false,\"status\":\"unavailable\",\"gemini_5h\":0,\"gemini_5h_reset\":\"--\",\"gemini_weekly\":0,\"gemini_weekly_reset\":\"--\",\"claude_5h\":0,\"claude_5h_reset\":\"--\",\"claude_weekly\":0,\"claude_weekly_reset\":\"--\",\"min_pct\":100,\"error\":\"Click refresh to fetch\"},\"codex\":{\"available\":false,\"status\":\"unavailable\",\"plan\":\"--\",\"primary_remaining\":0,\"primary_used\":0,\"primary_window\":\"5h\",\"primary_reset\":\"--\",\"secondary_remaining\":0,\"secondary_used\":0,\"secondary_window\":\"7d\",\"secondary_reset\":\"--\",\"last_tokens\":\"0\",\"min_pct\":100,\"error\":\"Click refresh to fetch\"},\"vibe\":{\"available\":false,\"status\":\"unavailable\",\"plan\":\"--\",\"today_tokens\":\"0\",\"week_tokens\":\"0\",\"sessions_today\":0,\"sessions_week\":0,\"api_used_text\":\"--\",\"api_limit_text\":\"$30\",\"api_pct\":0,\"vibe_used_text\":\"$0.00\",\"vibe_limit_text\":\"$300\",\"vibe_pct\":0,\"reset_text\":\"--\",\"error\":\"Click refresh to fetch\"},\"openrouter\":{\"available\":false,\"status\":\"unavailable\",\"remaining_usd\":\"--\",\"limit_usd\":\"--\",\"remaining_pct\":100,\"has_limit\":false,\"daily_usd\":\"$0.00\",\"weekly_usd\":\"$0.00\",\"monthly_usd\":\"$0.00\",\"error\":\"Click refresh to fetch\"}}")
 
 ;; Visibility state variables

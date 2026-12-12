@@ -87,9 +87,6 @@ When `sway_bar_engine: "eww"`, the role installs and configures an Eww widget sy
 
 - **Bottom Dock Bar (`bottom-bar.yuck`)**: Minimalist status bar displaying active workspace buttons, current window title, clock, network status (`nmcli`), audio volume (`wpctl`), and toggle buttons.
 - **Systems Telemetry Sidebar (`sidebar.yuck`)**: Slide-out pane dedicated to systems engineering observability:
-  - **Containers**: Active Podman or Docker container counts and health status (`containers-status`).
-  - **Virtual Machines**: Active KVM / libvirt domain counts via `virsh` (`kvm-status`).
-  - **GPU & Acceleration**: GPU utilization and VRAM usage via `nvidia-smi` or DRM sysfs (`gpu-status`).
   - **Host Health**: 1/5/15 min load averages, RAM percentage, and failed systemd units (`system-metrics`).
 - **Interactive Powermenu (`powermenu.yuck`)**: Overlay modal providing Lock (`swaylock`), Suspend, Reboot, and Power Off actions with escape key handling.
 - **Fail-Safe Telemetry Daemons**: Telemetry scripts under `~/.config/eww/scripts/daemons/` return clean JSON and exit `0` even when virtualization, containers, or dedicated GPUs are absent.
