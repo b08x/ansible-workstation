@@ -225,7 +225,8 @@ menu {
 }
 
 // Quick controls inherit the provisioned Sway palette.
-.sidebar-pane {
+.sidebar-pane,
+.dictation-sidebar-pane {
   background-color: $xbg;
   border: 1px solid $x8;
   border-radius: 24px;

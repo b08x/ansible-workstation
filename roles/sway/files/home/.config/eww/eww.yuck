@@ -54,6 +54,7 @@
 (defvar kanshi_status_msg "")
 (defvar network_visible false)
 (defvar ai_usage_visible false)
+(defvar dictation_sidebar_visible false)
 (defvar net_connect_ssid "")
 (defvar net_password "")
 (defvar net_status_msg "")
@@ -70,3 +71,4 @@
 (include "windows/outputs.yuck")
 (include "windows/network.yuck")
 (include "windows/ai-usage.yuck")
+(include "windows/dictation-sidebar.yuck")

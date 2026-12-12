@@ -1,0 +1,29 @@
+(defwindow dictation-sidebar
+  :monitor 0 :namespace "eww-dictation-sidebar" :stacking "overlay"
+  :exclusive false :focusable "ondemand"
+  :geometry (geometry :x "16px" :y "0px" :width "240px" :height "1px" :anchor "center right")
+  (dictation-sidebar-widget))
+
+(defwidget dictation-toggle-tile [icon title detail action tip enabled]
+  (button :class "sidebar-tile" :onclick action :tooltip tip
+    (box :space-evenly false :spacing 8
+      (label :class "tile-icon" :text icon)
+      (box :orientation "vertical" :space-evenly false :valign "center"
+        (label :class "tile-title" :halign "start" :text title)
+        (label :class "tile-detail" :halign "start" :text {enabled ? "On" : "Off"})))))
+
+(defwidget dictation-sidebar-widget []
+  (box :class "dictation-sidebar-pane" :orientation "vertical" :space-evenly false :spacing 8
+    (box :class "sidebar-header" :space-evenly false :spacing 4
+      (label :class "header-title" :text "Dictation" :hexpand true :halign "start")
+      (button :tooltip "Close dictation controls" :onclick "~/.config/eww/scripts/manage hide dictation-sidebar" "󰅖"))
+    (box :orientation "vertical" :spacing 6 :visible {dictation_info.paste.available}
+      (dictation-toggle-tile :icon {dictation_info.paste.enabled ? "󰍬" : "󰍭"} :title "Paste" :detail ""
+        :enabled {dictation_info.paste.enabled}
+        :tip {dictation_info.paste.enabled ? "Dictation paste ON (click to disable)" : "Dictation paste OFF (click to enable)"}
+        :action "~/.config/eww/scripts/dictation-toggle paste &"))
+    (box :orientation "vertical" :spacing 6 :visible {dictation_info.postprocess.available}
+      (dictation-toggle-tile :icon {dictation_info.postprocess.enabled ? "󰔄" : "󰔅"} :title "Post-process" :detail ""
+        :enabled {dictation_info.postprocess.enabled}
+        :tip {dictation_info.postprocess.enabled ? "Post-processing ON (click to disable)" : "Post-processing OFF (click to enable)"}
+        :action "~/.config/eww/scripts/dictation-toggle postprocess &"))))
