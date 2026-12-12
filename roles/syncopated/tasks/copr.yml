@@ -57,7 +57,7 @@
     that: item.stat.exists
     fail_msg: >-
       Missing SRPM for {{ item.item.item.package }} at
-      {{ item.stat.path }}. Run the SRPM leg in the tooling Compose service first.
+      {{ item.stat.path }}. Run the SRPM leg in the syncopated-tooling distrobox first.
     quiet: true
   loop: "{{ _syncopated_copr_srpm_stats.results }}"
   loop_control:

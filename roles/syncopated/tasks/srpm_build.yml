@@ -8,6 +8,7 @@
     _syncopated_srpm_probe_argv:
       - rpmspec
       - -q
+      - --srpm
       - --qf
       - "%{NAME}-%{VERSION}-%{RELEASE}.src.rpm"
       - "{{ syncopated_specs_root }}/{{ item.spec_path }}"

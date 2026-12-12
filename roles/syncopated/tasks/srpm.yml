@@ -1,10 +1,18 @@
 ---
 # SRPM build leg (GitLab #34): resolve build targets, probe the toolchain,
 # then build one SRPM per target via srpm_build.yml.
-# Sanctioned invocation (compose tooling container):
-#   podman compose run --rm tooling ansible-playbook roles/syncopated/tests/test.yml \
-#     -i roles/syncopated/tests/inventory -e syncopated_srpm_enabled=true \
-#     -e syncopated_package=<pkg> -e syncopated_srpm_dir=/app/build/srpm --tags srpm
+# Sanctioned invocation (ephemeral syncopated-tooling distrobox, image
+# syncopated/tooling:dev built with `podman build -f Containerfile
+# -t syncopated/tooling:dev .` from the workspace root; /tmp/srpm is
+# host-bound so artifacts survive box destruction):
+#   distrobox create --name syncopated-tooling --image syncopated/tooling:dev \
+#     --yes --volume /tmp/srpm:/tmp/srpm:z
+#   distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
+#     roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+#     -e syncopated_srpm_enabled=true --tags srpm
+#   distrobox rm syncopated-tooling --force --yes
+# Selectors/force flags pass through: -e syncopated_package=<pkg>,
+# -e syncopated_srpm_force=true, -e syncopated_srpm_rpmlint_enabled=true.
 
 - name: Resolve the ordered build targets shared by the srpm and mock legs
   ansible.builtin.include_tasks: targets.yml

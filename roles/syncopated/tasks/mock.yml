@@ -1,11 +1,19 @@
 ---
 # Mock rebuild leg (GitLab #34): resolve build targets, probe mock and its
 # chroot configs, then rebuild one SRPM per target in every configured chroot.
-# Sanctioned invocation (compose mock container):
-#   podman compose run --rm mock ansible-playbook roles/syncopated/tests/test.yml \
-#     -i roles/syncopated/tests/inventory -e syncopated_mock_enabled=true \
-#     -e syncopated_srpm_dir=/app/build/srpm \
-#     -e syncopated_mock_result_dir=/app/build/mock-results --tags mock
+# Sanctioned invocation (ephemeral privileged syncopated-mock distrobox — mock
+# needs CAP_SYS_ADMIN, so the box runs --privileged; /tmp/srpm and
+# /tmp/mock-results are host-bound so artifacts survive box destruction):
+#   distrobox create --name syncopated-mock --image syncopated/tooling:dev \
+#     --yes --additional-flags "--privileged" \
+#     --volume /tmp/srpm:/tmp/srpm:z --volume /tmp/mock-results:/tmp/mock-results:z
+#   distrobox enter syncopated-mock --no-tty -- ansible-playbook \
+#     roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
+#     -e syncopated_mock_enabled=true --tags mock
+#   distrobox rm syncopated-mock --force --yes
+# Force flags pass through: -e syncopated_package=<pkg>,
+# -e syncopated_mock_force=true. The srpm leg's SRPMs in /tmp/srpm are shared
+# through the host bind.
 
 - name: Resolve the ordered build targets shared by the srpm and mock legs
   ansible.builtin.include_tasks: targets.yml
