@@ -1,0 +1,48 @@
+{
+  "id": "sway",
+  "label": "sway",
+  "subtitle": "SwayFX window manager ($mod = Super)",
+  "sections": [
+    {
+      "title": "Launch & System",
+      "items": [
+        { "action": "Open terminal", "chords": [["$mod", "Return"]] },
+        { "action": "App launcher (rofi)", "chords": [["$mod", "d"]] },
+        { "action": "Kill focused window", "chords": [["$mod", "q"], ["F1"]] },
+        { "action": "Reload Sway config", "chords": [["$mod", "Shift", "c"]] },
+        { "action": "Toggle Eww sidebar", "chords": [["$mod", "Tab"]] },
+        { "action": "Toggle hotkeys overlay", "chords": [["$mod", "/"]] },
+        { "action": "Power menu", "chords": [["$mod", "Shift", "e"]] }
+      ]
+    },
+    {
+      "title": "Splits & Layouts",
+      "items": [
+        { "action": "Split horizontal / vertical", "chords": [["$mod", "v"], ["$mod", "h"]] },
+        { "action": "Smart split", "chords": [["$mod", "Shift", "q"]] },
+        { "action": "Stacking / tabbed / toggle split", "chords": [["$mod", "Shift", "s"], ["$mod", "Shift", "t"], ["$mod", "Shift", "v"]] },
+        { "action": "Fullscreen toggle", "chords": [["F11"]] },
+        { "action": "Floating toggle / focus toggle", "chords": [["$mod", "Shift", "space"], ["$mod", "space"]] }
+      ]
+    },
+    {
+      "title": "Focus & Workspaces",
+      "items": [
+        { "action": "Move focus", "chords": [["$mod", "Arrows"]] },
+        { "action": "Move window", "chords": [["$mod", "Shift", "Arrows"]] },
+        { "action": "Switch workspace 1–10", "chords": [["$mod", "1..0"]] },
+        { "action": "Move window to workspace", "chords": [["$mod", "Shift", "1..0"]] },
+        { "action": "Scratchpad move / show", "chords": [["$mod", "Shift", "-"], ["$mod", "-"]] }
+      ]
+    },
+    {
+      "title": "Modes & Utilities",
+      "items": [
+        { "action": "Resize mode", "chords": [["$mod", "r"]] },
+        { "action": "Move mode", "chords": [["$mod", "m"]] },
+        { "action": "Display outputs layout", "chords": [["$mod", "Shift", "d"]] },
+        { "action": "Screenshot", "chords": [["Print"]] }
+      ]
+    }
+  ]
+}

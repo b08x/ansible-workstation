@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Manage and query Eww hotkeys.d/*.json registries for the hotkeys overlay."""
+
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+HOTKEYS_DIR = Path(
+    os.environ.get("EWW_HOTKEYS_DIR")
+    or Path.home() / ".config" / "eww" / "hotkeys.d"
+)
+
+
+def load_apps(hotkeys_dir: Path = HOTKEYS_DIR) -> list[dict[str, Any]]:
+    """Load all non-underscore JSON app specs sorted by filename."""
+    apps: list[dict[str, Any]] = []
+    if not hotkeys_dir.is_dir():
+        return apps
+
+    for path_str in sorted(glob.glob(str(hotkeys_dir / "*.json"))):
+        path = Path(path_str)
+        if path.name.startswith("_"):
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(data, dict) and data.get("id"):
+            apps.append(data)
+    return apps
+
+
+def build_payload(
+    active_app: str = "",
+    query: str = "",
+    hotkeys_dir: Path = HOTKEYS_DIR,
+) -> dict[str, Any]:
+    """Build the Eww-ready JSON payload for the split hotkeys overlay."""
+    apps = load_apps(hotkeys_dir)
+    if not apps:
+        return {
+            "apps": [],
+            "active": {"id": "", "label": "hotkeys", "subtitle": "No apps found", "sections": []},
+            "filter": query,
+        }
+
+    app_summaries = []
+    selected = None
+    for app in apps:
+        sections = app.get("sections", [])
+        count = sum(len(sec.get("items", [])) for sec in sections)
+        app_summaries.append(
+            {
+                "id": app["id"],
+                "label": app.get("label", app["id"]),
+                "subtitle": app.get("subtitle", ""),
+                "count": count,
+            }
+        )
+        if app["id"] == active_app:
+            selected = app
+
+    if selected is None:
+        selected = apps[0]
+
+    q = query.strip().lower()
+    filtered_sections = []
+    for sec in selected.get("sections", []):
+        items = sec.get("items", [])
+        if q:
+            matched = []
+            for item in items:
+                action = str(item.get("action", ""))
+                chords_flat = " ".join(
+                    str(k) for chord in item.get("chords", []) for k in chord
+                )
+                if q in action.lower() or q in chords_flat.lower():
+                    matched.append(item)
+            items = matched
+        if items:
+            filtered_sections.append({"title": sec.get("title", ""), "items": items})
+
+    return {
+        "apps": app_summaries,
+        "active": {
+            "id": selected["id"],
+            "label": selected.get("label", selected["id"]),
+            "subtitle": selected.get("subtitle", ""),
+            "sections": filtered_sections,
+        },
+        "filter": query,
+    }
+
+
+def eww_get(var_name: str, default: str = "") -> str:
+    """Read an Eww state variable safely."""
+    try:
+        res = subprocess.run(
+            ["eww", "get", var_name],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode == 0:
+            return res.stdout.strip()
+    except OSError:
+        pass
+    return default
+
+
+def eww_refresh(active_app: str, query: str) -> None:
+    """Push updated hotkeys state and payload to the running Eww daemon."""
+    payload = json.dumps(build_payload(active_app=active_app, query=query), separators=(",", ":"))
+    subprocess.run(
+        [
+            "eww",
+            "update",
+            f"hotkeys_active_app={active_app}",
+            f"hotkeys_filter={query}",
+            f"hotkeys_data={payload}",
+        ],
+        check=False,
+    )
+
+
+def create_app_template(app_id: str, label: str = "", subtitle: str = "") -> Path:
+    """Scaffold a new app hotkey JSON file from _template.json."""
+    slug = re.sub(r"[^a-z0-9_-]+", "-", app_id.strip().lower()).strip("-")
+    if not slug:
+        raise ValueError("app_id must contain alphanumeric characters")
+
+    HOTKEYS_DIR.mkdir(parents=True, exist_ok=True)
+    target = HOTKEYS_DIR / f"{slug}.json"
+    if target.exists():
+        return target
+
+    template_path = HOTKEYS_DIR / "_template.json"
+    if template_path.is_file():
+        data = json.loads(template_path.read_text(encoding="utf-8"))
+    else:
+        data = {
+            "id": slug,
+            "label": label or slug,
+            "subtitle": subtitle or f"{label or slug} keybindings",
+            "sections": [
+                {
+                    "title": "General",
+                    "items": [{"action": "Example action", "chords": [["ctrl", "k"]]}],
+                }
+            ],
+        }
+
+    data["id"] = slug
+    data["label"] = label or slug
+    if subtitle:
+        data["subtitle"] = subtitle
+    else:
+        data["subtitle"] = f"{data['label']} keybindings"
+
+    target.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "load"
+
+    if cmd == "load":
+        active = argv[2] if len(argv) > 2 else ""
+        query = argv[3] if len(argv) > 3 else ""
+        print(json.dumps(build_payload(active_app=active, query=query), separators=(",", ":")))
+        return 0
+
+    if cmd == "refresh":
+        active = eww_get("hotkeys_active_app", "sway")
+        query = eww_get("hotkeys_filter", "")
+        payload = build_payload(active_app=active, query=query)
+        resolved_app = payload["active"]["id"] or active
+        eww_refresh(resolved_app, query)
+        return 0
+
+    if cmd == "select":
+        if len(argv) < 3:
+            print("Usage: hotkeys-control select <app_id>", file=sys.stderr)
+            return 1
+        active = argv[2]
+        eww_refresh(active, "")
+        return 0
+
+    if cmd == "filter":
+        query = argv[2] if len(argv) > 2 else ""
+        active = eww_get("hotkeys_active_app", "sway")
+        eww_refresh(active, query)
+        return 0
+
+    if cmd == "new":
+        if len(argv) < 3:
+            print("Usage: hotkeys-control new <app_id> [label] [subtitle]", file=sys.stderr)
+            return 1
+        app_id = argv[2]
+        label = argv[3] if len(argv) > 3 else ""
+        subtitle = argv[4] if len(argv) > 4 else ""
+        created = create_app_template(app_id, label, subtitle)
+        print(str(created))
+        return 0
+
+    print("Usage: hotkeys-control {load|refresh|select|filter|new} ...", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

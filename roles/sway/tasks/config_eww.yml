@@ -26,6 +26,7 @@
       loop:
         - ""
         - /windows
+        - /hotkeys.d
         - /scripts
         - /scripts/daemons
 
@@ -53,6 +54,11 @@
         - windows/ai-usage.yuck
         - windows/dictation-sidebar.yuck
         - windows/system-status-sidebar.yuck
+        - windows/hotkeys.yuck
+        - hotkeys.d/10-sway.json
+        - hotkeys.d/20-spf.json
+        - hotkeys.d/30-herdr.json
+        - hotkeys.d/_template.json
       notify: Reload eww
 
     - name: Render Eww stylesheet, widget colors, and bottom bar

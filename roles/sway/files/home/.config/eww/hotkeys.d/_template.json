@@ -1,0 +1,14 @@
+{
+  "id": "app-id",
+  "label": "App Name",
+  "subtitle": "Short description or prefix key",
+  "sections": [
+    {
+      "title": "Category",
+      "items": [
+        { "action": "Describe action here", "chords": [["ctrl", "k"]] },
+        { "action": "Alternative keys example", "chords": [["j"], ["Down"]] }
+      ]
+    }
+  ]
+}

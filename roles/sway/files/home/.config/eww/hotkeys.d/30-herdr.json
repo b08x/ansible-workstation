@@ -1,0 +1,37 @@
+{
+  "id": "herdr",
+  "label": "herdr",
+  "subtitle": "Herdr workspace manager (prefix = ctrl+b)",
+  "sections": [
+    {
+      "title": "Session & Discovery",
+      "items": [
+        { "action": "Show all active keybindings", "chords": [["ctrl", "b"], ["?"]] },
+        { "action": "Open Goto picker (workspace/tab/agent)", "chords": [["ctrl", "b"], ["g"]] },
+        { "action": "Detach client", "chords": [["ctrl", "b"], ["q"]] },
+        { "action": "Send literal prefix", "chords": [["ctrl", "b"], ["ctrl", "b"]] }
+      ]
+    },
+    {
+      "title": "Panes",
+      "items": [
+        { "action": "Split pane right / down", "chords": [["ctrl", "b"], ["v"], ["-"]] },
+        { "action": "Focus pane", "chords": [["ctrl", "b"], ["h/j/k/l"]] },
+        { "action": "Swap panes", "chords": [["ctrl", "b"], ["Shift", "h/j/k/l"]] },
+        { "action": "Zoom / unzoom pane", "chords": [["ctrl", "b"], ["z"]] },
+        { "action": "Close focused pane", "chords": [["ctrl", "b"], ["x"]] },
+        { "action": "Resize mode / copy mode", "chords": [["ctrl", "b"], ["r"], ["["]] }
+      ]
+    },
+    {
+      "title": "Tabs & Workspaces",
+      "items": [
+        { "action": "New tab", "chords": [["ctrl", "b"], ["c"]] },
+        { "action": "Next / previous tab", "chords": [["ctrl", "b"], ["n"], ["p"]] },
+        { "action": "Jump to tab 1–9", "chords": [["ctrl", "b"], ["1..9"]] },
+        { "action": "Rename / close tab", "chords": [["ctrl", "b"], ["Shift", "t"], ["Shift", "x"]] },
+        { "action": "Workspace navigate / new", "chords": [["ctrl", "b"], ["w"], ["Shift", "n"]] }
+      ]
+    }
+  ]
+}

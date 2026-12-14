@@ -31,6 +31,7 @@
         - audio-control
         - output-control
         - network-control
+        - hotkeys-control
       notify: Reload eww
 
     - name: Deploy Eww screen-capture script

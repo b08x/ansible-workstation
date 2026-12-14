@@ -1,0 +1,37 @@
+{
+  "id": "spf",
+  "label": "spf",
+  "subtitle": "Superfile terminal file manager",
+  "sections": [
+    {
+      "title": "Navigation",
+      "items": [
+        { "action": "Move up and down", "chords": [["k"], ["j"]] },
+        { "action": "Open a folder or file, go back", "chords": [["l"], ["h"]] },
+        { "action": "Search the current folder", "chords": [["/"]] },
+        { "action": "Jump with zoxide", "chords": [["z"]] },
+        { "action": "Toggle hidden dotfiles", "chords": [["."]] }
+      ]
+    },
+    {
+      "title": "File Operations",
+      "items": [
+        { "action": "Copy, cut, paste", "chords": [["ctrl", "c"], ["ctrl", "x"], ["ctrl", "v"]] },
+        { "action": "Create file or folder", "chords": [["ctrl", "n"]] },
+        { "action": "Rename", "chords": [["ctrl", "r"]] },
+        { "action": "Delete / permanent delete", "chords": [["ctrl", "d"], ["D"]] },
+        { "action": "Compress, extract", "chords": [["ctrl", "a"], ["ctrl", "e"]] }
+      ]
+    },
+    {
+      "title": "Panels & Tools",
+      "items": [
+        { "action": "Open, switch and close panels", "chords": [["n"], ["tab"], ["w"]] },
+        { "action": "Toggle file preview panel", "chords": [["f"]] },
+        { "action": "Open in editor (file / dir)", "chords": [["e"], ["E"]] },
+        { "action": "Show every hotkey", "chords": [["?"]] },
+        { "action": "Quit / quit to cwd", "chords": [["q"], ["Q"]] }
+      ]
+    }
+  ]
+}

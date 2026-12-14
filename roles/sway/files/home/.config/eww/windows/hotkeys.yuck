@@ -1,0 +1,133 @@
+(defwindow hotkeys
+  :monitor 0
+  :geometry (geometry :x "0%"
+                      :y "0%"
+                      :width "920px"
+                      :height "560px"
+                      :anchor "center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "ondemand"
+  :namespace "eww-hotkeys"
+  (revealer :transition "crossfade"
+            :reveal hotkeys_visible
+            :duration "150ms"
+    (hotkeys-widget)))
+
+(defwidget hotkeys-widget []
+  (box :class "hotkeys-popup"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 0
+    (box :class "hotkeys-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 10
+      (box :class "hotkeys-title-group"
+           :orientation "horizontal"
+           :space-evenly false
+           :hexpand true
+           :spacing 10
+        (label :class "hotkeys-title"
+               :halign "start"
+               :text "${hotkeys_data.active.label} hotkeys")
+        (label :class "hotkeys-subtitle"
+               :halign "start"
+               :limit-width 56
+               :text {hotkeys_data.active.subtitle}))
+      (button :class "hotkeys-close-btn"
+              :tooltip "Close (Esc)"
+              :onclick "~/.config/eww/scripts/manage hide hotkeys &"
+              "Esc"))
+
+    (box :class "hotkeys-split"
+         :orientation "horizontal"
+         :space-evenly false
+         :vexpand true
+      (box :class "hotkeys-rail"
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 10
+        (box :class "hotkeys-rail-list"
+             :orientation "vertical"
+             :space-evenly false
+             :vexpand true
+             :spacing 4
+          (for app in {hotkeys_data.apps}
+            (button :class "hotkeys-rail-btn ${app.id == hotkeys_data.active.id ? 'active' : ''}"
+                    :onclick "~/.config/eww/scripts/hotkeys-control select '${app.id}' &"
+              (box :orientation "horizontal"
+                   :space-evenly false
+                   :spacing 8
+                (label :class "hotkeys-rail-label"
+                       :halign "start"
+                       :hexpand true
+                       :text {app.label})
+                (label :class "hotkeys-rail-count"
+                       :text {app.count})))))
+        (label :class "hotkeys-rail-note"
+               :wrap true
+               :halign "start"
+               :text "Add apps in ~/.config/eww/hotkeys.d/*.json"))
+
+      (box :class "hotkeys-main"
+           :orientation "vertical"
+           :space-evenly false
+           :hexpand true
+           :vexpand true
+        (box :class "hotkeys-toolbar"
+             :orientation "horizontal"
+             :space-evenly false
+             :spacing 8
+          (input :class "hotkeys-filter-input"
+                 :hexpand true
+                 :value hotkeys_filter
+                 :onchange "~/.config/eww/scripts/hotkeys-control filter '{}' &")
+          (button :class "hotkeys-clear-btn"
+                  :visible {hotkeys_filter != ""}
+                  :tooltip "Clear filter"
+                  :onclick "~/.config/eww/scripts/hotkeys-control filter '' &"
+                  "Clear"))
+
+        (scroll :class "hotkeys-scroll"
+                :vscroll true
+                :hscroll false
+                :vexpand true
+          (box :class "hotkeys-rows"
+               :orientation "vertical"
+               :space-evenly false
+               :spacing 4
+            (label :class "hotkeys-empty"
+                   :visible {arraylength(hotkeys_data.active.sections) == 0}
+                   :text "No hotkeys matching '${hotkeys_filter}'.")
+            (for sec in {hotkeys_data.active.sections}
+              (box :class "hotkeys-section"
+                   :orientation "vertical"
+                   :space-evenly false
+                   :spacing 2
+                (label :class "hotkeys-section-title"
+                       :halign "start"
+                       :text {sec.title})
+                (for item in {sec.items}
+                  (box :class "hotkeys-row"
+                       :orientation "horizontal"
+                       :space-evenly false
+                       :spacing 12
+                    (label :class "hotkeys-action"
+                           :halign "start"
+                           :hexpand true
+                           :wrap true
+                           :text {item.action})
+                    (box :class "hotkeys-chords"
+                         :orientation "horizontal"
+                         :space-evenly false
+                         :halign "end"
+                         :spacing 8
+                      (for chord in {item.chords}
+                        (box :class "hotkeys-chord"
+                             :orientation "horizontal"
+                             :space-evenly false
+                             :spacing 4
+                          (for k in chord
+                            (label :class "hotkeys-kbd ${k == '$mod' || k == 'ctrl' || k == 'Shift' || k == 'Alt' || k == 'super' ? 'mod' : ''}"
+                                   :text k)))))))))))))))
