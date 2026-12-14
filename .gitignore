@@ -209,16 +209,4 @@ llm_analysis/
 .trackboi/
 
 docs/graphs
-# --- syncopated role (roles/syncopated) -------------------------------------
-# Never commit vendor blobs / source tarballs / theme packs into the role:
-# sources are fetched at SRPM build time via spec Source URLs (the rpmbuilder
-# vendor task is retired). RPM specs are tracked normally (the former global
-# *.spec rule was removed 2026-12 - no negation rule is used or needed).
-roles/syncopated/files/specs/**/*.tar
-roles/syncopated/files/specs/**/*.tar.gz
-roles/syncopated/files/specs/**/*.tar.bz2
-roles/syncopated/files/specs/**/*.tar.xz
-roles/syncopated/files/specs/**/*.tar.zst
-roles/syncopated/files/specs/**/*.tgz
-roles/syncopated/files/specs/**/*.zip
 .specs/scratchpad/

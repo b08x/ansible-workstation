@@ -17,16 +17,14 @@ All multi-host orchestration playbooks live in `playbooks/`, with `local.yml` at
   system, desktop, tools, flatpak, user, firstboot, and reboot-check, plus opt-in plays for
   herdr/plannotator and rkvm.
 
-Roles live directly in `roles/`: `cis`, `containerd`, `cosmic`, `gnome`, `gpu`, `herdr`, `libvirt`, `nas`, `networking`, `plannotator`, `rkvm`, `syncopated`, `theme`, `tools`, `tts`, `tuning`, `user` — 18 in total. The former `common` role is dissolved; `cis` absorbed its CIS L2 baseline hardening surface (auditd, sshd, crypto policy, limits/umask, security packages). Desktop-environment provisioning is split into `theme` (shared wallpapers, icon/GTK themes), `gnome` (GNOME core stack, GDM, extensions), `cosmic` (COSMIC desktop environment and `cosmic-greeter`), and `sway` (Sway/SwayFX compositor and Waybar/Eww), dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` | `cosmic` | `sway`). Host developer utilities, IDEs (VS Code), Flatpaks, and input-remapper live in `tools`. Coding agent CLIs and the Antigravity Hub & IDE are provisioned by the standalone playbooks in `playbooks/agent-harness/`. The transcribe.cpp (Whisper) transcription CLI is built by the standalone opt-in playbook `playbooks/transcribe-cpp.yml`. The two-stage firstboot suite lives in `playbooks/firstboot.yml` + `files/firstboot/` (not `roles/user`); the firstboot and rkvm plays are disabled by default (`firstboot_enabled` / `rkvm_enabled` default `false`), and the rkvm play additionally gates on `rkvm_mode != 'none'` — `rkvm_mode: "none"` in `inventory/host_vars/gir.yml` and `soundbot.yml` currently disables the server/client legs outright (the configured values are commented in place). `herdr` and `plannotator` are opt-in via `herdr_enabled` / `plannotator_enabled` in `playbooks/workstation.yml`. System Flatpaks are opt-in via `playbooks/flatpak.yml` (`tools_install_flatpaks` defaults to `false`).
-
-The `syncopated` role is the RPM packaging workflow for the `b08x/syncopated` COPR project (migrated from `rpmbuild`). It is **not** imported by `playbooks/workstation.yml` or `local.yml` — it is invoked standalone, and every leg is gated by a dispatch flag that defaults to `false` (`syncopated_srpm_enabled`, `syncopated_mock_enabled`, `syncopated_copr_enabled`, `syncopated_updates_enabled`); all four legs are implemented: the srpm and mock legs stage sources and build/rebuild per chroot, the copr leg publishes through the repo-local `copr_project`/`copr_package` modules (one package per invocation — the `syncopated_package` selector must name a single catalog key), and the updates leg checks upstream versions via `rpm_update_check`, read-only by default (`syncopated_updates_check_only: true`) with opt-in version bumps applied by `rpm_bump` to packages with `update.auto_rebuild: true`. Its package catalog lives in `roles/syncopated/vars/catalog.yml` (Tier 2 key `syncopated_catalog`), verbatim specs in `roles/syncopated/files/specs/`, and spec templates in `roles/syncopated/templates/*.spec.j2` (reference copies only — **no task renders them**). Vendor blobs/source tarballs are never committed: sources are fetched at SRPM build time from spec `Source:` URLs, `.gitignore` guards blob extensions under `roles/syncopated/files/specs/`, and the former global `*.spec` / `*.manifest` ignore rules were removed so specs are tracked normally.
+Roles live directly in `roles/`: `cis`, `containerd`, `cosmic`, `gnome`, `gpu`, `herdr`, `libvirt`, `nas`, `networking`, `plannotator`, `rkvm`, `sway`, `theme`, `tools`, `tts`, `tuning`, `user`. The former `common` role is dissolved; `cis` absorbed its CIS L2 baseline hardening surface (auditd, sshd, crypto policy, limits/umask, security packages). Desktop-environment provisioning is split into `theme` (shared wallpapers, icon/GTK themes), `gnome` (GNOME core stack, GDM, extensions), `cosmic` (COSMIC desktop environment and `cosmic-greeter`), and `sway` (Sway/SwayFX compositor and Waybar/Eww), dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` | `cosmic` | `sway`). Host developer utilities, IDEs (VS Code), Flatpaks, and input-remapper live in `tools`. Coding agent CLIs and the Antigravity Hub & IDE are provisioned by the standalone playbooks in `playbooks/agent-harness/`. The transcribe.cpp (Whisper) transcription CLI is built by the standalone opt-in playbook `playbooks/transcribe-cpp.yml`. The two-stage firstboot suite lives in `playbooks/firstboot.yml` + `files/firstboot/` (not `roles/user`); the firstboot and rkvm plays are disabled by default (`firstboot_enabled` / `rkvm_enabled` default `false`), and the rkvm play additionally gates on `rkvm_mode != 'none'` — `rkvm_mode: "none"` in `inventory/host_vars/gir.yml` and `soundbot.yml` currently disables the server/client legs outright (the configured values are commented in place). `herdr` and `plannotator` are opt-in via `herdr_enabled` / `plannotator_enabled` in `playbooks/workstation.yml`. System Flatpaks are opt-in via `playbooks/flatpak.yml` (`tools_install_flatpaks` defaults to `false`).
 
 
 Image building roles and playbooks (`osbuild`, `composer_cli`) and declarative
 blueprints have been moved into the standalone `osbuild` repository at
-`~/WorkspaceV3/Syncopated/osbuild`. RPM packaging roles and playbooks (`rpm_dev`)
-have been moved into the standalone `rpmbuild` repository at
-`~/WorkspaceV3/Syncopated/rpmbuild`. AI/LLM operations roles (`dify`, `langfuse`,
+`~/WorkspaceV3/Syncopated/osbuild`. RPM packaging roles, playbooks, and modules
+(`rpm_dev`, `syncopated`) have been moved into standalone repositories (`rpmbuild`,
+`rpmcraft`). AI/LLM operations roles (`dify`, `langfuse`,
 `hermes`, `ollama`), dedicated service playbooks (`dify-docker.yml`,
 `langfuse-podman.yml`, `hermes.yml`, `ollama.yml`, `remediate.yml`), and the
 remediation plugin pipeline have been moved into the standalone `llmops` repository
@@ -34,19 +32,6 @@ at `~/WorkspaceV3/Syncopated/llmops`.
 
 Repo-root YAML configuration: `ansible-navigator.yml` and `local.yml` (pull playbook). The
 `argspec_validation_plays*.yml` pair lives in `playbooks/_argspec/`.
-
-Repo-root container configuration for the `syncopated` packaging workflow: `Containerfile`
-and `.containerignore`. The image installs ansible-core, rpm-build/rpmdevtools/rpmlint, mock,
-copr-cli, rpkg and the language toolchains on Fedora 44. Build it with
-`podman build -f Containerfile -t syncopated/tooling:dev .`; it is the source image for the
-ephemeral distroboxes `syncopated-tooling` (unprivileged) and `syncopated-mock`
-(`--additional-flags "--privileged"`, because mock needs `CAP_SYS_ADMIN`) that form the
-sanctioned execution surface for the mutating `syncopated` legs — a recorded user decision
-that replaced the compose stack (`compose.yml` stays on disk but is never driven; see the
-syncopated role README for the canonical box commands). Boxes share the host home (so the
-repo and `~/.config/copr` are visible at their host paths) and are created and
-force-removed per phase; `/tmp/srpm` and `/tmp/mock-results` are host-bound so artifacts
-survive box destruction.
 
 ## Commands
 
@@ -65,42 +50,6 @@ ansible-lint
 
 # Run pre-commit on all files
 pre-commit run --all-files
-
-# syncopated role smoke test (assert leg; Tier 1 group_vars do not load for
-# implicit localhost, hence the explicit inventory) — inside the tooling box:
-#   distrobox create --name syncopated-tooling --image syncopated/tooling:dev \
-#     --yes --volume /tmp/srpm:/tmp/srpm:z
-#   distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
-#     roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory
-#   distrobox rm syncopated-tooling --force --yes
-
-# syncopated mutating legs — ONLY inside the ephemeral distroboxes, never on a host
-# (boxes are created and force-removed per phase; the compose stack is retired)
-podman build -f Containerfile -t syncopated/tooling:dev .
-distrobox create --name syncopated-tooling --image syncopated/tooling:dev --yes \
-  --volume /tmp/srpm:/tmp/srpm:z
-distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
-  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
-  -e syncopated_srpm_enabled=true --tags srpm
-distrobox rm syncopated-tooling --force --yes
-distrobox create --name syncopated-mock --image syncopated/tooling:dev --yes \
-  --additional-flags "--privileged" \
-  --volume /tmp/srpm:/tmp/srpm:z --volume /tmp/mock-results:/tmp/mock-results:z
-distrobox enter syncopated-mock --no-tty -- ansible-playbook \
-  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
-  -e syncopated_mock_enabled=true --tags mock
-distrobox rm syncopated-mock --force --yes
-# copr leg (one package per invocation; needs the SRPM from a prior srpm-leg run;
-# syncopated-tooling box recreated as above first)
-distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
-  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
-  -e syncopated_copr_enabled=true -e syncopated_package=<catalog-key> --tags copr
-# updates leg (read-only by default; opt into bumps with
-# -e syncopated_updates_check_only=false)
-distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
-  roles/syncopated/tests/test.yml -i roles/syncopated/tests/inventory \
-  -e syncopated_updates_enabled=true --tags updates
-
 ```
 
 ## Configuration
@@ -122,16 +71,6 @@ distrobox enter syncopated-tooling --no-tty -- ansible-playbook \
 - **CRITICAL: NEVER execute test playbooks or mutation runs directly against the user's host workstation.**
 - **All tests, role checks, and playbook validations MUST run inside dev containers, disposable VMs, or other isolated environments, never on the live workstation.**
 - Pre-flight validation checks must always use `--check` mode (`--tags assert --check`) or isolated test environments.
-- The `syncopated` SRPM/mock legs mutate the filesystem and shell out to `rpmbuild`,
-  `spectool` and `mock`; their only sanctioned invocation is inside the ephemeral
-  `syncopated-tooling` / `syncopated-mock` distroboxes (created and force-removed per
-  phase; the compose stack is retired and never driven). They do not support `--check`
-  (a `--check` run
-  with no pre-existing artifacts fails at the post-build asserts — that is the honest
-  outcome). The copr leg mutates the remote COPR project (never the local tree) and
-  runs in the `syncopated-tooling` box; the updates leg is read-only while
-  `syncopated_updates_check_only` is true and mutates spec/catalog files only when
-  the operator opts in.
 
 ## Testing
 
@@ -204,12 +143,6 @@ Plugin paths are wired in `ansible.cfg` (`library`, `module_utils`,
   `CallbackModule`); see
   [`plugins/callback_utils/README.md`](plugins/callback_utils/README.md) before
   adding a file to either directory.
-- `plugins/modules/` — Ansible modules wired via `library` in `ansible.cfg`:
-  RPM/COPR packaging modules wired via `library` in `ansible.cfg` —
-  `copr_project`, `copr_package`, `rpm_bump`,
-  `rpm_update_check`.
-- `plugins/module_utils/` — shared module helpers wired via `module_utils`:
-  `copr_api` (COPR API client used by the copr_* modules), `repo`, `spec`.
 - `scripts/llm_trainset.py` — builds a DSPy trainset from captured traces and
   scores it (`stats`, `evaluate`, `backfill`, `examples`, `sql`); also imports
   `ansible_metrics` (`gold`, `traces`), so it shares the same install gap.
