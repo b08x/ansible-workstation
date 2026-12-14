@@ -1,0 +1,37 @@
+{
+  "id": "yazi",
+  "label": "yazi",
+  "subtitle": "Yazi terminal file manager (~/.config/yazi)",
+  "sections": [
+    {
+      "title": "Navigation & Views",
+      "items": [
+        { "action": "Move up / down / parent / enter", "chords": [["k"], ["j"], ["h"], ["l"]] },
+        { "action": "Scroll preview down / up", "chords": [["Alt", "j"], ["Alt", "k"]] },
+        { "action": "Jump with zoxide / fzf", "chords": [["Z"], ["z"]] },
+        { "action": "Toggle hidden files", "chords": [["."]] },
+        { "action": "Linemode (size / perms / mtime / none)", "chords": [["m", "s"], ["m", "p"], ["m", "m"], ["m", "n"]] },
+        { "action": "Sort / filter / find", "chords": [[","], ["f"], ["/"]] }
+      ]
+    },
+    {
+      "title": "Selection & File Operations",
+      "items": [
+        { "action": "Toggle select / select all / invert", "chords": [["Space"], ["ctrl", "a"], ["ctrl", "r"]] },
+        { "action": "Yank (copy), cut, paste", "chords": [["y"], ["x"], ["p"]] },
+        { "action": "Rename / create file or dir", "chords": [["r"], ["a"]] },
+        { "action": "Trash / permanent delete", "chords": [["d"], ["D"]] },
+        { "action": "Open / open with...", "chords": [["Enter"], ["O"]] }
+      ]
+    },
+    {
+      "title": "Tabs & Session",
+      "items": [
+        { "action": "New tab / close tab / prev / next", "chords": [["t"], ["ctrl", "c"], ["["], ["]"]] },
+        { "action": "Shell command (interactive / blocking)", "chords": [[";"], [":"]] },
+        { "action": "Help / task manager", "chords": [["~"], ["w"]] },
+        { "action": "Quit / quit without cd", "chords": [["q"], ["Q"]] }
+      ]
+    }
+  ]
+}

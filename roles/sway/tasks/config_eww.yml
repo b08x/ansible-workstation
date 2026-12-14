@@ -62,6 +62,7 @@
         - hotkeys.d/50-herdr-annotate.json
         - hotkeys.d/60-micro.json
         - hotkeys.d/70-ranger.json
+        - hotkeys.d/80-yazi.json
         - hotkeys.d/_template.json
       notify: Reload eww
 
