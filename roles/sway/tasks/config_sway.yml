@@ -12,6 +12,7 @@
     - "{{ user.home | default('/home/' ~ user.name) }}/.local/bin"
     - "{{ user.home | default('/home/' ~ user.name) }}/.config/sway"
     - "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/config.d"
+    - "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/outputs"
     - "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/scripts"
   tags: ["sway", "config"]
 

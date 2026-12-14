@@ -11,8 +11,8 @@ arg="${3:-}"
 arg2="${4:-}"
 
 refresh_eww() {
-    # Only force-push when Sway IPC won't emit an output event
-    if [ "$action" = "toggle-autolayout" ] && command -v eww >/dev/null 2>&1; then
+    command -v eww >/dev/null 2>&1 || return 0
+    if [ "$action" = "toggle-autolayout" ]; then
         local auto_layout="true"
         if [ -e "$NO_AUTOLAYOUT_FLAG" ]; then
             auto_layout="false"
@@ -27,7 +27,84 @@ refresh_eww() {
         else
             eww update outputs_info="$("${SCRIPT_DIR}/daemons/outputs-status")" >/dev/null 2>&1 || true
         fi
+    elif [ "$action" = "save-confs" ] || [ "$action" = "apply-confs" ]; then
+        eww update outputs_info="$("${SCRIPT_DIR}/daemons/outputs-status")" >/dev/null 2>&1 || true
     fi
+}
+
+sync_output_confs() {
+    local target_name="${1:-}"
+    python3 - "$target_name" <<'PYEOF'
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+target_name = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+res = subprocess.run(["swaymsg", "-r", "-t", "get_outputs"], capture_output=True, text=True, check=False)
+if res.returncode != 0 or not res.stdout.strip():
+    sys.exit(0)
+
+try:
+    outputs = json.loads(res.stdout)
+except json.JSONDecodeError:
+    sys.exit(0)
+
+config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+outputs_dir = os.path.join(config_home, "sway", "outputs")
+os.makedirs(outputs_dir, mode=0o755, exist_ok=True)
+os.chmod(outputs_dir, 0o755)
+
+written = []
+for o in outputs:
+    name = (o.get("name") or "").strip()
+    if not name or name.startswith(("HEADLESS-", "WL-")):
+        continue
+    if target_name and name != target_name:
+        continue
+
+    lines = ["# Managed by Eww outputs widget"]
+    if not o.get("active"):
+        lines.append(f"output {name} disable")
+    else:
+        lines.append(f"output {name} enable")
+        cm = o.get("current_mode") or {}
+        w = int(cm.get("width") or 0)
+        h = int(cm.get("height") or 0)
+        refresh = int(cm.get("refresh") or 0)
+        if w > 0 and h > 0:
+            if refresh > 0:
+                lines.append(f"output {name} mode {w}x{h}@{refresh / 1000:.3f}Hz")
+            else:
+                lines.append(f"output {name} mode {w}x{h}")
+        rect = o.get("rect") or {}
+        lines.append(f"output {name} pos {int(rect.get('x') or 0)} {int(rect.get('y') or 0)}")
+        scale_raw = o.get("scale", 1.0)
+        try:
+            scale_str = f"{float(scale_raw):g}"
+        except (TypeError, ValueError):
+            scale_str = "1"
+        lines.append(f"output {name} scale {scale_str}")
+        transform = (o.get("transform") or "normal").strip()
+        lines.append(f"output {name} transform {transform}")
+
+    content = "\n".join(lines) + "\n"
+    conf_path = os.path.join(outputs_dir, f"{name}.conf")
+    fd, tmp_path = tempfile.mkstemp(prefix=f".{name}-", dir=outputs_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, conf_path)
+        written.append(name)
+    finally:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+if written:
+    print(",".join(written))
+PYEOF
 }
 
 validate_output_name() {
@@ -79,6 +156,7 @@ print("no" if (is_target_active and len(active) <= 1) else "yes")
             exit 0
         fi
         swaymsg output "$output_name" toggle >/dev/null
+        sync_output_confs "$output_name" >/dev/null || true
         refresh_eww
         ;;
     scale)
@@ -89,6 +167,7 @@ print("no" if (is_target_active and len(active) <= 1) else "yes")
             exit 1
         fi
         swaymsg output "$output_name" scale "$arg" >/dev/null
+        sync_output_confs "$output_name" >/dev/null || true
         refresh_eww
         ;;
     transform)
@@ -102,6 +181,7 @@ print("no" if (is_target_active and len(active) <= 1) else "yes")
                 ;;
         esac
         swaymsg output "$output_name" transform "$arg" >/dev/null
+        sync_output_confs "$output_name" >/dev/null || true
         refresh_eww
         ;;
     mode)
@@ -112,6 +192,7 @@ print("no" if (is_target_active and len(active) <= 1) else "yes")
             exit 1
         fi
         swaymsg output "$output_name" mode "$arg" >/dev/null
+        sync_output_confs "$output_name" >/dev/null || true
         refresh_eww
         ;;
     position)
@@ -120,6 +201,7 @@ print("no" if (is_target_active and len(active) <= 1) else "yes")
         validate_int "$arg"
         validate_int "$arg2"
         swaymsg output "$output_name" pos "$arg" "$arg2" >/dev/null
+        sync_output_confs "$output_name" >/dev/null || true
         refresh_eww
         ;;
     primary)
@@ -166,6 +248,7 @@ if min_x < 0 or min_y < 0:
 subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
 subprocess.run(["swaymsg", "focus", "output", target], capture_output=True, check=False)
 PYEOF
+        sync_output_confs >/dev/null || true
         refresh_eww
         ;;
     layout)
@@ -277,6 +360,7 @@ else:
 if cmds:
     subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
 PYEOF
+        sync_output_confs >/dev/null || true
         refresh_eww
         ;;
     place)
@@ -348,6 +432,70 @@ cmds = [
     for name, pos in positions.items()
 ]
 subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
+PYEOF
+        sync_output_confs >/dev/null || true
+        refresh_eww
+        ;;
+    save-confs)
+        if [ -n "$output_name" ]; then
+            validate_output_name "$output_name"
+        fi
+        written="$(sync_output_confs "$output_name" || true)"
+        if command -v eww >/dev/null 2>&1; then
+            if [ -n "$written" ]; then
+                eww update "outputs_status_msg=Saved ~/.config/sway/outputs/*.conf (${written})" >/dev/null 2>&1 || true
+            else
+                eww update "outputs_status_msg=No physical outputs saved" >/dev/null 2>&1 || true
+            fi
+        fi
+        refresh_eww
+        ;;
+    apply-confs)
+        if [ -n "$output_name" ]; then
+            validate_output_name "$output_name"
+        fi
+        python3 - "$output_name" <<'PYEOF'
+import glob
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+
+target_name = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+outputs_dir = os.path.join(config_home, "sway", "outputs")
+
+if target_name:
+    conf_files = [os.path.join(outputs_dir, f"{target_name}.conf")]
+else:
+    conf_files = sorted(glob.glob(os.path.join(outputs_dir, "*.conf")))
+
+applied = []
+cmds = []
+for path in conf_files:
+    if not os.path.isfile(path):
+        continue
+    out_id = os.path.splitext(os.path.basename(path))[0]
+    with open(path, "r", encoding="utf-8") as fh:
+        for raw_line in fh:
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            tokens = shlex.split(line)
+            if len(tokens) >= 3 and tokens[0] == "output":
+                cmds.append(" ".join(shlex.quote(t) for t in tokens))
+    applied.append(out_id)
+
+if cmds:
+    subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
+if shutil.which("eww"):
+    msg = (
+        f"Applied saved config: {', '.join(applied)}"
+        if applied
+        else "No saved output .conf files found"
+    )
+    subprocess.run(["eww", "update", f"outputs_status_msg={msg}"], capture_output=True, check=False)
 PYEOF
         refresh_eww
         ;;
@@ -485,7 +633,7 @@ if shutil.which("notify-send"):
 PYEOF
         ;;
     *)
-        echo "Usage: $0 {toggle|scale|transform|mode|position|primary|layout|place|toggle-autolayout|save-kanshi} ..." >&2
+        echo "Usage: $0 {toggle|scale|transform|mode|position|primary|layout|place|save-confs|apply-confs|toggle-autolayout|save-kanshi} ..." >&2
         exit 1
         ;;
 esac

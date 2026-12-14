@@ -29,8 +29,8 @@
       (sidebar-tile :icon "󰂯" :title "Bluetooth" :detail {bt_info.status} :tip {bt_info.tooltip}
         :enabled {bt_info.available} :action "blueman-manager &"))
     (box :spacing 6
-      (sidebar-tile :icon "󰍹" :title "Displays" :detail {outputs_info.summary} :tip "Configure Sway display outputs, scale, rotation, and mode"
-        :enabled {outputs_info.available} :action "~/.config/eww/scripts/manage show outputs-popup &")
+      (sidebar-tile :icon "󰍹" :title "Displays" :detail {outputs_info.summary} :tip "Configure Sway display outputs, layout, and saved configs"
+        :enabled {outputs_info.available} :action "~/.config/eww/scripts/manage show outputs-layout &")
       (sidebar-tile :icon "󰕾" :title "Audio" :detail {audio_info.sink.volume} :tip "Output and input audio controls"
         :enabled {audio_info.available} :action "~/.config/eww/scripts/manage show audio-popup &"))
     (box :spacing 6

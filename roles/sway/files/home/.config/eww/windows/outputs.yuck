@@ -1,15 +1,18 @@
-(defwindow outputs-popup
+(defwindow outputs-layout
   :monitor 0
-  :geometry (geometry :x "16px"
-                      :y "44px"
-                      :width "380px"
+  :geometry (geometry :x "0px"
+                      :y "0px"
+                      :width "1px"
                       :height "1px"
-                      :anchor "bottom right")
+                      :anchor "center")
   :stacking "overlay"
   :exclusive false
   :focusable "ondemand"
-  :namespace "eww-outputs"
-  (outputs-popup-widget))
+  :namespace "eww-outputs-layout"
+  (revealer :transition "crossfade"
+            :reveal outputs_layout_visible
+            :duration "150ms"
+    (outputs-layout-widget)))
 
 (defwidget output-card [out]
   (box :class "output-card ${out.active ? 'active' : 'inactive'}"
@@ -23,13 +26,19 @@
       (box :orientation "vertical"
            :space-evenly false
            :hexpand true
-        (label :class "output-name"
-               :halign "start"
-               :limit-width 26
-               :text {out.label})
+        (box :orientation "horizontal"
+             :space-evenly false
+             :spacing 6
+          (label :class "output-name"
+                 :halign "start"
+                 :limit-width 28
+                 :text {out.label})
+          (label :class "output-conf-badge ${out.in_sync ? 'saved' : (out.has_saved_conf ? 'modified' : 'unsaved')}"
+                 :tooltip {out.conf_file}
+                 :text {out.in_sync ? "󰄬 Saved" : (out.has_saved_conf ? "󰏫 Modified" : "󰆓 Unsaved")}))
         (label :class "output-meta"
                :halign "start"
-               :text {out.active ? "${out.mode}  ·  ${out.scale}x  ·  ${out.transform}" : "Disabled"}))
+               :text {out.active ? "${out.mode}  ·  ${out.scale}x  ·  ${out.transform}  ·  pos (${out.position})" : "Disabled"}))
       (button :class "output-toggle-btn ${out.active ? 'active' : ''}"
               :active {out.active ? out.can_disable : true}
               :tooltip {out.active ? (out.can_disable ? "Disable output" : "Cannot disable last active output") : "Enable output"}
@@ -85,7 +94,7 @@
         (scroll :class "output-modes-scroll"
                 :vscroll true
                 :hscroll false
-                :height 72
+                :height 80
           (box :class "output-modes-list"
                :orientation "vertical"
                :space-evenly false
@@ -94,72 +103,21 @@
               (button :class "output-mode-btn ${m.active ? 'active' : ''}"
                       :onclick "~/.config/eww/scripts/output-control mode '${out.name}' '${m.value}' &"
                 (label :halign "start"
-                       :text "${m.active ? '● ' : '○ '}${m.label}")))))))))
-
-(defwidget outputs-popup-widget []
-  (box :class "outputs-popup"
-       :orientation "vertical"
-       :space-evenly false
-       :spacing 10
-    (box :class "popup-header"
-         :orientation "horizontal"
-         :space-evenly false
-         :spacing 8
-      (label :class "popup-title"
-             :halign "start"
-             :hexpand true
-             :text "󰍹 Displays")
-      (label :class "popup-subtitle"
-             :text {outputs_info.summary})
-      (button :class "output-layout-open-btn"
-              :visible {outputs_info.available}
-              :tooltip "Save current display layout as kanshi profile"
-              :onclick "~/.config/eww/scripts/output-control save-kanshi &"
-              "󰆓 Save")
-      (button :class "output-layout-open-btn"
-              :visible {outputs_info.available}
-              :tooltip "Arrange display layout"
-              :onclick "~/.config/eww/scripts/manage show outputs-layout &"
-              "󰕮 Layout")
-      (button :class "popup-close-btn"
-              :tooltip "Close"
-              :onclick "~/.config/eww/scripts/manage hide outputs-popup &"
-              "󰅖"))
-    (label :class "output-hotplug-banner"
-           :visible {outputs_info.hotplug_message != ""}
-           :halign "start"
-           :text {outputs_info.hotplug_message})
-    (label :class "output-hotplug-banner"
-           :visible {kanshi_status_msg != ""}
-           :halign "start"
-           :text {kanshi_status_msg})
-    (label :class "popup-empty"
-           :visible {!outputs_info.available}
-           :text "No Sway outputs detected")
-    (scroll :class "outputs-scroll"
-            :visible {outputs_info.available}
-            :vscroll true
-            :hscroll false
-            :height 320
-      (box :class "outputs-list"
-           :orientation "vertical"
+                       :text "${m.active ? '● ' : '○ '}${m.label}"))))))
+      (box :class "output-row"
+           :orientation "horizontal"
            :space-evenly false
-           :spacing 8
-        (for out in {outputs_info.outputs}
-          (output-card :out out))))))
-
-(defwindow outputs-layout
-  :monitor 0
-  :geometry (geometry :x "0px"
-                      :y "0px"
-                      :width "460px"
-                      :height "1px"
-                      :anchor "center")
-  :stacking "overlay"
-  :exclusive false
-  :focusable "ondemand"
-  :namespace "eww-outputs-layout"
-  (outputs-layout-widget))
+           :spacing 6
+        (label :class "output-row-label" :text "Config")
+        (button :class "output-chip"
+                :tooltip "Write current settings to ${out.conf_file}"
+                :onclick "~/.config/eww/scripts/output-control save-confs '${out.name}' &"
+                "󰆓 Save .conf")
+        (button :class "output-chip"
+                :visible {out.has_saved_conf}
+                :tooltip "Reload settings from ${out.conf_file}"
+                :onclick "~/.config/eww/scripts/output-control apply-confs '${out.name}' &"
+                "󰑐 Apply .conf")))))
 
 (defwidget layout-output-row [out]
   (box :class "layout-output-row ${out.active ? 'active' : 'inactive'}"
@@ -229,6 +187,20 @@
               :onclick "~/.config/eww/scripts/output-control place '${out.name}' nudge-down &"
               "▼"))))
 
+(defwidget layout-preview-slot [slot]
+  (box :class "layout-preview-node ${slot.is_primary ? 'primary' : ''} ${slot.focused ? 'focused' : ''}"
+       :visible {slot.active && slot.preview_w > 0}
+       :halign "start"
+       :valign "start"
+       :style "margin-left: ${slot.preview_x}px; margin-top: ${slot.preview_y}px; min-width: ${slot.preview_w}px; min-height: ${slot.preview_h}px;"
+       :orientation "vertical"
+    (label :class "layout-node-name"
+           :valign "center"
+           :vexpand true
+           :text {slot.name})
+    (label :class "layout-node-pos"
+           :text {slot.position})))
+
 (defwidget outputs-layout-widget []
   (box :class "outputs-layout-modal"
        :orientation "vertical"
@@ -241,8 +213,11 @@
       (label :class "popup-title"
              :halign "start"
              :hexpand true
-             :text "󰕮 Display Layout")
+             :text "󰍹 Displays")
+      (label :class "popup-subtitle"
+             :text {outputs_info.summary})
       (button :class "output-chip ${outputs_info.auto_layout ? 'active' : ''}"
+              :visible {outputs_info.total_count > 1}
               :tooltip "Auto-open layout modal when a monitor is hotplugged"
               :onclick "~/.config/eww/scripts/output-control toggle-autolayout &"
               {outputs_info.auto_layout ? "󱐋 Hotplug: Auto" : "󱐋 Hotplug: Manual"})
@@ -250,95 +225,119 @@
               :tooltip "Close"
               :onclick "~/.config/eww/scripts/manage hide outputs-layout &"
               "󰅖"))
+
+    (box :class "outputs-tabs"
+         :visible {outputs_info.available && outputs_info.total_count > 1}
+         :orientation "horizontal"
+         :space-evenly true
+         :spacing 6
+      (button :class "outputs-tab-btn ${outputs_active_tab == 'settings' || outputs_info.total_count <= 1 ? 'active' : ''}"
+              :onclick "${EWW_CMD} update outputs_active_tab='settings' &"
+              "󰒓 Display Settings")
+      (button :class "outputs-tab-btn ${outputs_active_tab == 'arrange' ? 'active' : ''}"
+              :onclick "${EWW_CMD} update outputs_active_tab='arrange' &"
+              "󰕮 Arrange Layout"))
+
     (label :class "output-hotplug-banner"
            :visible {outputs_info.hotplug_message != ""}
            :halign "start"
            :text {outputs_info.hotplug_message})
     (label :class "output-hotplug-banner"
+           :visible {outputs_status_msg != ""}
+           :halign "start"
+           :text {outputs_status_msg})
+    (label :class "output-hotplug-banner"
            :visible {kanshi_status_msg != ""}
            :halign "start"
            :text {kanshi_status_msg})
-    (box :class "layout-preview-frame"
-         :visible {outputs_info.available}
-         :orientation "vertical"
-         :space-evenly false
-      (overlay :class "layout-preview-canvas"
-        (box :class "layout-preview-bg")
-        (for out in {outputs_info.outputs}
-          (box :class "layout-preview-node ${out.is_primary ? 'primary' : ''} ${out.focused ? 'focused' : ''}"
-               :visible {out.active && out.preview_w > 0}
-               :halign "start"
-               :valign "start"
-               :style "margin-left: ${out.preview_x}px; margin-top: ${out.preview_y}px; min-width: ${out.preview_w}px; min-height: ${out.preview_h}px;"
-               :orientation "vertical"
-            (label :class "layout-node-name"
-                   :valign "center"
-                   :vexpand true
-                   :text {out.name})
-            (label :class "layout-node-pos"
-                   :text "${out.position}")))))
-    (box :class "layout-presets"
-         :visible {outputs_info.available}
-         :orientation "vertical"
-         :space-evenly false
-         :spacing 6
-      (box :orientation "horizontal"
-           :space-evenly true
-           :spacing 6
-        (button :class "output-chip"
-                :onclick "~/.config/eww/scripts/output-control layout extend-right &"
-                "󰍺 Extend Right")
-        (button :class "output-chip"
-                :onclick "~/.config/eww/scripts/output-control layout extend-left &"
-                "󰍺 Extend Left")
-        (button :class "output-chip"
-                :onclick "~/.config/eww/scripts/output-control layout stack-above &"
-                "󰍹 Stack Above")
-        (button :class "output-chip"
-                :onclick "~/.config/eww/scripts/output-control layout stack-below &"
-                "󰍹 Stack Below"))
-      (box :orientation "horizontal"
-           :space-evenly true
-           :spacing 6
-        (button :class "output-chip"
-                :onclick "~/.config/eww/scripts/output-control layout mirror &"
-                "󰹑 Mirror")
-        (button :class "output-chip"
-                :onclick "~/.config/eww/scripts/output-control layout primary-only &"
-                "󰌢 Primary Only")
-        (button :class "output-chip"
-                :onclick "~/.config/eww/scripts/output-control layout external-only &"
-                "󰍹 External Only")))
     (label :class "popup-empty"
            :visible {!outputs_info.available}
            :text "No Sway outputs detected")
-    (scroll :class "layout-outputs-scroll"
-            :visible {outputs_info.available}
+
+    (scroll :class "outputs-scroll"
+            :visible {outputs_info.available && (outputs_active_tab == 'settings' || outputs_info.total_count <= 1)}
             :vscroll true
             :hscroll false
-            :height 200
+            :height {outputs_info.total_count > 1 ? 360 : 280}
       (box :class "outputs-list"
            :orientation "vertical"
            :space-evenly false
            :spacing 8
         (for out in {outputs_info.outputs}
-          (layout-output-row :out out))))
-    (label :class "output-hotplug-banner"
-           :visible {kanshi_status_msg != ""}
-           :halign "start"
-           :text {kanshi_status_msg})
+          (output-card :out out))))
+
+    (box :class "outputs-arrange-pane"
+         :visible {outputs_info.available && outputs_info.total_count > 1 && outputs_active_tab == 'arrange'}
+         :orientation "vertical"
+         :space-evenly false
+         :spacing 10
+      (box :class "layout-preview-frame"
+           :orientation "vertical"
+           :space-evenly false
+        (overlay :class "layout-preview-canvas"
+          (box :class "layout-preview-bg")
+          (layout-preview-slot :slot {outputs_info.preview_slots[0]})
+          (layout-preview-slot :slot {outputs_info.preview_slots[1]})
+          (layout-preview-slot :slot {outputs_info.preview_slots[2]})
+          (layout-preview-slot :slot {outputs_info.preview_slots[3]})
+          (layout-preview-slot :slot {outputs_info.preview_slots[4]})
+          (layout-preview-slot :slot {outputs_info.preview_slots[5]})))
+      (box :class "layout-presets"
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 6
+        (box :orientation "horizontal"
+             :space-evenly true
+             :spacing 6
+          (button :class "output-chip"
+                  :onclick "~/.config/eww/scripts/output-control layout extend-right &"
+                  "󰍺 Extend Right")
+          (button :class "output-chip"
+                  :onclick "~/.config/eww/scripts/output-control layout extend-left &"
+                  "󰍺 Extend Left")
+          (button :class "output-chip"
+                  :onclick "~/.config/eww/scripts/output-control layout stack-above &"
+                  "󰍹 Stack Above")
+          (button :class "output-chip"
+                  :onclick "~/.config/eww/scripts/output-control layout stack-below &"
+                  "󰍹 Stack Below"))
+        (box :orientation "horizontal"
+             :space-evenly true
+             :spacing 6
+          (button :class "output-chip"
+                  :onclick "~/.config/eww/scripts/output-control layout mirror &"
+                  "󰹑 Mirror")
+          (button :class "output-chip"
+                  :onclick "~/.config/eww/scripts/output-control layout primary-only &"
+                  "󰌢 Primary Only")
+          (button :class "output-chip"
+                  :onclick "~/.config/eww/scripts/output-control layout external-only &"
+                  "󰍹 External Only")))
+      (scroll :class "layout-outputs-scroll"
+              :vscroll true
+              :hscroll false
+              :height 180
+        (box :class "outputs-list"
+             :orientation "vertical"
+             :space-evenly false
+             :spacing 8
+          (for out in {outputs_info.outputs}
+            (layout-output-row :out out)))))
+
     (box :class "layout-modal-footer"
          :orientation "horizontal"
          :space-evenly false
          :spacing 8
       (button :class "output-chip"
-              :onclick "~/.config/eww/scripts/manage show outputs-popup &"
-              "󰍹 Display Settings")
+              :visible {outputs_info.available}
+              :tooltip "Write all physical monitor configs to ~/.config/sway/outputs/*.conf"
+              :onclick "~/.config/eww/scripts/output-control save-confs &"
+              "󰆓 Save All .conf")
       (button :class "output-chip"
               :visible {outputs_info.available}
               :tooltip "Save current display arrangement to ~/.config/kanshi/config"
               :onclick "~/.config/eww/scripts/output-control save-kanshi &"
-              "󰆓 Save Kanshi Profile")
+              "󰆓 Save Kanshi")
       (box :hexpand true)
       (button :class "output-chip active"
               :onclick "~/.config/eww/scripts/manage hide outputs-layout &"

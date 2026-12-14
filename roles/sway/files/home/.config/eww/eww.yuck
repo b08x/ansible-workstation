@@ -11,7 +11,7 @@
   "~/.config/eww/scripts/daemons/network-status")
 
 (deflisten outputs_info
-           :initial "{\"available\": false, \"active_count\": 0, \"total_count\": 0, \"summary\": \"Unavailable\", \"auto_layout\": true, \"hotplug_message\": \"\", \"outputs\": []}"
+           :initial "{\"available\": false, \"active_count\": 0, \"total_count\": 0, \"summary\": \"Unavailable\", \"auto_layout\": true, \"hotplug_message\": \"\", \"outputs\": [], \"preview_slots\": [{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0},{\"name\":\"\",\"active\":false,\"is_primary\":false,\"focused\":false,\"position\":\"\",\"preview_x\":0,\"preview_y\":0,\"preview_w\":0,\"preview_h\":0}]}"
   "~/.config/eww/scripts/daemons/outputs-status --listen")
 
 (defpoll audio_info :interval "1s" :initial "{\"available\": false, \"sink\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"source\": {\"volume\": \"0%\", \"percent\": 0, \"muted\": false, \"name\": \"\", \"description\": \"Unavailable\"}, \"sinks\": [], \"sources\": []}"
@@ -49,8 +49,9 @@
 (defvar powermenu_visible false)
 (defvar calendar_visible false)
 (defvar audio_visible false)
-(defvar outputs_visible false)
 (defvar outputs_layout_visible false)
+(defvar outputs_active_tab "settings")
+(defvar outputs_status_msg "")
 (defvar kanshi_status_msg "")
 (defvar network_visible false)
 (defvar ai_usage_visible false)

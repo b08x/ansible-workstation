@@ -11,3 +11,6 @@ workspace {{ workspace }} output {{ output }}
 # Lid switch handling
 bindswitch --reload --locked lid:on output eDP-1 disable
 bindswitch --reload --locked lid:off output eDP-1 enable
+
+# Per-output persisted settings (managed by Eww outputs widget)
+include ~/.config/sway/outputs/*.conf

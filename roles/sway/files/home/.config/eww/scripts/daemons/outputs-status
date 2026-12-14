@@ -5,6 +5,7 @@ exec python3 - "$@" <<'EOF'
 import json
 import os
 import selectors
+import shlex
 import shutil
 import signal
 import subprocess
@@ -14,6 +15,8 @@ import time
 
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/eww-{os.getuid()}"
 NO_AUTOLAYOUT_FLAG = os.path.join(RUNTIME_DIR, "eww-outputs-no-autolayout")
+CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+OUTPUTS_CONF_DIR = os.path.join(CONFIG_HOME, "sway", "outputs")
 PREVIEW_W = 420
 PREVIEW_H = 120
 PREVIEW_PAD = 10
@@ -21,6 +24,84 @@ PREVIEW_PAD = 10
 
 def auto_layout_enabled() -> bool:
     return not os.path.exists(NO_AUTOLAYOUT_FLAG)
+
+
+def parse_output_conf(conf_path: str, output_name: str) -> dict | None:
+    if not os.path.isfile(conf_path):
+        return None
+    data: dict = {}
+    try:
+        with open(conf_path, "r", encoding="utf-8") as fh:
+            for raw_line in fh:
+                line = raw_line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                tokens = shlex.split(line)
+                if len(tokens) < 3 or tokens[0] != "output":
+                    continue
+                if tokens[1] not in (output_name, "*"):
+                    continue
+                i = 2
+                while i < len(tokens):
+                    tok = tokens[i]
+                    if tok == "enable":
+                        data["active"] = True
+                        i += 1
+                    elif tok == "disable":
+                        data["active"] = False
+                        i += 1
+                    elif tok in ("mode", "res", "resolution") and i + 1 < len(tokens):
+                        data["mode"] = tokens[i + 1]
+                        i += 2
+                    elif tok in ("pos", "position") and i + 2 < len(tokens):
+                        try:
+                            data["x"] = int(tokens[i + 1])
+                            data["y"] = int(tokens[i + 2])
+                        except ValueError:
+                            pass
+                        i += 3
+                    elif tok == "scale" and i + 1 < len(tokens):
+                        data["scale"] = tokens[i + 1]
+                        i += 2
+                    elif tok == "transform" and i + 1 < len(tokens):
+                        data["transform"] = tokens[i + 1]
+                        i += 2
+                    else:
+                        i += 1
+    except OSError:
+        return None
+    return data or None
+
+
+def conf_matches_live(
+    saved: dict | None,
+    active: bool,
+    mode_val: str,
+    mode_label: str,
+    rx: int,
+    ry: int,
+    scale_str: str,
+    transform: str,
+) -> bool:
+    if not saved:
+        return False
+    if "active" in saved and bool(saved["active"]) != active:
+        return False
+    if not active:
+        return True
+    if "mode" in saved and saved["mode"] not in (mode_val, mode_label):
+        return False
+    if "x" in saved and "y" in saved and (saved["x"] != rx or saved["y"] != ry):
+        return False
+    if "scale" in saved:
+        try:
+            if abs(float(saved["scale"]) - float(scale_str)) > 1e-3:
+                return False
+        except (TypeError, ValueError):
+            return False
+    if "transform" in saved and saved["transform"] != transform:
+        return False
+    return True
 
 
 def fallback_payload(hotplug_message: str = "") -> dict:
@@ -32,6 +113,20 @@ def fallback_payload(hotplug_message: str = "") -> dict:
         "auto_layout": auto_layout_enabled(),
         "hotplug_message": hotplug_message,
         "outputs": [],
+        "preview_slots": [
+            {
+                "name": "",
+                "active": False,
+                "is_primary": False,
+                "focused": False,
+                "position": "",
+                "preview_x": 0,
+                "preview_y": 0,
+                "preview_w": 0,
+                "preview_h": 0,
+            }
+            for _ in range(6)
+        ],
     }
 
 
@@ -173,6 +268,21 @@ def build_payload(hotplug_message: str = "") -> dict:
         for m in top_modes:
             m.pop("_sort", None)
 
+        conf_path = os.path.join(OUTPUTS_CONF_DIR, f"{name}.conf")
+        saved_conf = parse_output_conf(conf_path, name)
+        has_saved_conf = saved_conf is not None
+        in_sync = conf_matches_live(
+            saved_conf,
+            active,
+            cur_mode_val,
+            cur_mode_label,
+            rx,
+            ry,
+            scale_str,
+            transform,
+        )
+        conf_status = "Saved" if in_sync else ("Modified" if has_saved_conf else "Unsaved")
+
         outputs.append(
             {
                 "name": name,
@@ -190,6 +300,10 @@ def build_payload(hotplug_message: str = "") -> dict:
                 "y": ry,
                 "width": rw,
                 "height": rh,
+                "has_saved_conf": has_saved_conf,
+                "in_sync": in_sync,
+                "conf_status": conf_status,
+                "conf_file": f"~/.config/sway/outputs/{name}.conf",
                 "modes": top_modes,
             }
         )
@@ -204,6 +318,34 @@ def build_payload(hotplug_message: str = "") -> dict:
     else:
         summary = "Off"
 
+    empty_slot = {
+        "name": "",
+        "active": False,
+        "is_primary": False,
+        "focused": False,
+        "position": "",
+        "preview_x": 0,
+        "preview_y": 0,
+        "preview_w": 0,
+        "preview_h": 0,
+    }
+    preview_slots = [
+        {
+            "name": o["name"],
+            "active": o["active"],
+            "is_primary": o["is_primary"],
+            "focused": o["focused"],
+            "position": o["position"],
+            "preview_x": o["preview_x"],
+            "preview_y": o["preview_y"],
+            "preview_w": o["preview_w"],
+            "preview_h": o["preview_h"],
+        }
+        for o in outputs[:6]
+    ]
+    while len(preview_slots) < 6:
+        preview_slots.append(dict(empty_slot))
+
     return {
         "available": total_count > 0,
         "active_count": active_count,
@@ -212,6 +354,7 @@ def build_payload(hotplug_message: str = "") -> dict:
         "auto_layout": auto_layout_enabled(),
         "hotplug_message": hotplug_message,
         "outputs": outputs,
+        "preview_slots": preview_slots,
     }
 
 
@@ -271,6 +414,13 @@ def open_layout_modal() -> None:
     if not os.path.isfile(manage_script):
         return
     try:
+        if shutil.which("eww"):
+            subprocess.run(
+                ["eww", "update", "outputs_active_tab=arrange"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
         subprocess.Popen(
             [manage_script, "show", "outputs-layout"],
             stdout=subprocess.DEVNULL,
