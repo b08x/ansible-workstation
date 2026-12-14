@@ -140,3 +140,24 @@
       loop: "{{ _sway_theme_catalog }}"
       loop_control:
         label: "{{ item.name }}"
+
+    - name: Render per-theme Rofi colors.rasi bundles
+      ansible.builtin.copy:
+        content: |
+          * {
+              background: {{ item.background }};
+              background-alt: {{ item.background_alt }};
+              foreground: {{ item.foreground }};
+              selected: {{ item.accent }};
+              selection-bg: {{ item.selection_bg }};
+              selection-fg: {{ item.selection_fg }};
+              urgent: {{ item.urgent }};
+              muted: {{ item.x7 }};
+          }
+        dest: "{{ _sway_themes_data_dir }}/{{ item.name }}/rofi-colors.rasi"
+        owner: "{{ user.name }}"
+        group: "{{ user.name }}"
+        mode: "0644"
+      loop: "{{ _sway_theme_catalog }}"
+      loop_control:
+        label: "{{ item.name }}"
