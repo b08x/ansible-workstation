@@ -26,6 +26,16 @@
     backup: true
   tags: ["sway", "config"]
 
+- name: Deploy xdg-defaults interactive default-app chooser
+  ansible.builtin.copy:
+    src: home/.local/bin/xdg-defaults
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.local/bin/xdg-defaults"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0755"
+    backup: true
+  tags: ["sway", "config"]
+
 - name: Deploy Sway helper scripts
   ansible.builtin.copy:
     src: "home/.config/sway/scripts/{{ item }}"

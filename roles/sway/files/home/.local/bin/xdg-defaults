@@ -1,0 +1,362 @@
+#!/usr/bin/env bash
+# xdg-defaults — Interactive TUI to inspect and set default xdg-open applications
+# using Charmbracelet's gum and freedesktop xdg-mime.
+
+set -euo pipefail
+
+# --- Dependency resolution ---------------------------------------------------
+
+resolve_gum() {
+  local cand
+  if cand=$(command -v gum 2>/dev/null) && "$cand" --version >/dev/null 2>&1; then
+    printf '%s\n' "$cand"
+    return 0
+  fi
+  for cand in /usr/bin/gum /usr/local/bin/gum /bin/gum; do
+    if [[ -x "$cand" ]] && "$cand" --version >/dev/null 2>&1; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+  printf 'Error: a working "gum" binary is required (https://github.com/charmbracelet/gum).\n' >&2
+  return 1
+}
+
+command -v xdg-mime >/dev/null 2>&1 || {
+  printf 'Error: "xdg-mime" (xdg-utils) is required.\n' >&2
+  exit 1
+}
+
+GUM="$(resolve_gum)"
+
+# --- Category -> MIME type catalog ------------------------------------------
+
+declare -A CATEGORY_MIMES=(
+  ["Web Browser"]="text/html x-scheme-handler/http x-scheme-handler/https x-scheme-handler/about x-scheme-handler/unknown"
+  ["File Manager"]="inode/directory"
+  ["PDF / Documents"]="application/pdf"
+  ["Images"]="image/png image/jpeg image/webp image/gif image/svg+xml"
+  ["Video"]="video/mp4 video/x-matroska video/webm video/quicktime"
+  ["Audio"]="audio/mpeg audio/flac audio/ogg audio/wav audio/mp4"
+  ["Text / Code"]="text/plain text/markdown application/json application/x-shellscript"
+  ["Email"]="x-scheme-handler/mailto"
+  ["Archives"]="application/zip application/x-tar application/gzip application/x-7z-compressed"
+)
+
+CATEGORY_ORDER=(
+  "Web Browser"
+  "File Manager"
+  "PDF / Documents"
+  "Images"
+  "Video"
+  "Audio"
+  "Text / Code"
+  "Email"
+  "Archives"
+)
+
+# --- Desktop entry discovery -------------------------------------------------
+
+app_dirs() {
+  local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+  local data_dirs="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+  local flatpak_user="$HOME/.local/share/flatpak/exports/share"
+  local flatpak_sys="/var/lib/flatpak/exports/share"
+  local -a dirs=("$data_home/applications" "$flatpak_user/applications")
+  local dir
+  IFS=':' read -ra _xdg_arr <<<"$data_dirs"
+  for dir in "${_xdg_arr[@]}"; do
+    [[ -n "$dir" ]] && dirs+=("$dir/applications")
+  done
+  dirs+=("$flatpak_sys/applications")
+
+  local -A seen=()
+  for dir in "${dirs[@]}"; do
+    if [[ -d "$dir" && -z "${seen[$dir]:-}" ]]; then
+      seen["$dir"]=1
+      printf '%s\n' "$dir"
+    fi
+  done
+}
+
+# List desktop entries as "Name\t<id.desktop>" (optional filter: space-separated MIME types)
+list_desktop_apps() {
+  local filter_mimes="${1:-}"
+  local -a dirs=()
+  mapfile -t dirs < <(app_dirs)
+  [[ ${#dirs[@]} -eq 0 ]] && return 0
+
+  python3 - "$filter_mimes" "${dirs[@]}" <<'PY'
+import os
+import sys
+
+filter_mimes = set(sys.argv[1].split()) if sys.argv[1].strip() else set()
+dirs = sys.argv[2:]
+seen_ids = set()
+entries = []
+
+for d in dirs:
+    try:
+        names = sorted(os.listdir(d))
+    except OSError:
+        continue
+    for fname in names:
+        if not fname.endswith(".desktop") or fname in seen_ids:
+            continue
+        path = os.path.join(d, fname)
+        if not os.path.isfile(path):
+            continue
+        seen_ids.add(fname)
+
+        app_name = None
+        hidden = False
+        no_display = False
+        mimes = set()
+        in_entry = False
+
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as fh:
+                for raw in fh:
+                    line = raw.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    if line.startswith("["):
+                        in_entry = (line == "[Desktop Entry]")
+                        continue
+                    if not in_entry or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k == "Name" and app_name is None:
+                        app_name = v.strip()
+                    elif k == "Hidden" and v.strip().lower() == "true":
+                        hidden = True
+                    elif k == "NoDisplay" and v.strip().lower() == "true":
+                        no_display = True
+                    elif k == "MimeType":
+                        mimes.update(m.strip() for m in v.split(";") if m.strip())
+        except OSError:
+            continue
+
+        if hidden:
+            continue
+        if filter_mimes:
+            if not (mimes & filter_mimes):
+                continue
+        elif no_display:
+            continue
+
+        label = app_name or fname[:-8]
+        entries.append((label.lower(), f"{label}  [{fname}]"))
+
+entries.sort(key=lambda x: x[0])
+for _, line in entries:
+    print(line)
+PY
+}
+
+extract_desktop_id() {
+  local selection="$1"
+  if [[ "$selection" =~ \[([^]]+\.desktop)\]$ ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  else
+    printf '%s\n' "$selection"
+  fi
+}
+
+query_default() {
+  local mime="$1"
+  local current
+  current="$(xdg-mime query default "$mime" 2>/dev/null || true)"
+  printf '%s\n' "${current:-<unset>}"
+}
+
+# --- UI helpers --------------------------------------------------------------
+
+banner() {
+  "$GUM" style \
+    --border rounded \
+    --border-foreground 4 \
+    --padding "0 2" \
+    --bold \
+    "xdg-defaults — Default Applications (xdg-open)"
+}
+
+show_status() {
+  local rows="Category,Primary MIME,Current Default\n"
+  local cat primary cur
+  for cat in "${CATEGORY_ORDER[@]}"; do
+    read -r primary _ <<<"${CATEGORY_MIMES[$cat]}"
+    cur="$(query_default "$primary")"
+    rows+="${cat},${primary},${cur}\n"
+  done
+  printf '%b' "$rows" | "$GUM" table --print --separator ","
+}
+
+pick_app_for_mimes() {
+  local title="$1"
+  local mimes="$2"
+  local candidates selection scope="matching"
+
+  while true; do
+    if [[ "$scope" == "matching" ]]; then
+      candidates="$(list_desktop_apps "$mimes")"
+      if [[ -z "$candidates" ]]; then
+        scope="all"
+        continue
+      fi
+      candidates+=$'\n[Show all applications...]'
+    else
+      candidates="$(list_desktop_apps "")"
+    fi
+
+    selection="$(printf '%s\n' "$candidates" | "$GUM" filter \
+      --header "$title" \
+      --placeholder "Type to filter applications...")" || return 1
+
+    if [[ "$selection" == "[Show all applications...]" ]]; then
+      scope="all"
+      continue
+    fi
+
+    extract_desktop_id "$selection"
+    return 0
+  done
+}
+
+apply_default() {
+  local label="$1"
+  local desktop_id="$2"
+  shift 2
+  local -a mimes=("$@")
+
+  "$GUM" confirm "Set ${desktop_id} as default for ${label} (${#mimes[@]} MIME type(s))?" || {
+    "$GUM" style --foreground 3 "Cancelled."
+    return 0
+  }
+
+  local mime
+  for mime in "${mimes[@]}"; do
+    xdg-mime default "$desktop_id" "$mime"
+  done
+
+  "$GUM" style --foreground 2 --bold "Updated ${label} -> ${desktop_id}"
+}
+
+configure_category() {
+  local cat="$1"
+  local mimes="${CATEGORY_MIMES[$cat]}"
+  local -a mime_arr=()
+  read -ra mime_arr <<<"$mimes"
+  local current
+  current="$(query_default "${mime_arr[0]}")"
+
+  local desktop_id
+  desktop_id="$(pick_app_for_mimes "${cat} (current: ${current})" "$mimes")" || return 0
+  [[ -n "$desktop_id" ]] && apply_default "$cat" "$desktop_id" "${mime_arr[@]}"
+}
+
+configure_by_file() {
+  local target="${1:-}"
+  if [[ -z "$target" ]]; then
+    target="$("$GUM" file "$HOME")" || return 0
+  fi
+  if [[ ! -e "$target" ]]; then
+    "$GUM" style --foreground 1 "File not found: $target"
+    return 1
+  fi
+
+  local mime current desktop_id
+  mime="$(xdg-mime query filetype "$target")"
+  current="$(query_default "$mime")"
+  desktop_id="$(pick_app_for_mimes "MIME: ${mime} (current: ${current})" "$mime")" || return 0
+  [[ -n "$desktop_id" ]] && apply_default "$mime" "$desktop_id" "$mime"
+}
+
+configure_custom_mime() {
+  local mime current desktop_id
+  mime="$("$GUM" input \
+    --header "Enter MIME type (e.g. text/csv, x-scheme-handler/magnet)" \
+    --placeholder "type/subtype")" || return 0
+  mime="${mime// /}"
+  [[ -z "$mime" ]] && return 0
+
+  current="$(query_default "$mime")"
+  desktop_id="$(pick_app_for_mimes "MIME: ${mime} (current: ${current})" "$mime")" || return 0
+  [[ -n "$desktop_id" ]] && apply_default "$mime" "$desktop_id" "$mime"
+}
+
+usage() {
+  cat <<'EOF'
+Usage: xdg-defaults [OPTIONS] [FILE]
+
+Interactive TUI (powered by gum) to inspect and set default applications for xdg-open.
+
+Options:
+  -l, --list    Print current default applications for common categories and exit
+  -h, --help    Show this help message and exit
+
+Arguments:
+  FILE          Detect FILE's MIME type and choose a default application for it
+EOF
+}
+
+# --- Main --------------------------------------------------------------------
+
+main() {
+  case "${1:-}" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -l|--list)
+      show_status
+      exit 0
+      ;;
+    "")
+      ;;
+    *)
+      configure_by_file "$1"
+      exit $?
+      ;;
+  esac
+
+  banner
+  printf '\n'
+
+  local -a menu_items=(
+    "${CATEGORY_ORDER[@]}"
+    "By File (detect MIME type)"
+    "Custom MIME Type"
+    "View Current Defaults"
+    "Quit"
+  )
+
+  while true; do
+    local choice
+    choice="$(printf '%s\n' "${menu_items[@]}" | "$GUM" choose --header "Select a category or action:")" || break
+
+    case "$choice" in
+      "Quit")
+        break
+        ;;
+      "View Current Defaults")
+        show_status
+        printf '\n'
+        ;;
+      "By File (detect MIME type)")
+        configure_by_file ""
+        printf '\n'
+        ;;
+      "Custom MIME Type")
+        configure_custom_mime
+        printf '\n'
+        ;;
+      *)
+        configure_category "$choice"
+        printf '\n'
+        ;;
+    esac
+  done
+}
+
+main "$@"

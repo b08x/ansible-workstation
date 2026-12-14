@@ -12,6 +12,7 @@
     - "{{ user.home | default('/home/' ~ user.name) }}/.config/foot"
     - "{{ user.home | default('/home/' ~ user.name) }}/.config/kitty"
     - "{{ user.home | default('/home/' ~ user.name) }}/.config/rofi"
+    - "{{ user.home | default('/home/' ~ user.name) }}/.local/share/applications"
   tags: ["sway", "config", "apps"]
 
 - name: Deploy Foot terminal configuration
@@ -74,3 +75,13 @@
     - style.css
   when: sway_bar_engine == 'waybar'
   tags: ["sway", "config", "apps", "waybar"]
+
+- name: Deploy Micro text editor desktop entry
+  ansible.builtin.template:
+    src: "home/.local/share/applications/micro.desktop.j2"
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.local/share/applications/micro.desktop"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+    backup: true
+  tags: ["sway", "config", "apps", "micro"]
