@@ -1,0 +1,38 @@
+{
+  "id": "ranger",
+  "label": "ranger",
+  "subtitle": "Ranger terminal file manager",
+  "sections": [
+    {
+      "title": "Navigation & Views",
+      "items": [
+        { "action": "Move up / down / parent / enter", "chords": [["k"], ["j"], ["h"], ["l"]] },
+        { "action": "Preview file fullscreen", "chords": [["i"]] },
+        { "action": "Scroll preview down / up", "chords": [["Alt", "j"], ["Alt", "k"]] },
+        { "action": "Toggle hidden files", "chords": [["z", "h"]] },
+        { "action": "Switch view mode", "chords": [["~"]] },
+        { "action": "Reload directory", "chords": [["R"]] }
+      ]
+    },
+    {
+      "title": "File Operations",
+      "items": [
+        { "action": "Yank (copy), cut, paste", "chords": [["y", "y"], ["d", "d"], ["p", "p"]] },
+        { "action": "Rename file", "chords": [["c", "w"]] },
+        { "action": "Mark / invert marks / tag", "chords": [["Space"], ["v"], ["t"]] },
+        { "action": "Open with...", "chords": [["r"]] },
+        { "action": "Search / find", "chords": [["/"], ["f"]] }
+      ]
+    },
+    {
+      "title": "Commands & Session",
+      "items": [
+        { "action": "Open command console", "chords": [[":"], ["s"]] },
+        { "action": "Open shell in cwd", "chords": [["S"]] },
+        { "action": "Task view / log", "chords": [["w"], ["W"]] },
+        { "action": "Help", "chords": [["?"]] },
+        { "action": "Quit / quit all", "chords": [["q"], ["Q"]] }
+      ]
+    }
+  ]
+}

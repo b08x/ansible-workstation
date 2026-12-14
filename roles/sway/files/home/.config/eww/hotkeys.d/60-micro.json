@@ -1,0 +1,38 @@
+{
+  "id": "micro",
+  "label": "micro",
+  "subtitle": "Micro terminal text editor",
+  "sections": [
+    {
+      "title": "File & Session",
+      "items": [
+        { "action": "Save file", "chords": [["ctrl", "s"]] },
+        { "action": "Quit", "chords": [["ctrl", "q"]] },
+        { "action": "Open command bar", "chords": [["ctrl", "e"]] },
+        { "action": "Show keybindings / help", "chords": [["ctrl", "g"]] },
+        { "action": "Next split", "chords": [["ctrl", "w"]] }
+      ]
+    },
+    {
+      "title": "Editing",
+      "items": [
+        { "action": "Copy, cut, paste", "chords": [["ctrl", "c"], ["ctrl", "x"], ["ctrl", "v"]] },
+        { "action": "Undo / redo", "chords": [["ctrl", "z"], ["ctrl", "y"]] },
+        { "action": "Duplicate line", "chords": [["ctrl", "d"]] },
+        { "action": "Cut entire line", "chords": [["ctrl", "k"]] },
+        { "action": "Select all", "chords": [["ctrl", "a"]] },
+        { "action": "Toggle comment", "chords": [["Alt", "/"]] }
+      ]
+    },
+    {
+      "title": "Search & Multi-Cursor",
+      "items": [
+        { "action": "Find", "chords": [["ctrl", "f"]] },
+        { "action": "Find next / previous", "chords": [["ctrl", "n"], ["ctrl", "p"]] },
+        { "action": "Go to line", "chords": [["Alt", "g"]] },
+        { "action": "Spawn multi-cursor on next match", "chords": [["Alt", "n"]] },
+        { "action": "Spawn cursor up / down", "chords": [["Alt", "Shift", "Up"], ["Alt", "Shift", "Down"]] }
+      ]
+    }
+  ]
+}

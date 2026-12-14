@@ -1,0 +1,36 @@
+{
+  "id": "kitty",
+  "label": "kitty",
+  "subtitle": "Kitty terminal emulator (kitty_mod = ctrl+Shift)",
+  "sections": [
+    {
+      "title": "Clipboard & Scrollback",
+      "items": [
+        { "action": "Copy to clipboard", "chords": [["ctrl", "Shift", "c"]] },
+        { "action": "Paste from clipboard / selection", "chords": [["ctrl", "Shift", "v"], ["ctrl", "Shift", "s"]] },
+        { "action": "Scroll line up / down", "chords": [["ctrl", "Shift", "k"], ["ctrl", "Shift", "j"]] },
+        { "action": "Scroll page up / down", "chords": [["Shift", "PgUp"], ["Shift", "PgDn"]] },
+        { "action": "Scroll to top / bottom", "chords": [["ctrl", "Home"], ["ctrl", "End"]] }
+      ]
+    },
+    {
+      "title": "Windows & Splits",
+      "items": [
+        { "action": "New window / launch in cwd", "chords": [["ctrl", "Shift", "Enter"], ["ctrl", "Alt", "Enter"]] },
+        { "action": "New OS window", "chords": [["ctrl", "Shift", "n"]] },
+        { "action": "Close window", "chords": [["ctrl", "Shift", "w"]] },
+        { "action": "Focus neighboring window", "chords": [["ctrl", "Arrows"]] },
+        { "action": "Move window forward / backward", "chords": [["ctrl", "Shift", "f"], ["ctrl", "Shift", "b"]] },
+        { "action": "Resize window", "chords": [["ctrl", "Shift", "r"]] }
+      ]
+    },
+    {
+      "title": "Markers & Utilities",
+      "items": [
+        { "action": "Create / remove marker", "chords": [["ctrl", "Shift", "F1"], ["ctrl", "Shift", "F2"]] },
+        { "action": "Jump to prev / next mark", "chords": [["ctrl", "p"], ["ctrl", "n"]] },
+        { "action": "Pass selection to program", "chords": [["ctrl", "Shift", "o"]] }
+      ]
+    }
+  ]
+}
