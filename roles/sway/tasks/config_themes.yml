@@ -1,0 +1,142 @@
+---
+# Pre-render per-theme config bundles & theme catalog for runtime Eww theme-chooser
+
+- name: Configure runtime theme catalog and per-theme bundles
+  vars:
+    _sway_themes_data_dir: "{{ user.home | default('/home/' ~ user.name) }}/.local/share/sway-themes"
+  tags: ["sway", "config", "themes"]
+  block:
+    - name: Ensure sway-themes data directory exists
+      ansible.builtin.file:
+        path: "{{ _sway_themes_data_dir }}"
+        state: directory
+        owner: "{{ user.name }}"
+        group: "{{ user.name }}"
+        mode: "0755"
+
+    - name: Discover available theme palette files
+      ansible.builtin.find:
+        paths: "{{ role_path }}/vars/themes"
+        patterns: "*.yml"
+      register: _sway_theme_files
+      delegate_to: localhost
+      become: false
+
+    - name: Load all theme palettes
+      ansible.builtin.include_vars:
+        file: "{{ item.path }}"
+        name: _sway_loaded_theme
+      loop: "{{ _sway_theme_files.files | sort(attribute='path') }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      register: _sway_theme_vars_results
+
+    - name: Build consolidated theme catalog list
+      ansible.builtin.set_fact:
+        _sway_theme_catalog: >-
+          {{
+            _sway_theme_vars_results.results
+            | map(attribute='ansible_facts._sway_loaded_theme._sway_distro_theme_palette')
+            | list
+          }}
+
+    - name: Write themes.json catalog for Eww theme-chooser
+      ansible.builtin.copy:
+        content: "{{ _sway_theme_catalog | to_nice_json }}\n"
+        dest: "{{ _sway_themes_data_dir }}/themes.json"
+        owner: "{{ user.name }}"
+        group: "{{ user.name }}"
+        mode: "0644"
+
+    - name: Ensure per-theme bundle directories exist
+      ansible.builtin.file:
+        path: "{{ _sway_themes_data_dir }}/{{ item.name }}"
+        state: directory
+        owner: "{{ user.name }}"
+        group: "{{ user.name }}"
+        mode: "0755"
+      loop: "{{ _sway_theme_catalog }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Render per-theme metadata env files
+      ansible.builtin.copy:
+        content: |
+          COLOR_SCHEME="{{ item.color_scheme }}"
+          GTK_THEME="{{ item.gtk_theme }}"
+          ICON_THEME="{{ item.icon_theme }}"
+          KVANTUM_THEME="{{ item.kvantum_theme }}"
+          TERM_FONT="{{ item.term_font }}"
+          TERM_FONT_SIZE="{{ item.term_font_size }}"
+        dest: "{{ _sway_themes_data_dir }}/{{ item.name }}/meta.env"
+        owner: "{{ user.name }}"
+        group: "{{ user.name }}"
+        mode: "0644"
+      loop: "{{ _sway_theme_catalog }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Render per-theme Eww SCSS color tokens
+      ansible.builtin.copy:
+        content: |
+          $xbg: {{ item.xbg }};
+          $xfg: {{ item.xfg }};
+          $x0: {{ item.x0 }};
+          $x1: {{ item.x1 }};
+          $x2: {{ item.x2 }};
+          $x3: {{ item.x3 }};
+          $x4: {{ item.x4 }};
+          $x5: {{ item.x5 }};
+          $x6: {{ item.x6 }};
+          $x7: {{ item.x7 }};
+          $x8: {{ item.x8 }};
+          $x9: {{ item.x9 }};
+          $x10: {{ item.x10 }};
+          $x11: {{ item.x11 }};
+          $x12: {{ item.x12 }};
+          $x13: {{ item.x13 }};
+          $x14: {{ item.x14 }};
+          $x15: {{ item.x15 }};
+          $accent: {{ item.accent }};
+          $urgent: {{ item.urgent }};
+          $term-font: "{{ item.term_font }}";
+        dest: "{{ _sway_themes_data_dir }}/{{ item.name }}/eww-colors.scss"
+        owner: "{{ user.name }}"
+        group: "{{ user.name }}"
+        mode: "0644"
+      loop: "{{ _sway_theme_catalog }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Render per-theme Kitty current-theme.conf bundles
+      ansible.builtin.copy:
+        content: |
+          background {{ item.background }}
+          foreground {{ item.foreground }}
+          cursor {{ item.foreground }}
+          color0 {{ item.x0 }}
+          color1 {{ item.x1 }}
+          color2 {{ item.x2 }}
+          color3 {{ item.x3 }}
+          color4 {{ item.x4 }}
+          color5 {{ item.x5 }}
+          color6 {{ item.x6 }}
+          color7 {{ item.x7 }}
+          color8 {{ item.x8 }}
+          color9 {{ item.x9 }}
+          color10 {{ item.x10 }}
+          color11 {{ item.x11 }}
+          color12 {{ item.x12 }}
+          color13 {{ item.x13 }}
+          color14 {{ item.x14 }}
+          color15 {{ item.x15 }}
+          selection_foreground {{ item.selection_fg }}
+          selection_background {{ item.selection_bg }}
+          url_color {{ item.accent }}
+        dest: "{{ _sway_themes_data_dir }}/{{ item.name }}/kitty-theme.conf"
+        owner: "{{ user.name }}"
+        group: "{{ user.name }}"
+        mode: "0644"
+      loop: "{{ _sway_theme_catalog }}"
+      loop_control:
+        label: "{{ item.name }}"

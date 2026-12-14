@@ -58,6 +58,12 @@
 (defvar dictation_sidebar_visible false)
 (defvar system_status_sidebar_visible false)
 (defvar hotkeys_visible false)
+(defvar theme_chooser_visible false)
+(defvar theme_selected "aphelion")
+(defpoll theme_state
+  :interval "2s"
+  :initial "{\"active\":\"aphelion\",\"font\":\"JetBrains Mono\",\"font_size\":10,\"themes\":[],\"groups\":{\"shell\":true,\"terminals\":true,\"toolkits\":true,\"browser\":true,\"editor\":true}}"
+  "~/.config/eww/scripts/theme-status")
 (defvar hotkeys_active_app "sway")
 (defvar hotkeys_filter "")
 (defvar hotkeys_data "{\"apps\":[],\"active\":{\"id\":\"sway\",\"label\":\"sway\",\"subtitle\":\"\",\"sections\":[]},\"filter\":\"\"}")
@@ -80,3 +86,4 @@
 (include "windows/dictation-sidebar.yuck")
 (include "windows/system-status-sidebar.yuck")
 (include "windows/hotkeys.yuck")
+(include "windows/theme-chooser.yuck")

@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: sugarplum
+  xbg: "#111147"
+  xfg: "#db7ddd"
+  x0: "#111147"
+  x1: "#2082a6"
+  x2: "#524094"
+  x3: "#7c4094"
+  x4: "#249a84"
+  x5: "#5ca8dc"
+  x6: "#91d4c2"
+  x7: "#565f89"
+  x8: "#a175d4"
+  x9: "#2082a6"
+  x10: "#524094"
+  x11: "#7c4094"
+  x12: "#249a84"
+  x13: "#5ca8dc"
+  x14: "#91d4c2"
+  x15: "#db7ddd"
+  accent: "#249a84"
+  urgent: "#2082a6"
+  warning: "#7c4094"
+  border_focused: "#53aaa1"
+  color_scheme: prefer-dark
+  selection_bg: "#249a84"
+  selection_fg: "#111147"
+  border_inactive: "#a175d4"
+  border_unfocused: "#111147"
+  background: "#111147"
+  foreground: "#db7ddd"
+  background_alt: "#a175d4"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

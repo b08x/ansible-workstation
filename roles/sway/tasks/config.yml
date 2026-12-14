@@ -18,6 +18,10 @@
   ansible.builtin.include_tasks: config_toolkits.yml
   tags: ["sway", "config", "apps"]
 
+- name: Include runtime theme catalog and bundle tasks
+  ansible.builtin.include_tasks: config_themes.yml
+  tags: ["sway", "config", "themes"]
+
 - name: Deploy WirePlumber volume helper script
   ansible.builtin.copy:
     src: home/.config/sway/scripts/volume-helper

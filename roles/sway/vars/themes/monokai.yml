@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: monokai
+  xbg: "#272822"
+  xfg: "#f8f8f2"
+  x0: "#272822"
+  x1: "#f92672"
+  x2: "#a6e22e"
+  x3: "#f92672"
+  x4: "#66d9ef"
+  x5: "#ae81ff"
+  x6: "#66d9ef"
+  x7: "#75715e"
+  x8: "#75715e"
+  x9: "#f92672"
+  x10: "#a6e22e"
+  x11: "#f92672"
+  x12: "#66d9ef"
+  x13: "#ae81ff"
+  x14: "#66d9ef"
+  x15: "#f8f8f2"
+  accent: "#66d9ef"
+  urgent: "#f92672"
+  warning: "#f92672"
+  border_focused: "#66d9ef"
+  color_scheme: prefer-dark
+  selection_bg: "#66d9ef"
+  selection_fg: "#272822"
+  border_inactive: "#75715e"
+  border_unfocused: "#272822"
+  background: "#272822"
+  foreground: "#f8f8f2"
+  background_alt: "#75715e"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

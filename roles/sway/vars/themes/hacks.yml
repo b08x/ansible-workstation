@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: hacks
+  xbg: "#000000"
+  xfg: "#f8f8f2"
+  x0: "#000000"
+  x1: "#d70000"
+  x2: "#47ef7d"
+  x3: "#000042"
+  x4: "#00ff00"
+  x5: "#afff00"
+  x6: "#5bd9f3"
+  x7: "#615250"
+  x8: "#afff00"
+  x9: "#d70000"
+  x10: "#47ef7d"
+  x11: "#000042"
+  x12: "#00ff00"
+  x13: "#afff00"
+  x14: "#5bd9f3"
+  x15: "#f8f8f2"
+  accent: "#00ff00"
+  urgent: "#d70000"
+  warning: "#000042"
+  border_focused: "#6532ff"
+  color_scheme: prefer-dark
+  selection_bg: "#00ff00"
+  selection_fg: "#000000"
+  border_inactive: "#afff00"
+  border_unfocused: "#000000"
+  background: "#000000"
+  foreground: "#f8f8f2"
+  background_alt: "#afff00"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

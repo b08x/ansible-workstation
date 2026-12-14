@@ -6,7 +6,7 @@ command -v eww >/dev/null 2>&1 || exit 0
 action="${1:-toggle}"
 widget="${2:-sidebar}"
 
-OVERLAYS=("sidebar" "powermenu" "calendar-popup" "audio-popup" "outputs-layout" "network-popup" "ai-usage-popup" "dictation-sidebar" "system-status-sidebar" "hotkeys")
+OVERLAYS=("sidebar" "powermenu" "calendar-popup" "audio-popup" "outputs-layout" "network-popup" "ai-usage-popup" "dictation-sidebar" "system-status-sidebar" "hotkeys" "theme-chooser")
 
 normalize_widget() {
     case "$1" in
@@ -17,6 +17,7 @@ normalize_widget() {
         system-status|status) echo "system-status-sidebar" ;;
         ai|ai-usage|usage) echo "ai-usage-popup" ;;
         keys|cheatsheet|hotkeys) echo "hotkeys" ;;
+        theme|themes|theme-chooser|font) echo "theme-chooser" ;;
         *) echo "$1" ;;
     esac
 }
@@ -73,6 +74,7 @@ state_var_for() {
         dictation-sidebar) echo "dictation_sidebar_visible" ;;
         system-status-sidebar) echo "system_status_sidebar_visible" ;;
         hotkeys) echo "hotkeys_visible" ;;
+        theme-chooser) echo "theme_chooser_visible" ;;
         *) echo "" ;;
     esac
 }

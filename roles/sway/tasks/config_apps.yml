@@ -25,17 +25,51 @@
     backup: true
   tags: ["sway", "config", "apps", "foot"]
 
-- name: Deploy Kitty terminal configuration
+- name: Deploy Kitty current-theme configuration
   ansible.builtin.template:
-    src: "home/.config/kitty/{{ item }}.j2"
-    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/kitty/{{ item }}"
+    src: "home/.config/kitty/colors.conf.j2"
+    dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/kitty/current-theme.conf"
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+    backup: true
+  tags: ["sway", "config", "apps", "kitty"]
+
+- name: Update Kitty font settings without overwriting user config
+  ansible.builtin.lineinfile:
+    path: "{{ user.home | default('/home/' ~ user.name) }}/.config/kitty/kitty.conf"
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    create: true
     owner: "{{ user.name }}"
     group: "{{ user.name }}"
     mode: "0644"
     backup: true
   loop:
-    - kitty.conf
-    - colors.conf
+    - regexp: '^font_family\b'
+      line: "font_family      {{ _sway_theme_palette.term_font }}"
+    - regexp: '^font_size\b'
+      line: "font_size        {{ _sway_theme_palette.term_font_size }}"
+    - regexp: '^globinclude\s+font-override\.conf\b'
+      line: "globinclude font-override.conf"
+  loop_control:
+    label: "{{ item.line }}"
+  tags: ["sway", "config", "apps", "kitty"]
+
+- name: Update Kitty theme include block without overwriting user config
+  ansible.builtin.blockinfile:
+    path: "{{ user.home | default('/home/' ~ user.name) }}/.config/kitty/kitty.conf"
+    marker: "# {mark}_KITTY_THEME"
+    marker_begin: "BEGIN"
+    marker_end: "END"
+    block: |
+      # {{ _sway_theme_palette.name }}
+      include current-theme.conf
+    create: true
+    owner: "{{ user.name }}"
+    group: "{{ user.name }}"
+    mode: "0644"
+    backup: true
   tags: ["sway", "config", "apps", "kitty"]
 
 - name: Deploy Rofi launcher configuration

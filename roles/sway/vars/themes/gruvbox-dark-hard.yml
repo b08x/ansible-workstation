@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: gruvbox-dark-hard
+  xbg: "#1d2021"
+  xfg: "#fbf1c7"
+  x0: "#1d2021"
+  x1: "#ff6969"
+  x2: "#98971a"
+  x3: "#d79921"
+  x4: "#fb4934"
+  x5: "#b8bb26"
+  x6: "#468588"
+  x7: "#928374"
+  x8: "#fbf1c7"
+  x9: "#ff6969"
+  x10: "#98971a"
+  x11: "#d79921"
+  x12: "#fb4934"
+  x13: "#b8bb26"
+  x14: "#468588"
+  x15: "#fbf1c7"
+  accent: "#fb4934"
+  urgent: "#ff6969"
+  warning: "#d79921"
+  border_focused: "#98971a"
+  color_scheme: prefer-dark
+  selection_bg: "#fb4934"
+  selection_fg: "#1d2021"
+  border_inactive: "#fbf1c7"
+  border_unfocused: "#1d2021"
+  background: "#1d2021"
+  foreground: "#fbf1c7"
+  background_alt: "#fbf1c7"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

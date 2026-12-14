@@ -53,18 +53,36 @@ argument_specs:
         type: str
         default: "aphelion"
         choices:
+          - "0x96f"
           - aphelion
+          - ayu-dark
+          - blood
           - catppuccin-frappe
           - catppuccin-latte
           - catppuccin-macchiato
           - catppuccin-mocha
           - clinical-dark
           - dracula
+          - everforest-dark-hard
+          - everforest-dark-medium
+          - gruvbox
+          - gruvbox-dark-hard
+          - hacks
+          - kaolin
           - matcha-blue
           - matcha-green
           - matcha-leaf
           - matcha-red
+          - monokai
+          - nord
           - nordic-bluish-accent
+          - onedark
+          - poimandres
+          - rose-pine
+          - rose-pine-dawn
+          - rose-pine-moon
+          - sugarplum
+          - tokyonight
         description: Theme name applied across Sway, terminals, Rofi, Waybar, and Eww.
       sway_gtk_theme:
         type: str

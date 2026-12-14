@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Runtime symlink-swap + font override + live-reload applier.
+# Expects Ansible to pre-render per-theme bundles under:
+#   ~/.local/share/sway-themes/<theme>/
+
+THEME="${1:-}"
+FONT_FAMILY="${2:-}"
+FONT_SIZE="${3:-}"
+
+if [[ -z "${THEME}" ]]; then
+  echo "Usage: apply-theme <theme-name> [font-family] [font-size]" >&2
+  exit 1
+fi
+
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/sway-themes"
+BUNDLE="${DATA_DIR}/${THEME}"
+if [[ ! -d "${BUNDLE}" ]]; then
+  echo "Theme bundle not found: ${BUNDLE}" >&2
+  exit 1
+fi
+
+SCRIPT_DIR="$(dirname "$0")"
+STATE_JSON="$("${SCRIPT_DIR}/theme-status")"
+group_enabled() {
+  python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print("1" if d["groups"].get(sys.argv[2], True) else "0")' "${STATE_JSON}" "$1"
+}
+
+swap_link() {
+  local src="$1" dst="$2"
+  [[ -e "${src}" ]] || return 0
+  mkdir -p "$(dirname "${dst}")"
+  ln -sfn "${src}" "${dst}"
+}
+
+# 1. Core Shell (sway, waybar, eww, mako, rofi)
+if [[ "$(group_enabled shell)" == "1" ]]; then
+  swap_link "${BUNDLE}/sway-colors.conf" "$HOME/.config/sway/colors.conf"
+  swap_link "${BUNDLE}/waybar-colors.css" "$HOME/.config/waybar/colors.css"
+  swap_link "${BUNDLE}/eww-colors.scss"   "$HOME/.config/eww/colors.scss"
+  swap_link "${BUNDLE}/eww-colors.yuck"   "$HOME/.config/eww/colors.yuck"
+  swap_link "${BUNDLE}/mako-config"       "$HOME/.config/mako/config"
+  swap_link "${BUNDLE}/rofi-colors.rasi"  "$HOME/.config/rofi/colors.rasi"
+
+  if [[ -n "${FONT_FAMILY}" && -n "${FONT_SIZE}" ]]; then
+    mkdir -p "$HOME/.config/sway/config.d"
+    printf 'font pango:%s %s\n' "${FONT_FAMILY}" "${FONT_SIZE}" > "$HOME/.config/sway/config.d/99-font-override.conf"
+  fi
+
+  swaymsg reload >/dev/null 2>&1 || true
+  pkill -SIGUSR2 waybar >/dev/null 2>&1 || true
+  makoctl reload >/dev/null 2>&1 || true
+  eww reload >/dev/null 2>&1 || true
+fi
+
+# 2. Terminals (foot, kitty)
+if [[ "$(group_enabled terminals)" == "1" ]]; then
+  swap_link "${BUNDLE}/foot-colors.ini"  "$HOME/.config/foot/colors.ini"
+  swap_link "${BUNDLE}/kitty-theme.conf" "$HOME/.config/kitty/current-theme.conf"
+
+  if [[ -n "${FONT_FAMILY}" && -n "${FONT_SIZE}" ]]; then
+    mkdir -p "$HOME/.config/kitty" "$HOME/.config/foot"
+    printf 'font_family %s\nfont_size %s\n' "${FONT_FAMILY}" "${FONT_SIZE}" > "$HOME/.config/kitty/font-override.conf"
+    printf '[main]\nfont=%s:size=%s\n' "${FONT_FAMILY}" "${FONT_SIZE}" > "$HOME/.config/foot/font-override.ini"
+  fi
+
+  pkill -SIGUSR1 kitty >/dev/null 2>&1 || true
+fi
+
+# 3. Toolkits (GTK 3/4, gsettings, Qt5/6, Kvantum)
+if [[ "$(group_enabled toolkits)" == "1" ]]; then
+  swap_link "${BUNDLE}/gtk3-settings.ini" "$HOME/.config/gtk-3.0/settings.ini"
+  swap_link "${BUNDLE}/gtk4-settings.ini" "$HOME/.config/gtk-4.0/settings.ini"
+  swap_link "${BUNDLE}/kvantum.kvconfig"  "$HOME/.config/Kvantum/kvantum.kvconfig"
+
+  if [[ -f "${BUNDLE}/meta.env" ]]; then
+    # shellcheck disable=SC1090
+    source "${BUNDLE}/meta.env"
+    gsettings set org.gnome.desktop.interface color-scheme "${COLOR_SCHEME:-prefer-dark}" || true
+    gsettings set org.gnome.desktop.interface gtk-theme "${GTK_THEME:-Yaru-dark}" || true
+    gsettings set org.gnome.desktop.interface icon-theme "${ICON_THEME:-Yaru-dark}" || true
+  fi
+  if [[ -n "${FONT_FAMILY}" && -n "${FONT_SIZE}" ]]; then
+    gsettings set org.gnome.desktop.interface monospace-font-name "${FONT_FAMILY} ${FONT_SIZE}" || true
+  fi
+fi
+
+# 4. Browser (Firefox / Chromium / xdg-desktop-portal)
+if [[ "$(group_enabled browser)" == "1" ]]; then
+  swap_link "${BUNDLE}/chromium-theme.json" "$HOME/.config/chromium/Default/ThemePalette.json"
+  for prof in "$HOME"/.mozilla/firefox/*.default*; do
+    [[ -d "${prof}" ]] || continue
+    swap_link "${BUNDLE}/firefox-colors.css" "${prof}/chrome/theme-colors.css"
+  done
+fi
+
+# 5. Editor / CLI (VS Code, Neovim, Tmux)
+if [[ "$(group_enabled editor)" == "1" ]]; then
+  swap_link "${BUNDLE}/nvim-theme.lua"   "$HOME/.config/nvim/lua/theme_palette.lua"
+  swap_link "${BUNDLE}/tmux-theme.conf"  "$HOME/.config/tmux/theme.conf"
+  swap_link "${BUNDLE}/vscode-theme.json" "$HOME/.config/Code/User/theme-palette.json"
+  tmux source-file "$HOME/.config/tmux/tmux.conf" >/dev/null 2>&1 || true
+fi
+
+"${SCRIPT_DIR}/theme-status" --set-active "${THEME}" >/dev/null
+notify-send -a "Theme Chooser" "Applied ${THEME}${FONT_FAMILY:+ (${FONT_FAMILY} ${FONT_SIZE}pt)}" >/dev/null 2>&1 || true

@@ -12,6 +12,7 @@
         { "action": "Reload Sway config", "chords": [["$mod", "Shift", "c"]] },
         { "action": "Toggle Eww sidebar", "chords": [["$mod", "Tab"]] },
         { "action": "Toggle hotkeys overlay", "chords": [["$mod", "/"]] },
+        { "action": "Theme & font chooser", "chords": [["$mod", "t"]] },
         { "action": "Power menu", "chords": [["$mod", "Shift", "e"]] }
       ]
     },

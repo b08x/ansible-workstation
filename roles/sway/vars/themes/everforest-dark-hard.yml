@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: everforest-dark-hard
+  xbg: "#272e33"
+  xfg: "#d3c6aa"
+  x0: "#272e33"
+  x1: "#e67e80"
+  x2: "#a7c080"
+  x3: "#232a2e"
+  x4: "#a7c080"
+  x5: "#e67e80"
+  x6: "#7fbbb3"
+  x7: "#859289"
+  x8: "#859289"
+  x9: "#e67e80"
+  x10: "#a7c080"
+  x11: "#232a2e"
+  x12: "#a7c080"
+  x13: "#e67e80"
+  x14: "#7fbbb3"
+  x15: "#d3c6aa"
+  accent: "#a7c080"
+  urgent: "#e67e80"
+  warning: "#232a2e"
+  border_focused: "#dbbc7f"
+  color_scheme: prefer-dark
+  selection_bg: "#a7c080"
+  selection_fg: "#272e33"
+  border_inactive: "#859289"
+  border_unfocused: "#272e33"
+  background: "#272e33"
+  foreground: "#d3c6aa"
+  background_alt: "#859289"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

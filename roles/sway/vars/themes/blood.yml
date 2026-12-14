@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: blood
+  xbg: "#000000"
+  xfg: "#f8f8f2"
+  x0: "#000000"
+  x1: "#d70000"
+  x2: "#47ef7d"
+  x3: "#000042"
+  x4: "#720000"
+  x5: "#ff0000"
+  x6: "#5bd9f3"
+  x7: "#615250"
+  x8: "#9a0000"
+  x9: "#d70000"
+  x10: "#47ef7d"
+  x11: "#000042"
+  x12: "#720000"
+  x13: "#ff0000"
+  x14: "#5bd9f3"
+  x15: "#f8f8f2"
+  accent: "#720000"
+  urgent: "#d70000"
+  warning: "#000042"
+  border_focused: "#ff0000"
+  color_scheme: prefer-dark
+  selection_bg: "#720000"
+  selection_fg: "#000000"
+  border_inactive: "#9a0000"
+  border_unfocused: "#000000"
+  background: "#000000"
+  foreground: "#f8f8f2"
+  background_alt: "#9a0000"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

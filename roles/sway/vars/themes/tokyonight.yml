@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: tokyonight
+  xbg: "#1a1b26"
+  xfg: "#a9b1d6"
+  x0: "#1a1b26"
+  x1: "#f7768e"
+  x2: "#9ece6a"
+  x3: "#e0af68"
+  x4: "#7aa2f7"
+  x5: "#bb9af7"
+  x6: "#7dcfff"
+  x7: "#565f89"
+  x8: "#414868"
+  x9: "#f7768e"
+  x10: "#9ece6a"
+  x11: "#e0af68"
+  x12: "#7aa2f7"
+  x13: "#bb9af7"
+  x14: "#7dcfff"
+  x15: "#a9b1d6"
+  accent: "#7aa2f7"
+  urgent: "#f7768e"
+  warning: "#e0af68"
+  border_focused: "#b4befe"
+  color_scheme: prefer-dark
+  selection_bg: "#7aa2f7"
+  selection_fg: "#1a1b26"
+  border_inactive: "#414868"
+  border_unfocused: "#1a1b26"
+  background: "#1a1b26"
+  foreground: "#a9b1d6"
+  background_alt: "#414868"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

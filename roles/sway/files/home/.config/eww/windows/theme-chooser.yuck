@@ -1,0 +1,113 @@
+;; Theme & Font Chooser Overlay (Promoted Swatch Variant)
+;; Applies selected theme & font across enabled app groups via symlink swap + live reload.
+
+(defwindow theme-chooser
+  :monitor 0
+  :namespace "eww-theme-chooser"
+  :stacking "overlay"
+  :exclusive false
+  :focusable "exclusive"
+  :geometry (geometry :x "0%"
+                      :y "0%"
+                      :width "780px"
+                      :height "620px"
+                      :anchor "center")
+  (revealer :transition "crossfade"
+            :reveal theme_chooser_visible
+            :duration "160ms"
+    (theme-chooser-widget)))
+
+(defwidget theme-chooser-widget []
+  (box :class "tc-modal"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 14
+    ;; Header
+    (box :class "tc-header"
+         :orientation "horizontal"
+         :space-evenly false
+      (box :orientation "vertical" :hexpand true :space-evenly false :spacing 2
+        (label :class "tc-title" :halign "start" :text "Theme & Font Chooser")
+        (label :class "tc-sub" :halign "start"
+               :text "Selected: ${theme_selected} · Active: ${theme_state.active} · ${theme_state.font} ${theme_state.font_size}pt"))
+      (button :class "tc-close-btn"
+              :onclick "~/.config/eww/scripts/manage hide theme-chooser"
+              "✕"))
+
+    ;; Swatch Grid (scrollable)
+    (scroll :hscroll false :vscroll true :vexpand true :class "tc-scroll"
+      (box :class "tc-swatch-list"
+           :orientation "vertical"
+           :space-evenly false
+           :spacing 8
+        (for item in {theme_state.themes}
+          (button :class "tc-swatch-card ${item.name == theme_selected ? 'selected' : ''} ${item.name == theme_state.active ? 'active' : ''}"
+                  :onclick "${EWW_CMD} update theme_selected='${item.name}'"
+            (box :orientation "vertical" :space-evenly false :spacing 8
+              (box :orientation "horizontal" :space-evenly false
+                (label :class "tc-card-name" :halign "start" :hexpand true
+                       :text "${item.name}${item.name == theme_state.active ? ' ✓' : ''}")
+                (label :class "tc-badge"
+                       :text "${item.color_scheme == 'prefer-light' ? 'Light' : 'Dark'}"))
+              (box :class "tc-ansi-strip" :orientation "horizontal" :space-evenly true :spacing 4
+                (box :class "tc-dot" :style "background-color: ${item.xbg};")
+                (box :class "tc-dot" :style "background-color: ${item.x1};")
+                (box :class "tc-dot" :style "background-color: ${item.x2};")
+                (box :class "tc-dot" :style "background-color: ${item.x3};")
+                (box :class "tc-dot" :style "background-color: ${item.x4};")
+                (box :class "tc-dot" :style "background-color: ${item.x5};")
+                (box :class "tc-dot" :style "background-color: ${item.x6};")
+                (box :class "tc-dot" :style "background-color: ${item.accent};")))))))
+
+    ;; Font Chooser Strip
+    (box :class "tc-font-bar"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 10
+      (label :class "tc-pill-label" :text "Font:")
+      (box :class "tc-font-picker" :orientation "horizontal" :hexpand true :space-evenly false :spacing 6
+        (button :class "tc-step-btn"
+                :onclick "~/.config/eww/scripts/theme-status --font-prev && ${EWW_CMD} poll theme_state"
+                "‹")
+        (label :class "tc-font-name" :hexpand true :halign "center"
+               :text "${theme_state.font}")
+        (button :class "tc-step-btn"
+                :onclick "~/.config/eww/scripts/theme-status --font-next && ${EWW_CMD} poll theme_state"
+                "›"))
+      (label :class "tc-pill-label" :text "Size:")
+      (box :class "tc-size-picker" :orientation "horizontal" :space-evenly false :spacing 6
+        (button :class "tc-step-btn"
+                :onclick "~/.config/eww/scripts/theme-status --size-down && ${EWW_CMD} poll theme_state"
+                "−")
+        (label :class "tc-font-size" :text "${theme_state.font_size}pt")
+        (button :class "tc-step-btn"
+                :onclick "~/.config/eww/scripts/theme-status --size-up && ${EWW_CMD} poll theme_state"
+                "+")))
+
+    ;; Target App Group Pills
+    (box :class "tc-target-pills"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 6
+      (label :class "tc-pill-label" :text "Apply to:")
+      (tc-group-pill :id "shell"     :label "Shell"      :enabled {theme_state.groups.shell})
+      (tc-group-pill :id "terminals" :label "Terminals"  :enabled {theme_state.groups.terminals})
+      (tc-group-pill :id "toolkits"  :label "Toolkits"   :enabled {theme_state.groups.toolkits})
+      (tc-group-pill :id "browser"   :label "Browser"    :enabled {theme_state.groups.browser})
+      (tc-group-pill :id "editor"    :label "Editor/CLI" :enabled {theme_state.groups.editor}))
+
+    ;; Footer Actions
+    (box :class "tc-footer" :orientation "horizontal" :space-evenly false
+      (label :class "tc-hint" :halign "start" :hexpand true :text "Symlink swap + live reload")
+      (box :orientation "horizontal" :space-evenly false :spacing 8
+        (button :class "tc-btn"
+                :onclick "${EWW_CMD} update theme_selected='${theme_state.active}'"
+                "Reset")
+        (button :class "tc-btn tc-btn-primary"
+                :onclick "~/.config/eww/scripts/apply-theme '${theme_selected}' '${theme_state.font}' '${theme_state.font_size}' && ~/.config/eww/scripts/manage hide theme-chooser &"
+                "Apply ${theme_selected}")))))
+
+(defwidget tc-group-pill [id label enabled]
+  (button :class "tc-pill ${enabled ? 'enabled' : ''}"
+          :onclick "~/.config/eww/scripts/theme-status --toggle '${id}' && ${EWW_CMD} poll theme_state"
+    "${enabled ? '☑' : '☐'} ${label}"))

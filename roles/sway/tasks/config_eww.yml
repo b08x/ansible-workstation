@@ -55,6 +55,7 @@
         - windows/dictation-sidebar.yuck
         - windows/system-status-sidebar.yuck
         - windows/hotkeys.yuck
+        - windows/theme-chooser.yuck
         - hotkeys.d/10-sway.json
         - hotkeys.d/20-spf.json
         - hotkeys.d/30-herdr.json

@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: rose-pine-dawn
+  xbg: "#faf4ed"
+  xfg: "#575279"
+  x0: "#faf4ed"
+  x1: "#b4637a"
+  x2: "#286983"
+  x3: "#cecacd"
+  x4: "#286983"
+  x5: "#b4637a"
+  x6: "#56949f"
+  x7: "#797593"
+  x8: "#cecacd"
+  x9: "#b4637a"
+  x10: "#286983"
+  x11: "#cecacd"
+  x12: "#286983"
+  x13: "#b4637a"
+  x14: "#56949f"
+  x15: "#575279"
+  accent: "#286983"
+  urgent: "#b4637a"
+  warning: "#cecacd"
+  border_focused: "#9893a5"
+  color_scheme: prefer-light
+  selection_bg: "#286983"
+  selection_fg: "#faf4ed"
+  border_inactive: "#cecacd"
+  border_unfocused: "#faf4ed"
+  background: "#faf4ed"
+  foreground: "#575279"
+  background_alt: "#cecacd"
+  gtk_theme: Yaru
+  icon_theme: Yaru
+  cursor_theme: Adwaita
+  kvantum_theme: KvArc
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

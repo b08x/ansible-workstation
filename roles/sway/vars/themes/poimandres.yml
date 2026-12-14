@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: poimandres
+  xbg: "#1b1d24"
+  xfg: "#cdd6f4"
+  x0: "#1b1d24"
+  x1: "#f38ba8"
+  x2: "#a6e3a1"
+  x3: "#6c7086"
+  x4: "#a6e3a1"
+  x5: "#f38ba8"
+  x6: "#89b4fa"
+  x7: "#6c7086"
+  x8: "#6c7086"
+  x9: "#f38ba8"
+  x10: "#a6e3a1"
+  x11: "#6c7086"
+  x12: "#a6e3a1"
+  x13: "#f38ba8"
+  x14: "#89b4fa"
+  x15: "#cdd6f4"
+  accent: "#a6e3a1"
+  urgent: "#f38ba8"
+  warning: "#6c7086"
+  border_focused: "#7fbbb3"
+  color_scheme: prefer-dark
+  selection_bg: "#a6e3a1"
+  selection_fg: "#1b1d24"
+  border_inactive: "#6c7086"
+  border_unfocused: "#1b1d24"
+  background: "#1b1d24"
+  foreground: "#cdd6f4"
+  background_alt: "#6c7086"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

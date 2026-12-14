@@ -7,4 +7,9 @@ font_size        {{ _sway_theme_palette.term_font_size }}
 background_opacity 0.95
 window_padding_width 8
 
-include colors.conf
+# BEGIN_KITTY_THEME
+# {{ _sway_theme_palette.name }}
+include current-theme.conf
+# END_KITTY_THEME
+
+globinclude font-override.conf

@@ -1153,3 +1153,148 @@ menu {
     }
   }
 }
+
+// Theme & Font Chooser Overlay (Promoted Swatch Variant)
+.tc-modal {
+  @include popup-surface;
+  padding: 18px;
+  color: $xfg;
+}
+
+.tc-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: $xfg;
+}
+
+.tc-sub,
+.tc-hint,
+.tc-pill-label {
+  font-size: 11px;
+  color: $x7;
+}
+
+.tc-close-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: $x7;
+  &:hover {
+    background-color: $x8;
+    color: $xfg;
+  }
+  &:focus {
+    border: 1px solid $accent;
+  }
+}
+
+.tc-badge {
+  background-color: $x8;
+  color: $xfg;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10px;
+}
+
+.tc-swatch-card {
+  background-color: rgba($x8, 0.35);
+  border: 1px solid $x8;
+  border-radius: 8px;
+  padding: 10px;
+  &:hover {
+    background-color: rgba($x8, 0.55);
+  }
+  &.selected,
+  &:focus {
+    border-color: $accent;
+    background-color: rgba($accent, 0.14);
+  }
+}
+
+.tc-card-name {
+  font-size: 12px;
+  font-weight: bold;
+  color: $xfg;
+}
+
+.tc-dot {
+  min-height: 10px;
+  border-radius: 2px;
+}
+
+.tc-font-bar {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid $x8;
+  background-color: rgba($x8, 0.28);
+}
+
+.tc-step-btn {
+  min-width: 26px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid $x8;
+  background-color: $x8;
+  color: $xfg;
+  font-size: 12px;
+  font-weight: bold;
+  &:hover {
+    border-color: $accent;
+  }
+  &:focus {
+    border: 2px solid $accent;
+  }
+}
+
+.tc-font-name,
+.tc-font-size {
+  font-size: 12px;
+  font-weight: bold;
+  color: $xfg;
+  min-width: 40px;
+}
+
+.tc-target-pills {
+  padding-top: 8px;
+  border-top: 1px solid $x8;
+}
+
+.tc-pill {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid $x8;
+  background-color: rgba($x8, 0.45);
+  color: $x7;
+  font-size: 11px;
+  &.enabled {
+    border-color: $accent;
+    color: $xfg;
+    background-color: rgba($accent, 0.18);
+  }
+  &:focus {
+    border: 2px solid $accent;
+  }
+}
+
+.tc-footer {
+  padding-top: 10px;
+  border-top: 1px solid $x8;
+}
+
+.tc-btn {
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid $x8;
+  background-color: $x8;
+  color: $xfg;
+  font-size: 12px;
+  font-weight: bold;
+  &.tc-btn-primary {
+    background-color: $accent;
+    border-color: $accent;
+    color: $xbg;
+  }
+  &:focus {
+    border: 2px solid $xfg;
+  }
+}

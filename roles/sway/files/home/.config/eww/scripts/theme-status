@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Emit or update Eww theme & font chooser state JSON.
+
+State lives at $XDG_STATE_HOME/sway-theme/state.json.
+Theme catalog lives at $XDG_DATA_HOME/sway-themes/themes.json.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "sway-theme"
+STATE_FILE = STATE_DIR / "state.json"
+CATALOG_FILE = (
+    Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+    / "sway-themes"
+    / "themes.json"
+)
+
+FALLBACK_FONTS = [
+    "JetBrains Mono",
+    "Hack",
+    "Fira Code",
+    "Cascadia Code",
+    "IBM Plex Mono",
+    "Source Code Pro",
+    "DejaVu Sans Mono",
+]
+
+DEFAULT_GROUPS = {
+    "shell": True,
+    "terminals": True,
+    "toolkits": True,
+    "browser": True,
+    "editor": True,
+}
+
+
+def discover_fonts() -> list[str]:
+    if not shutil.which("fc-list"):
+        return FALLBACK_FONTS
+    try:
+        out = subprocess.check_output(
+            ["fc-list", ":spacing=100", "family"], text=True, stderr=subprocess.DEVNULL
+        )
+        found = sorted({line.split(",")[0].strip() for line in out.splitlines() if line.strip()})
+        return found if found else FALLBACK_FONTS
+    except Exception:
+        return FALLBACK_FONTS
+
+
+def load_state() -> dict:
+    if STATE_FILE.exists():
+        try:
+            data = json.loads(STATE_FILE.read_text())
+            groups = {**DEFAULT_GROUPS, **data.get("groups", {})}
+            return {
+                "active": data.get("active", "aphelion"),
+                "font": data.get("font", "JetBrains Mono"),
+                "font_size": int(data.get("font_size", 10)),
+                "groups": groups,
+            }
+        except Exception:
+            pass
+    return {
+        "active": "aphelion",
+        "font": "JetBrains Mono",
+        "font_size": 10,
+        "groups": dict(DEFAULT_GROUPS),
+    }
+
+
+def save_state(state: dict) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state, indent=2))
+
+
+def cycle_font(current: str, fonts: list[str], step: int) -> str:
+    if not fonts:
+        return current
+    if current in fonts:
+        idx = (fonts.index(current) + step) % len(fonts)
+        return fonts[idx]
+    return fonts[0]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--toggle", help="Toggle an app group id")
+    parser.add_argument("--set-active", help="Record active theme name")
+    parser.add_argument("--font-next", action="store_true", help="Select next monospace font")
+    parser.add_argument("--font-prev", action="store_true", help="Select previous monospace font")
+    parser.add_argument("--size-up", action="store_true", help="Increase font size (max 16)")
+    parser.add_argument("--size-down", action="store_true", help="Decrease font size (min 8)")
+    args = parser.parse_args()
+
+    state = load_state()
+    fonts = discover_fonts()
+    changed = False
+
+    if args.toggle and args.toggle in state["groups"]:
+        state["groups"][args.toggle] = not state["groups"][args.toggle]
+        changed = True
+    if args.set_active:
+        state["active"] = args.set_active
+        changed = True
+    if args.font_next:
+        state["font"] = cycle_font(state["font"], fonts, 1)
+        changed = True
+    if args.font_prev:
+        state["font"] = cycle_font(state["font"], fonts, -1)
+        changed = True
+    if args.size_up:
+        state["font_size"] = min(16, int(state["font_size"]) + 1)
+        changed = True
+    if args.size_down:
+        state["font_size"] = max(8, int(state["font_size"]) - 1)
+        changed = True
+
+    if changed:
+        save_state(state)
+
+    themes = []
+    if CATALOG_FILE.exists():
+        themes = json.loads(CATALOG_FILE.read_text())
+
+    print(
+        json.dumps(
+            {
+                "active": state["active"],
+                "font": state["font"],
+                "font_size": state["font_size"],
+                "groups": state["groups"],
+                "themes": themes,
+            }
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

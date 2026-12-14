@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: "0x96f"
+  xbg: "#262427"
+  xfg: "#fcfcfc"
+  x0: "#262427"
+  x1: "#ff8787"
+  x2: "#c6e472"
+  x3: "#ff8787"
+  x4: "#ff7272"
+  x5: "#bcdf59"
+  x6: "#baebf6"
+  x7: "#757075"
+  x8: "#757075"
+  x9: "#ff8787"
+  x10: "#c6e472"
+  x11: "#ff8787"
+  x12: "#ff7272"
+  x13: "#bcdf59"
+  x14: "#baebf6"
+  x15: "#fcfcfc"
+  accent: "#ff7272"
+  urgent: "#ff8787"
+  warning: "#ff8787"
+  border_focused: "#ffca58"
+  color_scheme: prefer-dark
+  selection_bg: "#ff7272"
+  selection_fg: "#262427"
+  border_inactive: "#757075"
+  border_unfocused: "#262427"
+  background: "#262427"
+  foreground: "#fcfcfc"
+  background_alt: "#757075"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

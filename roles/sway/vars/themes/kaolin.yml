@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: kaolin
+  xbg: "#17171a"
+  xfg: "#efefef"
+  x0: "#17171a"
+  x1: "#c74a4d"
+  x2: "#74b09a"
+  x3: "#c74a4d"
+  x4: "#74b09a"
+  x5: "#c74a4d"
+  x6: "#4fa8a3"
+  x7: "#868686"
+  x8: "#74b09a"
+  x9: "#c74a4d"
+  x10: "#74b09a"
+  x11: "#c74a4d"
+  x12: "#74b09a"
+  x13: "#c74a4d"
+  x14: "#4fa8a3"
+  x15: "#efefef"
+  accent: "#74b09a"
+  urgent: "#c74a4d"
+  warning: "#c74a4d"
+  border_focused: "#74b09a"
+  color_scheme: prefer-dark
+  selection_bg: "#74b09a"
+  selection_fg: "#17171a"
+  border_inactive: "#74b09a"
+  border_unfocused: "#17171a"
+  background: "#17171a"
+  foreground: "#efefef"
+  background_alt: "#74b09a"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

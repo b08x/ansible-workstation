@@ -1,0 +1,40 @@
+---
+_sway_distro_theme_palette:
+  name: nord
+  xbg: "#2e3440"
+  xfg: "#e5e9f0"
+  x0: "#2e3440"
+  x1: "#bf616a"
+  x2: "#88c0d0"
+  x3: "#4c566a"
+  x4: "#81a1c1"
+  x5: "#bf616a"
+  x6: "#8fbcbb"
+  x7: "#868686"
+  x8: "#4c566a"
+  x9: "#bf616a"
+  x10: "#88c0d0"
+  x11: "#4c566a"
+  x12: "#81a1c1"
+  x13: "#bf616a"
+  x14: "#8fbcbb"
+  x15: "#e5e9f0"
+  accent: "#81a1c1"
+  urgent: "#bf616a"
+  warning: "#4c566a"
+  border_focused: "#d8dee9"
+  color_scheme: prefer-dark
+  selection_bg: "#81a1c1"
+  selection_fg: "#2e3440"
+  border_inactive: "#4c566a"
+  border_unfocused: "#2e3440"
+  background: "#2e3440"
+  foreground: "#e5e9f0"
+  background_alt: "#4c566a"
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru-dark
+  cursor_theme: Adwaita
+  kvantum_theme: KvArcDark
+  gui_font: Hack 10
+  term_font: JetBrains Mono
+  term_font_size: 10

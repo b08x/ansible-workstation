@@ -32,6 +32,8 @@
         - output-control
         - network-control
         - hotkeys-control
+        - theme-status
+        - apply-theme
       notify: Reload eww
 
     - name: Deploy Eww screen-capture script
