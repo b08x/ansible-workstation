@@ -48,12 +48,14 @@
   ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Restart systemd-oomd
-  ansible.builtin.systemd:
+  ansible.builtin.systemd_service:
     name: systemd-oomd
     state: restarted
   when:
     - tuning_oomd_enabled | default(true) | bool
     - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+    - _tuning_oomd_unit is defined
+    - _tuning_oomd_unit.stat.exists | default(false)
   ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Restart systemd-journald
