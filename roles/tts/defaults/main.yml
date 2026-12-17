@@ -1,5 +1,0 @@
----
-# defaults file for b08x.llmops.whisper
-
-# Control pre-flight assertions (Fail-Fast Pattern)
-tts_assert_enabled: true
