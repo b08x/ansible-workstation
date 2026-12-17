@@ -7,6 +7,10 @@ cis_profile: "workstation"
 cis_level: 2
 
 cis_packages_enabled: true
+cis_packages:
+  - audit
+  - openssh-server
+  - policycoreutils-python-utils
 cis_hardening_enabled: true
 cis_hardening_auditd_enabled: true
 cis_hardening_sshd_enabled: true

@@ -31,3 +31,70 @@ argument_specs:
         type: bool
         default: false
         description: Force reinstallation or rebuild of Yaru theme even when /usr/share/themes/Yaru exists.
+      theme_packages_qt:
+        type: list
+        elements: str
+        default:
+          - qt6-qtbase
+          - qt6-qttools
+          - qt6-qtmultimedia
+          - qt6-qtdeclarative
+          - qt5-qtbase
+          - qt5-qttools
+          - qt5-qtquickcontrols2
+          - qt5-qtgraphicaleffects
+          - qscintilla-qt5
+          - qt5ct
+          - qt6ct
+        description: Shared Qt package set.
+      theme_packages_gtk:
+        type: list
+        elements: str
+        default:
+          - gtk4
+          - gtk3-devel
+          - gtksourceview4
+        description: Shared GTK package set.
+      theme_packages_gtk_fedora_extra:
+        type: list
+        elements: str
+        default:
+          - gtksourceview5
+        description: GTK package names added on Fedora.
+      theme_packages_gtk_almalinux_extra:
+        type: list
+        elements: str
+        default:
+          - gtksourceview5
+        description: GTK package names added on AlmaLinux.
+      theme_packages_kvantum_fedora:
+        type: list
+        elements: str
+        default:
+          - arc-kde-kvantum
+          - kvantum
+          - kvantum-qt5
+          - materia-kde-kvantum
+        description: Kvantum package set available on Fedora.
+      theme_packages_yaru_fedora:
+        type: list
+        elements: str
+        default:
+          - gnome-shell-theme-yaru
+          - yaru-gtk3-theme
+          - yaru-gtk4-theme
+          - yaru-gtksourceview-theme
+          - yaru-icon-theme
+          - yaru-sound-theme
+          - yaru-theme
+        description: Fedora Yaru package set.
+      theme_packages_yaru_el:
+        type: list
+        elements: str
+        default:
+          - gtk3-devel
+          - gnome-tweaks
+          - sassc
+          - meson
+          - ninja-build
+        description: Enterprise Linux Yaru source build dependencies.

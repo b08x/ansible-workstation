@@ -11,12 +11,8 @@ tools_assert_enabled: true
 tools_install_inxi: true
 
 tools_install_gitflow: true
-tools_gitflow_force_install: false
-tools_gitflow_build_dir: "/tmp/gitflow-avh"
 
 tools_install_yadm: true
-tools_yadm_url: "https://github.com/TheLocehiliosan/yadm/raw/master/yadm"
-tools_yadm_force_install: false
 
 # -- Graphical Desktop Tools & Applications --
 
@@ -30,9 +26,18 @@ tools_install_gui_apps: >-
 # the extension list lives in roles/user as user_vscode_extensions)
 tools_vscode_install_method: "none"
 tools_vscode_force_install: false
+tools_vscode_rpm_package: code
+tools_vscode_flatpak_id: com.visualstudio.code
 
 # input-remapper
 tools_install_input_remapper: "{{ tools_install_gui_apps | default(false) | bool }}"
+
+# Package names supplied by the b08x/syncopated COPR repository.
+_tools_package_names:
+  gitflow: gitflow
+  inxi: inxi
+  yadm: yadm
+  input_remapper: input-remapper
 
 # Electron / Chromium secret store configuration (for non-GNOME/KDE desktops such as Sway)
 tools_configure_secret_store: "{{ tools_install_gui_apps | default(false) | bool }}"

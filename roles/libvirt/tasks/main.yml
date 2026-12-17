@@ -17,9 +17,7 @@
   tags: ["libvirt", "always"]
 
 - name: Install virtualization packages
-  ansible.builtin.dnf:
-    name: "{{ _libvirt_distro_packages }}"
-    state: present
+  ansible.builtin.include_tasks: packages.yml
   tags: ["libvirt", "install"]
 
 - name: Configure libvirt, QEMU bridge, LVM, and user groups

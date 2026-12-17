@@ -3,7 +3,6 @@
 
 # Pre-flight & enforcement flags
 sway_assert_enabled: true
-sway_force_install: false
 
 # User Interface Preferences
 sway_mod: "Mod4"
@@ -31,6 +30,37 @@ sway_fx_corner_radius: 5
 sway_install_companions: true
 sway_install_tools: true
 sway_install_greetd: true
+_sway_packages_common:
+  core:
+    - foot
+    - swaybg
+    - swayidle
+    - swaylock
+  companions:
+    - gsettings-desktop-schemas
+    - kanshi
+    - kitty
+    - kvantum
+    - mako
+    - papirus-icon-theme
+    - waybar
+  tools:
+    - blueman
+    - brightnessctl
+    - ddcutil
+    - flatpak
+    - fontawesome-6-free-fonts
+    - grim
+    - jetbrains-mono-fonts
+    - nm-connection-editor
+    - playerctl
+    - slurp
+    - wl-clipboard
+  greetd:
+    - greetd
+    - tuigreet
+_sway_flatpaks:
+  - com.saivert.pwvucontrol
 sway_manage_display_manager: true
 sway_manage_environment: true
 sway_conflicting_display_managers:

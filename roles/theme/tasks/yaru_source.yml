@@ -13,7 +13,7 @@
   block:
     - name: Install Yaru build dependencies (EL family)
       ansible.builtin.dnf:
-        name: "{{ _theme_distro_packages.yaru | default([]) }}"
+        name: "{{ theme_packages_yaru_el }}"
         state: present
         allowerasing: true
 
@@ -50,7 +50,7 @@
       ansible.builtin.debug:
         msg: >-
           Failed to build the Yaru theme from source. Verify meson, ninja,
-          and _theme_distro_packages.yaru build dependencies.
+          and theme_packages_yaru_el build dependencies.
 
     - name: Fail the play on EL theme build failure
       ansible.builtin.fail:

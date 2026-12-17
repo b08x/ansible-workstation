@@ -62,7 +62,7 @@ The `sway` role establishes an opinionated, high-performance Wayland environment
 2. **Pre-flight Assertion Pattern**: `tasks/assert.yml` and `tasks/assert_config.yml` validate OS family (`RedHat`), platform versions, DNF package manager, effective root UID (`_sway_effective_uid`), required user facts (`user.name`, `user.home`), valid `sway_compositor` (`swayfx`, `sway`), valid `sway_bar_engine` (`waybar`, `eww`), EL platform constraints, and theme/display manager configuration.
 3. **Backup-on-Write Pattern**: Managed configs (`/etc/greetd/config.toml`, `/etc/sway/environment`, `~/.config/sway/config`, `~/.config/sway/config.d/*.conf`, `~/.config/eww/*`, companion terminal/rofi/waybar configs) set `backup: true`; `systemd --user` unit templates, `60-bindings-volume.conf`, `volume-helper`, and `sway-themes` bundles are rendered directly.
 4. **Tag-as-Select Pattern**: Role tasks carry `sway` alongside granular domain tags (`assert`, `packages`, `greetd`, `environment`, `config`, `themes`, `eww`, `scripts`, `apps`, `systemd`, etc.).
-5. **Idempotency Overrides**: Supports `sway_force_install` override variable and non-destructive `lineinfile`/`blockinfile` Kitty font & theme injection.
+5. **Idempotency Overrides**: Uses desired-state package installation and non-destructive `lineinfile`/`blockinfile` Kitty font & theme injection.
 6. **Private Fact Scoping**: Registered and internal facts use the private role prefix `_sway_*` (distro package maps use `_sway_distro_*`).
 
 ---
@@ -235,7 +235,6 @@ Units start when Sway initializes and terminate automatically upon session logou
 | Variable | Default | Description |
 |---|---|---|
 | `sway_assert_enabled` | `true` | Gate execution of pre-flight assertion tasks. |
-| `sway_force_install` | `false` | Force reinstall packages even if present. |
 | `sway_mod` | `"Mod4"` | Sway modifier key (`Mod4` = Super / Logo). |
 | `sway_terminal` | `"kitty"` | Default terminal emulator binary. |
 | `sway_menu` | `"rofi -show drun"` | Fallback application launcher command when `sway_app_grid_enabled` is `false`. |

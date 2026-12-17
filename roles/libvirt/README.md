@@ -39,7 +39,7 @@ Under the [workstation layering taxonomy](../../docs/layering-architecture.md), 
 The role adheres strictly to the **15 Ansible Design Patterns** established for this repository:
 
 1. **Task Dispatcher Pattern**: `tasks/main.yml` acts as the dispatcher coordinating core provisioning with dedicated subtasks (`config.yml`, `network_conflicts.yml`).
-2. **Distro-Switching Pattern (Dialect A)**: Dynamic OS-specific variable inclusion via `vars/{{ ansible_distribution }}.yml`, defining `_libvirt_distro_packages` and `_libvirt_distro_bridge_conf_path` across Fedora, AlmaLinux, and Rocky Linux.
+2. **Distro-Switching Pattern (Dialect A)**: OS-specific bridge configuration remains in `vars/{{ ansible_distribution }}.yml`; role defaults own the Fedora and EL package sets.
 3. **Pre-flight Capability Checks & Check-Mode Safety**: `tasks/network_conflicts.yml` executes capability probes (`which iptables` and `iptables -L DOCKER-USER -n`) configured with `check_mode: false` and `failed_when: false`. This ensures read-only probing commands always execute during Ansible dry runs (`--check`) without reporting spurious failures. Subsequent tasks use defensive Jinja2 fallback filters (`(_libvirt_iptables_check.rc | default(1)) == 0` and `(_libvirt_docker_user_chain.rc | default(1)) == 0`), guaranteeing safe, idempotent convergence on systems running pure nftables/firewalld, environments without Docker, or runs under check mode.
 4. **Tag-as-Select Pattern**: Every task is tagged with domain tags (`libvirt`, `virt`) and granular feature tags (`install`, `config`, `qemu`, `lvm`, `users`, `service`, `kvm`, `docker`, `network`).
 5. **Backup-on-Write Pattern**: All templated or modified configuration files (`/etc/libvirt/libvirtd.conf`, `/etc/qemu/bridge.conf`, `/etc/lvm/lvm.conf`) specify `backup: true` to prevent data loss.
@@ -128,7 +128,8 @@ Loaded dynamically from `vars/{{ ansible_distribution }}.yml`:
 
 | Variable | Type | Description |
 |---|---|---|
-| `_libvirt_distro_packages` | `list` | Distribution-specific virtualization package list or package group. |
+| `libvirt_packages_el` | `list` | Enterprise Linux virtualization package names and group. |
+| `libvirt_packages_fedora` | `list` | Fedora virtualization package group. |
 | `_libvirt_distro_bridge_conf_path` | `string` | Filesystem location for the QEMU bridge ACL configuration. |
 
 ---

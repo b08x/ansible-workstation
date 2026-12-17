@@ -43,7 +43,7 @@ It establishes a strict boundary separating binary installation from user config
 
 The role adheres strictly to the **15 Ansible Design Patterns** established for this repository:
 
-1. **Task Dispatcher Pattern**: `tasks/main.yml` acts as the primary dispatcher routing execution to modular installers (`vscode.yml`, `flatpak.yml`, `input-remapper.yml`) gated by explicit boolean feature flags (`tools_install_*`).
+1. **Task Dispatcher Pattern**: `tasks/main.yml` dispatches the shared utility package set from the b08x/syncopated COPR and modular GUI installers gated by explicit boolean feature flags (`tools_install_*`).
 2. **GUI Availability Gating**: Graphical desktop tools (VS Code, system Flatpaks, input-remapper) are gated on `tools_install_gui_apps: "{{ auto_enable_desktop | default((desktop_environment | default('none')) != 'none') | bool }}"`. Headless systems automatically skip graphical installations.
 3. **Real Opt-In Flip**: VS Code installs only when BOTH `tools_install_gui_apps` is true AND `tools_vscode_install_method` is `'rpm'` or `'flatpak'`; the latter defaults to `'none'` so the IDE is a deliberate choice, never a side effect.
 4. **Idempotency Stat Guards & Check-Mode Safety**: Every installer performs a preliminary stat check or binary probe to bypass redundant work on converged hosts. Probe commands (`which code`) declare `check_mode: false` and defensive filters (`rc | default(1)`).
@@ -67,19 +67,17 @@ The role adheres strictly to the **15 Ansible Design Patterns** established for 
 - Deploys administrative, utility, and creative Flatpak applications defined in `tools_system_flatpaks`.
 - Gated by `tools_install_gui_apps` and `tools_install_flatpaks`.
 
-### 3. Hardware Key Remapper (`tasks/input-remapper.yml`)
-- Checks `/usr/bin/input-remapper-gtk` via `ansible.builtin.stat` for idempotency.
-- **Fedora**: Installs the native `input-remapper` RPM package via DNF.
-- **Enterprise Linux (AlmaLinux & Rocky Linux)**: Installs required Python dependencies (`evdev`, `pydantic`, `dasbus`, `PyGObject`, `psutil`), clones the upstream repository, and installs the service using Python installer hooks.
+### 3. Hardware Key Remapper (`tasks/packages.yml`)
+- Installs the `input-remapper` package from the b08x/syncopated COPR.
 - Enables and starts the `input-remapper` systemd service.
 - Gated by `tools_install_gui_apps` and `tools_install_input_remapper`.
+
+The `gitflow`, `inxi`, `yadm`, and `input-remapper` RPMs are installed together by `tasks/packages.yml` from the repository's configured b08x/syncopated COPR.
 
 ### Divested tooling (new owners)
 
 | Former `tools` feature | New owner |
 |---|---|
-| `inxi` | [`roles/common`](../common) (`common_install_inxi`) |
-| `gitflow-avh` | [`roles/common`](../common) (`common_install_gitflow`) |
 | `bun` (now `~/.bun/bin`, user-space) | [`roles/user`](../user) (`user_install_bun`) |
 | Go toolchain (system-first, user-space fallback) | [`roles/user`](../user) (`user_install_go`) |
 | cargo/crates | [`roles/user`](../user) (`user_install_cargo`) |

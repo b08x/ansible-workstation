@@ -9,6 +9,27 @@ argument_specs:
         type: bool
         description: Enable pre-flight environment, platform, and privilege assertions.
         default: true
+      nas_packages_nfs:
+        type: list
+        elements: str
+        default:
+          - nfs-utils
+          - rpcbind
+        description: Package dependencies for the NFS service.
+      nas_packages_samba:
+        type: list
+        elements: str
+        default:
+          - samba
+          - samba-client
+          - samba-common
+        description: Package dependencies for Samba.
+      nas_packages_rsync:
+        type: list
+        elements: str
+        default:
+          - rsync
+        description: Package dependencies for the Rsync daemon.
       nas_enable_nfs:
         type: bool
         description: Enable and configure the NFSv4 server stack.

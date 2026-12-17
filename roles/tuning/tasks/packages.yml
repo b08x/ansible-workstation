@@ -4,17 +4,16 @@
 - name: Assert distribution packages are defined
   ansible.builtin.assert:
     that:
-      - _tuning_distro_packages is defined
-      - _tuning_distro_packages | length > 0
+      - tuning_packages | length > 0
     fail_msg: >-
-      No distribution package list found for {{ ansible_facts['distribution'] }}.
-      Ensure vars/{{ ansible_facts['distribution'] }}.yml defines _tuning_distro_packages.
+      No tuning package set is configured for {{ ansible_facts['distribution'] }}.
+      Ensure tuning_packages contains the required packages.
     quiet: true
   tags: ["tuning", "packages", "always"]
 
 - name: Install system tuning distribution packages
   ansible.builtin.package:
-    name: "{{ _tuning_distro_packages }}"
+    name: "{{ tuning_packages }}"
     state: present
-  when: _tuning_distro_packages | default([]) | length > 0
+  when: tuning_packages | length > 0
   tags: ["tuning", "packages"]

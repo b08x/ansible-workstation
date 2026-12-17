@@ -9,6 +9,21 @@ argument_specs:
         type: bool
         description: Enable pre-flight environment, platform, and privilege assertions.
         default: true
+      libvirt_packages_el:
+        type: list
+        elements: str
+        default:
+          - "@virtualization-host-environment"
+          - virt-manager
+          - qemu-kvm
+          - virt-install
+        description: Virtualization packages and group for Enterprise Linux.
+      libvirt_packages_fedora:
+        type: list
+        elements: str
+        default:
+          - "@virtualization"
+        description: Virtualization package group for Fedora.
       libvirt_require_kvm:
         type: bool
         description: Strictly require /dev/kvm device node during pre-flight assertions.

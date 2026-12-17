@@ -32,3 +32,18 @@ argument_specs:
         type: bool
         default: false
         description: Install supplementary COSMIC desktop applications (@cosmic-desktop-apps).
+      cosmic_packages_core:
+        type: list
+        elements: str
+        default:
+          - "@cosmic-desktop"
+          - cosmic-greeter
+          - cutecosmic-qt6
+          - xdg-desktop-portal-cosmic
+        description: COSMIC core DNF package names or groups.
+      cosmic_packages_apps:
+        type: list
+        elements: str
+        default:
+          - "@cosmic-desktop-apps"
+        description: Optional COSMIC supplementary DNF package groups.

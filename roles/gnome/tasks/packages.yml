@@ -4,17 +4,19 @@
 - name: Report missing GNOME package list for this distribution
   ansible.builtin.debug:
     msg: >-
-      _gnome_distro_packages is empty for {{ ansible_facts['distribution'] }};
+      GNOME package list is empty for {{ ansible_facts['distribution'] }};
       skipping GNOME package install.
-  when: (_gnome_distro_packages | default([]) | length) == 0
+  when: gnome_packages | length == 0
   tags: ["gnome", "desktop", "packages"]
 
 - name: Install GNOME packages
   ansible.builtin.dnf:
-    name: "{{ _gnome_distro_packages | default([]) }}"
+    name: >-
+      {{ gnome_packages + (gnome_packages_fedora_extra
+         if ansible_facts['distribution'] == 'Fedora' else []) }}
     state: present
     allowerasing: true
-  when: (_gnome_distro_packages | default([]) | length) > 0
+  when: gnome_packages | length > 0
   tags: ["gnome", "desktop", "packages"]
 
 - name: Install GNOME Flatpak applications

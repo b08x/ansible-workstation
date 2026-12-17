@@ -13,3 +13,13 @@ argument_specs:
         type: bool
         description: Install baseline network utility packages.
         default: true
+      networking_packages:
+        type: list
+        elements: str
+        description: Package names installed for baseline host networking.
+        default:
+          - bind-utils
+          - net-tools
+          - bridge-utils
+          - iptables-nft
+          - dnsmasq

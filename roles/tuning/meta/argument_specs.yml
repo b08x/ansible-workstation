@@ -17,6 +17,16 @@ argument_specs:
         type: bool
         description: Enable system tuning package installation.
         default: true
+      tuning_packages:
+        type: list
+        elements: str
+        description: Package dependencies shared by supported Red Hat distributions.
+        default:
+          - zram-generator
+          - kernel-devel
+          - kernel-tools
+          - lm_sensors-devel
+          - tuned
       tuning_groups_enabled:
         type: bool
         description: Enable user group membership configuration.

@@ -1,0 +1,6 @@
+---
+- name: Install virtualization packages
+  ansible.builtin.dnf:
+    name: "{{ libvirt_packages_fedora if ansible_facts['distribution'] == 'Fedora' else libvirt_packages_el }}"
+    state: present
+  tags: ["libvirt", "install", "packages"]

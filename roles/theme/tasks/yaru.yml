@@ -17,7 +17,7 @@
   block:
     - name: Install Yaru theme from DNF (Fedora)
       ansible.builtin.dnf:
-        name: "{{ _theme_distro_packages.yaru | default([]) }}"
+        name: "{{ theme_packages_yaru_fedora }}"
         state: present
         allowerasing: true
   rescue:
@@ -25,7 +25,7 @@
       ansible.builtin.debug:
         msg: >-
           Failed to install the Yaru theme packages listed in
-          _theme_distro_packages.yaru. Verify enabled Fedora repositories.
+          theme_packages_yaru_fedora. Verify enabled Fedora repositories.
 
     - name: Fail the play on Fedora theme package failure
       ansible.builtin.fail:

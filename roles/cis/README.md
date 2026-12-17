@@ -36,7 +36,7 @@ ansible-playbook playbooks/workstation.yml --tags "assert" --check
 
 | Surface | Tasks | What it does |
 | --- | --- | --- |
-| Packages | `packages.yml` | Installs `cis_distro_packages` (`audit`, `openssh-server`, `policycoreutils-python-utils`) from `vars/{{ ansible_distribution }}.yml` via `first_found` (Fedora and EL ship the same list; no COPR is managed by this role). |
+| Packages | `packages.yml` | Installs the shared `cis_packages` default (`audit`, `openssh-server`, `policycoreutils-python-utils`) on supported Fedora and EL hosts; no COPR is managed by this role. |
 | auditd (CIS L2) | `auditd.yml` | Templates `/etc/audit/auditd.conf` (bounded 32 MB × 16 logs = 512 MB rotation cap) and `/etc/audit/rules.d/30-workstation-cis.rules` (identity, sudoers, module, time-change watches with desktop syscall noise filtering; appends `-e 2` when `cis_auditd_rules_immutable` is `true`). Enables and starts `auditd`. Runs only when `cis_level >= 2`. |
 | sshd | `sshd.yml` | Deploys `/etc/ssh/sshd_config.d/50-workstation-cis.conf` (`PermitRootLogin`, `ClientAliveInterval`, `ClientAliveCountMax`, `MaxAuthTries`), enables and starts `sshd`, notifies the `restart sshd` handler. |
 | Crypto policy | `crypto.yml` | Queries `update-crypto-policies --show` and sets the policy only when it differs (`update-crypto-policies --set {{ cis_crypto_policy }}`). |

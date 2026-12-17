@@ -11,10 +11,6 @@
   when: gnome_assert_enabled | default(true) | bool
   tags: ["gnome", "assert", "always"]
 
-- name: Include distribution package variables
-  ansible.builtin.include_vars: "{{ ansible_facts['distribution'] }}.yml"
-  tags: ["gnome", "distro"]
-
 - name: Include GNOME package and Flatpak installation tasks
   ansible.builtin.include_tasks: packages.yml
   tags: ["gnome", "desktop", "packages"]

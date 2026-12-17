@@ -1,5 +1,5 @@
 ---
-_cli_tools_packages:
+_cli_tools_common_packages:
   - aria2
   - bat
   - curl

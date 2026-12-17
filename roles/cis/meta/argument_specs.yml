@@ -32,6 +32,14 @@ argument_specs:
         type: bool
         default: true
         description: Install security baseline packages.
+      cis_packages:
+        type: list
+        elements: str
+        default:
+          - audit
+          - openssh-server
+          - policycoreutils-python-utils
+        description: Packages for the security baseline.
       cis_hardening_enabled:
         type: bool
         default: true
