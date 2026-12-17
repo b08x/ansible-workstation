@@ -7,7 +7,7 @@
                       :anchor "bottom right")
   :stacking "overlay"
   :exclusive false
-  :focusable "ondemand"
+  :focusable true
   :namespace "eww-brightness"
   (revealer :transition "crossfade"
             :reveal brightness_visible

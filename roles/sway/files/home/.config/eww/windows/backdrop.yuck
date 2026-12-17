@@ -3,7 +3,7 @@
   :namespace "eww-backdrop"
   :stacking "overlay"
   :exclusive false
-  :focusable "none"
+  :focusable false
   :geometry (geometry :x "0%"
                       :y "0%"
                       :width "100%"

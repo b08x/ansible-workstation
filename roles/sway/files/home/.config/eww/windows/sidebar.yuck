@@ -1,6 +1,6 @@
 (defwindow sidebar
   :monitor 0 :namespace "eww-sidebar" :stacking "overlay"
-  :exclusive false :focusable "ondemand"
+  :exclusive false :focusable true
   :geometry (geometry :x "16px" :y "16px" :width "376px" :height "1px" :anchor "top right")
   (sidebar-widget))
 

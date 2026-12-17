@@ -6,7 +6,7 @@
   :namespace "eww-theme-chooser"
   :stacking "overlay"
   :exclusive false
-  :focusable "exclusive"
+  :focusable true
   :geometry (geometry :x "0%"
                       :y "0%"
                       :width "780px"

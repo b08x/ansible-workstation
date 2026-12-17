@@ -7,7 +7,7 @@
                       :anchor "bottom center")
   :stacking "overlay"
   :exclusive false
-  :focusable "ondemand"
+  :focusable true
   :namespace "eww-calendar"
   (calendar-popup-widget))
 

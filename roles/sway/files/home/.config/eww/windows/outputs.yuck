@@ -7,7 +7,7 @@
                       :anchor "center")
   :stacking "overlay"
   :exclusive false
-  :focusable "ondemand"
+  :focusable true
   :namespace "eww-outputs-layout"
   (revealer :transition "crossfade"
             :reveal outputs_layout_visible

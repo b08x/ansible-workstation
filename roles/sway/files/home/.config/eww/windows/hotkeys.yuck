@@ -7,7 +7,7 @@
                       :anchor "center")
   :stacking "overlay"
   :exclusive false
-  :focusable "ondemand"
+  :focusable true
   :namespace "eww-hotkeys"
   (revealer :transition "crossfade"
             :reveal hotkeys_visible
