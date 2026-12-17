@@ -63,5 +63,17 @@
         - rkvm_mode | default('none') != 'none'
       tags: ["rkvm", "assert"]
 
+- name: Post-flight Ansible Backup Cleanup (Opt-in)
+  hosts: "{{ target_hosts | default('workstations') }}"
+  become: true
+  gather_facts: false
+  vars:
+    cleanup: false
+  post_tasks:
+    - name: Clean up Ansible backup files
+      ansible.builtin.include_tasks: tasks/cleanup_backups.yml
+      when: cleanup | default(false) | bool
+      tags: ["cleanup", "always"]
+
 - name: Post-flight Execution Assessment and Reboot Verification
   ansible.builtin.import_playbook: reboot-check.yml

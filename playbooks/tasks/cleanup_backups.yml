@@ -1,0 +1,61 @@
+---
+# Shared post-task for cleaning up Ansible-generated backup files (*@HH:MM:SS~).
+# Gated by extra var `cleanup=true` (false by default) at the caller.
+- name: Check whether fd is installed
+  ansible.builtin.command:
+    argv:
+      - fd
+      - --version
+  register: _cleanup_fd_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Ensure /tmp/removed directory exists for backup staging
+  ansible.builtin.file:
+    path: /tmp/removed
+    state: directory
+    mode: "0755"
+  when: _cleanup_fd_check.rc == 0
+
+- name: Move Ansible backup files to /tmp/removed
+  ansible.builtin.command:
+    argv:
+      - fd
+      - -E
+      - "*.gnupg"
+      - -E
+      - pubring
+      - -E
+      - run/
+      - -E
+      - mnt/
+      - -E
+      - tmp/removed
+      - -H
+      - '@\d+:\d+:\d+~$'
+      - --full-path
+      - /
+      - -X
+      - mv
+      - -v
+      - "{}"
+      - /tmp/removed/
+  register: _cleanup_fd_move
+  changed_when: (_cleanup_fd_move.stdout | default('') | trim | length) > 0
+  when: _cleanup_fd_check.rc == 0
+
+- name: Report Ansible backup cleanup result
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        'Moved Ansible backup files to /tmp/removed (will be removed upon next reboot).'
+        if (_cleanup_fd_move.changed | default(false))
+        else 'No Ansible backup files found to clean up.'
+      }}
+  when: _cleanup_fd_check.rc == 0
+
+- name: Report missing fd binary for backup cleanup
+  ansible.builtin.debug:
+    msg: "fd is not installed; skipping Ansible backup cleanup."
+  when: _cleanup_fd_check.rc != 0

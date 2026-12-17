@@ -675,3 +675,18 @@
         name: plannotator
       when: plannotator_enabled | default(false) | bool
       tags: ["ai-review", "plannotator", "assert"]
+
+# ==============================================================================
+# Play 7: Post-flight Ansible Backup Cleanup (Opt-in, Root Privileged)
+# ==============================================================================
+- name: Post-flight Ansible Backup Cleanup
+  hosts: "{{ target_hosts | default('all') }}"
+  become: true
+  gather_facts: false
+  vars:
+    cleanup: false
+  post_tasks:
+    - name: Clean up Ansible backup files
+      ansible.builtin.include_tasks: playbooks/tasks/cleanup_backups.yml
+      when: cleanup | default(false) | bool
+      tags: ["cleanup", "always"]
