@@ -15,10 +15,16 @@ tuning_zram_enabled: true
 tuning_systemd_enabled: true
 tuning_rtirq_enabled: true
 tuning_rtkit_enabled: true
-tuning_cpupower_enabled: "{{ ansible_facts['distribution'] == 'Fedora' }}"
+tuning_cpupower_enabled: false
 tuning_irqbalance_enabled: false
 tuning_tuned_enabled: true
 tuning_tuned_profile: "{{ recommended_tuned_profile | default('throughput-performance') }}"
+tuning_tuned_custom_profile_enabled: true
+tuning_tuned_custom_profile_name: "workstation-tuning"
+tuning_tuned_cpu_epp: "{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance_performance' }}"
+tuning_tuned_cpu_epb: "{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance-performance' }}"
+tuning_tuned_cpu_min_perf_pct: ""
+tuning_tuned_cpu_max_perf_pct: ""
 
 # ----------------------------------------------------------------------------
 # User Groups Configuration

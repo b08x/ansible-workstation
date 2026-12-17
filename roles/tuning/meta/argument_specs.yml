@@ -51,7 +51,8 @@ argument_specs:
         default: true
       tuning_cpupower_enabled:
         type: bool
-        description: Enable CPU frequency governor configuration (defaults to true on Fedora, false on EL).
+        description: Enable CPU frequency governor configuration via cpupower service (disabled by default when tuned manages CPU frequency).
+        default: false
       tuning_irqbalance_enabled:
         type: bool
         description: State of irqbalance service.
@@ -62,7 +63,27 @@ argument_specs:
         default: true
       tuning_tuned_profile:
         type: str
-        description: Active tuned profile (defaults to recommended_tuned_profile or throughput-performance).
+        description: Parent tuned profile (defaults to recommended_tuned_profile or throughput-performance).
+      tuning_tuned_custom_profile_enabled:
+        type: bool
+        description: Deploy and activate a custom tuned profile inheriting from tuning_tuned_profile with CPU governor and frequency overrides.
+        default: true
+      tuning_tuned_custom_profile_name:
+        type: str
+        description: Name of the custom tuned profile directory under /etc/tuned/profiles/.
+        default: workstation-tuning
+      tuning_tuned_cpu_epp:
+        type: str
+        description: Energy Performance Preference (EPP) value for the custom tuned profile [cpu] section.
+      tuning_tuned_cpu_epb:
+        type: str
+        description: Energy Performance Bias (EPB) value for the custom tuned profile [cpu] section.
+      tuning_tuned_cpu_min_perf_pct:
+        type: str
+        description: Optional intel_pstate min_perf_pct percentage (0-100) for the custom tuned profile [cpu] section.
+      tuning_tuned_cpu_max_perf_pct:
+        type: str
+        description: Optional intel_pstate max_perf_pct percentage (0-100) for the custom tuned profile [cpu] section.
       tuning_groups:
         type: list
         elements: str

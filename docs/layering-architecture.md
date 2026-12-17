@@ -92,7 +92,7 @@ dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` |
 | `theme` | Yaru GTK/icon themes and Qt5/Qt6/GTK toolkit runtimes |
 | `tools` | System developer utilities, IDEs (VS Code), Flatpaks, input-remapper |
 | `tts` | Reserved hook for local speech pipelines — assertion scaffold only; the Whisper CLI is built by the standalone opt-in `playbooks/transcribe-cpp.yml` |
-| `tuning` | Real-time audio sysctl, cpupower drop-ins, reboot-safe ZRAM swap |
+| `tuning` | Real-time audio sysctl, custom `tuned` CPU profiles, reboot-safe ZRAM swap |
 | `user` | Unprivileged user space: uv, bun, Go, cargo toolchains, GNOME/VS Code extensions |
 
 The `gpu` role enforces Negativo-17 provider mutual exclusion: the preflight in

@@ -62,9 +62,10 @@
         - Reload systemd
         - Restart cpupower
 
-    - name: Enable cpupower service
+    - name: Enable and start cpupower service
       ansible.builtin.service:
         name: cpupower
+        state: started
         enabled: true
       when: ansible_facts['virtualization_role'] != 'guest'
       ignore_errors: "{{ ansible_check_mode }}"

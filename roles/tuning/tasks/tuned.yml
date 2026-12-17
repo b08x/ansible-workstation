@@ -1,16 +1,26 @@
 ---
 # ==============================================================================
 # Tuned Daemon Management and Profile Activation
-# Uses recommended_tuned_profile from hardware auto-detection by default.
+# Uses recommended_tuned_profile from hardware auto-detection as parent profile.
 # ==============================================================================
 
-- name: Resolve effective tuned profile
+- name: Resolve effective tuned parent and active profiles
   ansible.builtin.set_fact:
-    _tuning_effective_tuned_profile: >-
+    _tuning_effective_tuned_parent_profile: >-
       {{
         tuning_tuned_profile
         if (tuning_tuned_profile is defined and tuning_tuned_profile | length > 0)
         else (recommended_tuned_profile | default('throughput-performance'))
+      }}
+    _tuning_effective_tuned_profile: >-
+      {{
+        tuning_tuned_custom_profile_name
+        if (tuning_tuned_custom_profile_enabled | default(true) | bool)
+        else (
+          tuning_tuned_profile
+          if (tuning_tuned_profile is defined and tuning_tuned_profile | length > 0)
+          else (recommended_tuned_profile | default('throughput-performance'))
+        )
       }}
   tags: ["tuning", "tuned", "always"]
 
@@ -19,13 +29,39 @@
     that:
       - _tuning_effective_tuned_profile is defined
       - _tuning_effective_tuned_profile | length > 0
-    fail_msg: "_tuning_effective_tuned_profile must be defined when tuning_tuned_enabled is true"
+      - _tuning_effective_tuned_parent_profile is defined
+      - _tuning_effective_tuned_parent_profile | length > 0
+    fail_msg: "_tuning_effective_tuned_profile and parent profile must be defined when tuning_tuned_enabled is true"
     quiet: true
   when: tuning_tuned_enabled | default(true) | bool
   tags: ["tuning", "tuned", "always"]
 
+- name: Deploy custom tuned profile
+  when:
+    - tuning_tuned_enabled | default(true) | bool
+    - tuning_tuned_custom_profile_enabled | default(true) | bool
+  tags: ["tuning", "tuned"]
+  block:
+    - name: Ensure custom tuned profile directory exists
+      ansible.builtin.file:
+        path: "/etc/tuned/profiles/{{ tuning_tuned_custom_profile_name }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Template custom tuned profile configuration
+      ansible.builtin.template:
+        src: etc/tuned/profiles/tuned.conf.j2
+        dest: "/etc/tuned/profiles/{{ tuning_tuned_custom_profile_name }}/tuned.conf"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      register: _tuning_tuned_custom_conf
+
 - name: Enable and start tuned service
-  ansible.builtin.systemd:
+  ansible.builtin.systemd_service:
     name: tuned
     state: started
     enabled: "{{ tuning_tuned_enabled | default(true) | bool }}"
@@ -53,5 +89,7 @@
   when:
     - tuning_tuned_enabled | default(true) | bool
     - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
-    - _tuning_effective_tuned_profile not in (_tuning_tuned_active.stdout | default(''))
+    - >-
+      (_tuning_effective_tuned_profile not in (_tuning_tuned_active.stdout | default('')))
+      or (_tuning_tuned_custom_conf.changed | default(false))
   tags: ["tuning", "tuned"]

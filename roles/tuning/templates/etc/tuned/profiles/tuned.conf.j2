@@ -1,0 +1,41 @@
+{{ ansible_managed | comment }}
+{% macro to_khz(val) -%}
+{%- set s = val | string | trim -%}
+{%- if s | regex_search('(?i)ghz$') -%}
+{{ ((s | regex_replace('(?i)ghz$', '') | trim | float) * 1000000) | int }}
+{%- elif s | regex_search('(?i)mhz$') -%}
+{{ ((s | regex_replace('(?i)mhz$', '') | trim | float) * 1000) | int }}
+{%- elif s | regex_search('(?i)khz$') -%}
+{{ (s | regex_replace('(?i)khz$', '') | trim | float) | int }}
+{%- elif s | regex_search('(?i)hz$') -%}
+{{ ((s | regex_replace('(?i)hz$', '') | trim | float) / 1000) | int }}
+{%- else -%}
+{{ (s | trim | float) | int }}
+{%- endif -%}
+{%- endmacro -%}
+[main]
+summary=Workstation custom CPU & throughput tuning (inherits {{ _tuning_effective_tuned_parent_profile }})
+include={{ _tuning_effective_tuned_parent_profile }}
+
+[cpu]
+replace=1
+governor={{ tuning_cpupower_governor }}
+energy_perf_bias={{ tuning_tuned_cpu_epb }}
+energy_performance_preference={{ tuning_tuned_cpu_epp }}
+{% if tuning_tuned_cpu_min_perf_pct | default('') | string | length > 0 -%}
+min_perf_pct={{ tuning_tuned_cpu_min_perf_pct }}
+{% endif -%}
+{% if tuning_tuned_cpu_max_perf_pct | default('') | string | length > 0 -%}
+max_perf_pct={{ tuning_tuned_cpu_max_perf_pct }}
+{% endif -%}
+boost=1
+{% if (tuning_cpupower_min_freq | default('') | string | length > 0) or (tuning_cpupower_max_freq | default('') | string | length > 0) %}
+
+[sysfs]
+{% if tuning_cpupower_min_freq | default('') | string | length > 0 -%}
+/sys/devices/system/cpu/cpu*/cpufreq/scaling_min_freq={{ to_khz(tuning_cpupower_min_freq) | trim }}
+{% endif -%}
+{% if tuning_cpupower_max_freq | default('') | string | length > 0 -%}
+/sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq={{ to_khz(tuning_cpupower_max_freq) | trim }}
+{% endif -%}
+{% endif -%}
