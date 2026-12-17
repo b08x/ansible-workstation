@@ -11,10 +11,6 @@
   when: theme_assert_enabled | default(true) | bool
   tags: ["theme", "assert", "always"]
 
-- name: Include distribution package variables
-  ansible.builtin.include_vars: "{{ ansible_facts['distribution'] }}.yml"
-  tags: ["theme", "distro"]
-
 - name: Include toolkit package installation tasks
   ansible.builtin.include_tasks: toolkits.yml
   when: theme_install_toolkits | default(true) | bool

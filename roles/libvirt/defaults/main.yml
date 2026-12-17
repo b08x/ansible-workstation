@@ -4,6 +4,14 @@
 # Control pre-flight assertions (Fail-Fast Pattern)
 libvirt_assert_enabled: true
 
+libvirt_packages_el:
+  - "@virtualization-host-environment"
+  - virt-manager
+  - qemu-kvm
+  - virt-install
+libvirt_packages_fedora:
+  - "@virtualization"
+
 # Whether to strictly require /dev/kvm device node during pre-flight assertions
 libvirt_require_kvm: false
 

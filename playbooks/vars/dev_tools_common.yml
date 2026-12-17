@@ -1,10 +1,8 @@
 ---
-_dev_tools_packages:
+_dev_tools_common_packages:
   - gcc
   - gcc-c++
   - make
   - cmake
   - golang
-  - nodejs
-  - npm
   - ruby-devel

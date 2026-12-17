@@ -17,10 +17,6 @@ argument_specs:
         type: list
         elements: str
         description: Pinned Intel oneAPI package list (overridable per host).
-      gpu_intel_oneapi_force_install:
-        type: bool
-        description: Force-install override; re-evaluates the oneAPI package set with state latest.
-        default: false
       gpu_install_intel_graphics:
         type: bool
         description: Install Intel graphics driver packages.
@@ -37,10 +33,6 @@ argument_specs:
         type: bool
         description: Install the NVIDIA CUDA stack.
         default: false
-      gpu_nvidia_force_install:
-        type: bool
-        description: Force-install override; re-evaluates the NVIDIA driver package set with state latest.
-        default: false
       gpu_nvidia_cuda_toolkit:
         type: bool
         description: >-
@@ -54,6 +46,10 @@ argument_specs:
           Install the nvidia-container-toolkit package plus the CDI
           generation script and refresh service.
         default: true
+      gpu_nvidia_container_toolkit_package:
+        type: str
+        description: Package name for NVIDIA Container Toolkit.
+        default: nvidia-container-toolkit
       gpu_nvidia_utils:
         type: bool
         description: Install NVIDIA utility packages (nvidia-settings, nvtop).

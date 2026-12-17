@@ -1,4 +1,2 @@
 ---
-_libvirt_distro_packages:
-  - "@virtualization"
 _libvirt_distro_bridge_conf_path: /etc/qemu/bridge.conf

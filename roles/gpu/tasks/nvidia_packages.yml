@@ -7,7 +7,7 @@
       {{ gpu_nvidia_negativo17_packages
          if (gpu_nvidia_cuda_toolkit | default(true) | bool)
          else gpu_nvidia_negativo17_packages | difference(['cuda', 'cuda-devel']) }}
-    state: "{{ 'latest' if (gpu_nvidia_force_install | default(false) | bool) else 'present' }}"
+    state: present
     allowerasing: true
   tags: ["gpu", "nvidia"]
 
@@ -32,7 +32,7 @@
 
 - name: Install NVIDIA container toolkit
   ansible.builtin.dnf:
-    name: nvidia-container-toolkit
+    name: "{{ gpu_nvidia_container_toolkit_package }}"
     state: present
   when: gpu_nvidia_container_toolkit | default(true) | bool
   tags: ["gpu", "nvidia"]

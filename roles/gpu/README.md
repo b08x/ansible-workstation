@@ -78,7 +78,7 @@ The role implements ten of the repository's 15 Ansible Design Patterns (canon nu
 6. **Handler Notification**: Kernel argument and nouveau blacklist changes notify `gpu rebuild initramfs` (`dracut -f --regenerate-all`) and `gpu flag reboot required` (touches `/var/run/reboot-required`, read by the post-flight reboot assessment in `playbooks/workstation.yml`). The role never calls `ansible.builtin.reboot`.
 7. **Two-Tier Variable Scoping**: Role defaults use `gpu_*`; internal constants and distro maps use `_gpu_*` / `_gpu_distro_*`; all registrations are `_gpu_*`-prefixed (`_gpu_effective_uid`, `_gpu_vendor`, `_gpu_nvidia_active`, `_gpu_grubby_info`, `_gpu_missing_kernel_args`).
 8. **Backup-on-Write**: `/etc/profile.d/intel-oneapi.sh`, the CDI script/unit, and `/etc/modprobe.d/blacklist-nouveau.conf` are written with `backup: true`.
-9. **Idempotency**: The kernel-argument step reads `grubby --info=ALL` first and only invokes `grubby --update-kernel=ALL` for arguments missing from any installed kernel, keeping reruns at `changed=0` — verify by running `ansible-playbook --tags gpu --check` twice and recording `changed=0`; the `gpu_intel_oneapi_force_install` and `gpu_nvidia_force_install` overrides force a `state: latest` re-evaluation pass over the pinned package sets.
+9. **Idempotency**: Package tasks use desired-state installation (`state: present`); package upgrades remain separate from GPU role convergence.
 10. **Data-Driven Configuration**: Package lists, kernel arguments, and repo URLs are variables — nothing vendor-specific is hardcoded in tasks.
 
 ---
@@ -192,12 +192,10 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
 | `gpu_assert_enabled` | `true` | Gate pre-flight assertion tasks (`tasks/assert.yml`). |
 | `gpu_install_intel_oneapi` | `false` | Install the Intel oneAPI toolkit. |
 | `gpu_intel_oneapi_packages` | *(56 pinned packages)* | Pinned oneAPI package list (overridable per host). |
-| `gpu_intel_oneapi_force_install` | `false` | Force the oneAPI package set to `state: latest`. |
 | `gpu_install_intel_graphics` | `false` | Install Intel graphics driver packages. |
 | `gpu_intel_graphics_required` | `false` | Whether Intel graphics failure is fatal. |
 | `gpu_intel_graphics_packages` | *(7 packages)* | Intel graphics driver package list. |
 | `gpu_install_nvidia` | `false` | Install the NVIDIA CUDA stack. |
-| `gpu_nvidia_force_install` | `false` | Force the NVIDIA driver set to `state: latest`. |
 | `gpu_nvidia_cuda_toolkit` | `true` | Include `cuda`/`cuda-devel` in the Negativo 17 payload. |
 | `gpu_nvidia_container_toolkit` | `true` | Install `nvidia-container-toolkit` + CDI script/unit. |
 | `gpu_nvidia_utils` | `true` | Install `nvidia-settings`, `nvtop`. |

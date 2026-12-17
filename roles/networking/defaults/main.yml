@@ -6,3 +6,9 @@ networking_assert_enabled: true
 
 # Feature flags
 networking_packages_enabled: true
+networking_packages:
+  - bind-utils
+  - net-tools
+  - bridge-utils
+  - iptables-nft
+  - dnsmasq

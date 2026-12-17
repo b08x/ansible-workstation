@@ -4,6 +4,15 @@
 # Control pre-flight assertions (Fail-Fast Pattern)
 gnome_assert_enabled: true
 
+gnome_packages:
+  - "@gnome-desktop"
+  - gdm
+  - gnome-tweaks
+  - zenity
+gnome_packages_fedora_extra:
+  - gnome-shell
+  - gnome-session-wayland-session
+
 # Manage display manager (GDM) configuration and service state
 gnome_manage_display_manager: true
 

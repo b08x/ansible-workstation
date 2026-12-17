@@ -5,13 +5,21 @@
   gather_facts: true
 
   tasks:
-    - name: Load distribution CLI tool package list
+    - name: Load shared CLI tool package list
       ansible.builtin.include_vars:
-        file: "{{ lookup('ansible.builtin.first_found', _cli_tools_var_files) }}"
-      vars:
-        _cli_tools_var_files:
-          - "vars/cli_tools_{{ ansible_facts['distribution'] }}.yml"
-          - "vars/cli_tools_EL.yml"
+        file: vars/cli_tools_common.yml
+      tags: ["cli-tools", "packages", "zsh"]
+
+    - name: Load Fedora-only CLI tool package list
+      ansible.builtin.include_vars:
+        file: vars/cli_tools_Fedora.yml
+      when: ansible_facts['distribution'] == 'Fedora'
+      tags: ["cli-tools", "packages", "zsh"]
+
+    - name: Assemble CLI tool package set
+      ansible.builtin.set_fact:
+        _cli_tools_packages: >-
+          {{ _cli_tools_common_packages + (_cli_tools_fedora_extra_packages | default([])) }}
       tags: ["cli-tools", "packages", "zsh"]
 
     - name: Install terminal CLI tools

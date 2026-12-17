@@ -1,44 +1,16 @@
 ---
 # Distribution-specific packages for Fedora
 
-_sway_distro_packages:
+_sway_distro_package_extras:
   core:
     - egl-wayland
-    - foot
     - sway
     - sway-systemd
-    - swaybg
     - swayfx
-    - swayidle
-    - swaylock
     - waynergy
     - wayqt
   companions:
     - eww
-    - gsettings-desktop-schemas
-    - kanshi
-    - kitty
-    - kvantum
-    - mako
-    - papirus-icon-theme
     - rofi
-    - waybar
   tools:
-    - blueman
-    - brightnessctl
-    - ddcutil
-    - flatpak
-    - fontawesome-6-free-fonts
-    - grim
-    - jetbrains-mono-fonts
-    - nm-connection-editor
-    - playerctl
-    - slurp
-    - wl-clipboard
     - wf-recorder
-  greetd:
-    - greetd
-    - tuigreet
-
-_sway_distro_flatpaks:
-  - com.saivert.pwvucontrol

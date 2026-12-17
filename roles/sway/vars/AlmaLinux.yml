@@ -1,38 +1,8 @@
 ---
 # Distribution-specific packages for AlmaLinux / Enterprise Linux
 
-_sway_distro_packages:
-  core:
-    - sway
-    - swaybg
-    - swayidle
-    - swaylock
-    - foot
+_sway_distro_package_extras:
   companions:
-    - gsettings-desktop-schemas
-    - kanshi
-    - kitty
-    - kvantum
-    - mako
-    - papirus-icon-theme
     - rofi-wayland
-    - waybar
   tools:
-    - blueman
-    - brightnessctl
-    - ddcutil
-    - flatpak
-    - fontawesome-6-free-fonts
-    - grim
-    - jetbrains-mono-fonts
-    - nm-connection-editor
     - pavucontrol
-    - playerctl
-    - slurp
-    - wl-clipboard
-  greetd:
-    - greetd
-    - tuigreet
-
-_sway_distro_flatpaks:
-  - com.saivert.pwvucontrol

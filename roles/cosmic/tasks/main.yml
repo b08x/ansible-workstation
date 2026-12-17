@@ -11,10 +11,6 @@
   when: cosmic_assert_enabled | default(true) | bool
   tags: ["cosmic", "assert", "always"]
 
-- name: Include distribution package variables
-  ansible.builtin.include_vars: "{{ ansible_facts['distribution'] }}.yml"
-  tags: ["cosmic", "distro"]
-
 - name: Include COSMIC package installation tasks
   ansible.builtin.include_tasks: packages.yml
   tags: ["cosmic", "desktop", "packages"]

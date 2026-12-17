@@ -7,6 +7,12 @@
 tuning_assert_enabled: true
 tuning_allow_containers: false
 tuning_packages_enabled: true
+tuning_packages:
+  - zram-generator
+  - kernel-devel
+  - kernel-tools
+  - lm_sensors-devel
+  - tuned
 tuning_groups_enabled: true
 tuning_limits_enabled: true
 tuning_udev_enabled: true

@@ -18,3 +18,11 @@ cosmic_use_copr: false
 
 # Install supplementary COSMIC desktop applications (@cosmic-desktop-apps)
 cosmic_install_supplementary_apps: false
+
+cosmic_packages_core:
+  - "@cosmic-desktop"
+  - cosmic-greeter
+  - cutecosmic-qt6
+  - xdg-desktop-portal-cosmic
+cosmic_packages_apps:
+  - "@cosmic-desktop-apps"

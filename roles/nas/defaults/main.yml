@@ -13,6 +13,16 @@ nas_enable_nfs: true
 nas_enable_samba: false
 nas_enable_rsync: false
 
+nas_packages_nfs:
+  - nfs-utils
+  - rpcbind
+nas_packages_samba:
+  - samba
+  - samba-client
+  - samba-common
+nas_packages_rsync:
+  - rsync
+
 # =============================================================================
 # NFS Configuration
 # =============================================================================

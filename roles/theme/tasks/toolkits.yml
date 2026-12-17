@@ -1,24 +1,21 @@
 ---
 # tasks file for Qt and GTK toolkit packages in roles/theme
 
-- name: Report missing toolkit package keys for this distribution
-  ansible.builtin.debug:
-    msg: >-
-      _theme_distro_packages has no {{ item }} key for {{ ansible_facts['distribution'] }};
-      skipping those packages.
-  loop: "{{ ['qt', 'gtk'] | reject('in', _theme_distro_packages | default({})) | list }}"
-  tags: ["theme", "desktop", "toolkits"]
-
 - name: Install Qt and GTK toolkit packages
   ansible.builtin.dnf:
-    name: "{{ (_theme_distro_packages.qt | default([])) + (_theme_distro_packages.gtk | default([])) }}"
+    name: >-
+      {{ theme_packages_qt + theme_packages_gtk
+         + (theme_packages_gtk_fedora_extra
+            if ansible_facts['distribution'] == 'Fedora' else [])
+         + (theme_packages_gtk_almalinux_extra
+            if ansible_facts['distribution'] == 'AlmaLinux' else []) }}
     state: present
-  when: ((_theme_distro_packages.qt | default([]) | length) > 0) or ((_theme_distro_packages.gtk | default([]) | length) > 0)
+  when: theme_packages_qt | length > 0 or theme_packages_gtk | length > 0
   tags: ["theme", "desktop", "toolkits", "qt", "gtk"]
 
 - name: Install Kvantum toolkit packages
   ansible.builtin.dnf:
-    name: "{{ _theme_distro_packages.kvantum | default([]) }}"
+    name: "{{ theme_packages_kvantum_fedora if ansible_facts['distribution'] == 'Fedora' else [] }}"
     state: present
-  when: (_theme_distro_packages.kvantum | default([]) | length) > 0
+  when: ansible_facts['distribution'] == 'Fedora' and theme_packages_kvantum_fedora | length > 0
   tags: ["theme", "desktop", "toolkits", "kvantum"]

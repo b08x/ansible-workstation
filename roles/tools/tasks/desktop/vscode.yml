@@ -16,7 +16,7 @@
     - name: Install VS Code via Flatpak
       when: tools_vscode_install_method == 'flatpak'
       community.general.flatpak:
-        name: com.visualstudio.code
+        name: "{{ tools_vscode_flatpak_id }}"
         state: present
         method: system
         remote: flathub
@@ -55,7 +55,7 @@
 
         - name: Install Visual Studio Code (dnf)
           ansible.builtin.dnf:
-            name: code
+            name: "{{ tools_vscode_rpm_package }}"
             state: present
           ignore_errors: "{{ ansible_check_mode }}"
           tags: ["vscode", "tools"]

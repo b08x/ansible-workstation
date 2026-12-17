@@ -72,10 +72,6 @@ gpu_intel_oneapi_packages:
   - intel-oneapi-umf-1.1
 
 # Force-install override for the oneAPI package set (idempotency pattern):
-# when true the pinned packages are re-evaluated with state latest instead of
-# state present, forcing an upgrade pass over the pinned set.
-gpu_intel_oneapi_force_install: false
-
 # -- Intel Graphics Drivers --
 gpu_install_intel_graphics: false
 gpu_intel_graphics_required: false
@@ -92,13 +88,10 @@ gpu_intel_graphics_packages:
 gpu_install_nvidia: false
 
 # Force-install override for the NVIDIA driver set (idempotency pattern):
-# when true the driver packages are re-evaluated with state latest instead of
-# state present, forcing an upgrade pass over the driver set.
-gpu_nvidia_force_install: false
-
 # Component toggles (the driver packages install whenever NVIDIA is enabled)
 gpu_nvidia_cuda_toolkit: true
 gpu_nvidia_container_toolkit: true
+gpu_nvidia_container_toolkit_package: nvidia-container-toolkit
 gpu_nvidia_utils: true
 gpu_nvidia_utils_packages:
   - nvidia-settings

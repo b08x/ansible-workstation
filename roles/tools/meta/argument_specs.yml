@@ -11,32 +11,16 @@ argument_specs:
         default: true
       tools_install_inxi:
         type: bool
-        description: Install inxi system information tool.
+        description: Install inxi from the b08x/syncopated COPR.
         default: true
       tools_install_gitflow:
         type: bool
-        description: Install gitflow-avh (COPR on Fedora/EL10+, source on EL9).
+        description: Install gitflow from the b08x/syncopated COPR.
         default: true
-      tools_gitflow_force_install:
-        type: bool
-        description: Force gitflow source rebuild.
-        default: false
-      tools_gitflow_build_dir:
-        type: str
-        description: Scratch build directory for gitflow source build.
-        default: /tmp/gitflow-avh
       tools_install_yadm:
         type: bool
-        description: Install yadm dotfile manager.
+        description: Install yadm from the b08x/syncopated COPR.
         default: true
-      tools_yadm_url:
-        type: str
-        description: Standalone yadm fallback download URL.
-        default: https://github.com/TheLocehiliosan/yadm/raw/master/yadm
-      tools_yadm_force_install:
-        type: bool
-        description: Force standalone yadm binary download.
-        default: false
       tools_install_gui_apps:
         type: bool
         description: >-
@@ -57,13 +41,21 @@ argument_specs:
           - rpm
           - flatpak
         default: none
+      tools_vscode_rpm_package:
+        type: str
+        default: code
+        description: RPM package name for Visual Studio Code.
+      tools_vscode_flatpak_id:
+        type: str
+        default: com.visualstudio.code
+        description: Flatpak application ID for Visual Studio Code.
       tools_vscode_force_install:
         type: bool
         description: Force install VS Code even if the code binary exists.
         default: false
       tools_install_input_remapper:
         type: bool
-        description: Install and configure the input-remapper service.
+        description: Install input-remapper from the b08x/syncopated COPR and start its service.
         default: "{{ tools_install_gui_apps | default(false) | bool }}"
       tools_configure_secret_store:
         type: bool

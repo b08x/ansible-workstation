@@ -248,8 +248,6 @@
 #   - intel-oneapi-compiler-dpcpp-cpp
 #   - intel-oneapi-mkl-devel
 #   - intel-oneapi-runtime-opencl
-# Force-install override; re-evaluates oneAPI packages with state latest
-# gpu_intel_oneapi_force_install: false
 # Install Intel graphics driver packages
 # gpu_install_intel_graphics: false
 # Whether Intel graphics driver failure causes a fatal error
@@ -265,8 +263,6 @@
 #   - libva-intel-driver
 # Install the NVIDIA CUDA driver, toolkit, and container toolkit
 # gpu_install_nvidia: false
-# Force-install override; re-evaluates NVIDIA driver packages with state latest
-# gpu_nvidia_force_install: false
 # Include cuda and cuda-devel packages in Negativo 17 payload
 # gpu_nvidia_cuda_toolkit: true
 # Install nvidia-container-toolkit, CDI script, and refresh service
@@ -415,8 +411,6 @@
 
 # Enable pre-flight environment, platform, and privilege assertions
 # sway_assert_enabled: true
-# Force reinstallation of Sway packages even if skip conditions match
-# sway_force_install: false
 # Modifier key used in Sway keybindings (e.g. Mod4 for Super, Mod1 for Alt)
 # sway_mod: "Mod4"
 # Default terminal emulator binary invoked in Sway bindings

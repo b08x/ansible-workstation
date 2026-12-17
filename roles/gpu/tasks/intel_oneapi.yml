@@ -27,7 +27,7 @@
     - name: Install Intel oneAPI MKL
       ansible.builtin.dnf:
         name: "{{ gpu_intel_oneapi_packages }}"
-        state: "{{ 'latest' if (gpu_intel_oneapi_force_install | default(false) | bool) else 'present' }}"
+        state: present
 
     - name: Create oneAPI Environment Profile Script
       ansible.builtin.copy:
