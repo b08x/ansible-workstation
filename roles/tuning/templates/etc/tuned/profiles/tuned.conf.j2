@@ -13,9 +13,10 @@
 {{ (s | trim | float) | int }}
 {%- endif -%}
 {%- endmacro -%}
+{% set _tuned_parent = _tuning_profile_parent | default(_tuning_effective_tuned_parent_profile) %}
 [main]
-summary=Workstation custom CPU & throughput tuning (inherits {{ _tuning_effective_tuned_parent_profile }})
-include={{ _tuning_effective_tuned_parent_profile }}
+summary=Workstation custom CPU & throughput tuning (inherits {{ _tuned_parent }})
+include={{ _tuned_parent }}
 
 [cpu]
 replace=1
@@ -28,7 +29,11 @@ min_perf_pct={{ tuning_tuned_cpu_min_perf_pct }}
 {% if tuning_tuned_cpu_max_perf_pct | default('') | string | length > 0 -%}
 max_perf_pct={{ tuning_tuned_cpu_max_perf_pct }}
 {% endif -%}
-boost=1
+{% if tuning_zram_enabled | default(true) | bool %}
+
+[sysctl]
+vm.swappiness={{ tuning_zram_swappiness | default(150) }}
+{% endif -%}
 {% if (tuning_cpupower_min_freq | default('') | string | length > 0) or (tuning_cpupower_max_freq | default('') | string | length > 0) %}
 
 [sysfs]

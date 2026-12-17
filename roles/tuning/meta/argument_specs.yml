@@ -72,6 +72,10 @@ argument_specs:
         type: str
         description: Name of the custom tuned profile directory under /etc/tuned/profiles/.
         default: workstation-tuning
+      tuning_tuned_additional_profiles:
+        type: list
+        elements: dict
+        description: Additional custom tuned profiles (list of name/parent dicts) deployed alongside the active custom profile.
       tuning_tuned_cpu_epp:
         type: str
         description: Energy Performance Preference (EPP) value for the custom tuned profile [cpu] section.

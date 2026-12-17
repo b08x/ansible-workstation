@@ -36,29 +36,44 @@
   when: tuning_tuned_enabled | default(true) | bool
   tags: ["tuning", "tuned", "always"]
 
-- name: Deploy custom tuned profile
+- name: Deploy custom tuned profiles
   when:
     - tuning_tuned_enabled | default(true) | bool
     - tuning_tuned_custom_profile_enabled | default(true) | bool
   tags: ["tuning", "tuned"]
+  vars:
+    _tuning_custom_profiles: >-
+      {{
+        [{'name': tuning_tuned_custom_profile_name, 'parent': _tuning_effective_tuned_parent_profile}]
+        + (tuning_tuned_additional_profiles | default([]))
+      }}
   block:
-    - name: Ensure custom tuned profile directory exists
+    - name: Ensure custom tuned profile directories exist
       ansible.builtin.file:
-        path: "/etc/tuned/profiles/{{ tuning_tuned_custom_profile_name }}"
+        path: "/etc/tuned/profiles/{{ item.name }}"
         state: directory
         owner: root
         group: root
         mode: "0755"
+      loop: "{{ _tuning_custom_profiles }}"
+      loop_control:
+        label: "{{ item.name }}"
 
-    - name: Template custom tuned profile configuration
+    - name: Template custom tuned profile configurations
       ansible.builtin.template:
         src: etc/tuned/profiles/tuned.conf.j2
-        dest: "/etc/tuned/profiles/{{ tuning_tuned_custom_profile_name }}/tuned.conf"
+        dest: "/etc/tuned/profiles/{{ item.name }}/tuned.conf"
         owner: root
         group: root
         mode: "0644"
         backup: true
+      vars:
+        _tuning_profile_parent: "{{ item.parent }}"
+      loop: "{{ _tuning_custom_profiles }}"
+      loop_control:
+        label: "{{ item.name }}"
       register: _tuning_tuned_custom_conf
+      notify: Restart tuned
 
 - name: Enable and start tuned service
   ansible.builtin.systemd_service:

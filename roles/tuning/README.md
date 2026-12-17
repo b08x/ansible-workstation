@@ -187,6 +187,7 @@ These variables are namespaced with `tuning_*` and control role-specific behavio
 | `tuning_tuned_profile` | `{{ recommended_tuned_profile | default('throughput-performance') }}` | Parent tuned profile when `tuning_tuned_custom_profile_enabled` is `true`, or active profile otherwise. |
 | `tuning_tuned_custom_profile_enabled` | `true` | Deploy and activate a custom tuned profile inheriting `tuning_tuned_profile` with CPU governor and frequency overrides. |
 | `tuning_tuned_custom_profile_name` | `"workstation-tuning"` | Custom tuned profile directory name under `/etc/tuned/profiles/`. |
+| `tuning_tuned_additional_profiles` | `[{'name': 'workstation-throughput', 'parent': 'throughput-performance'}]` | Additional custom tuned profiles (`name`/`parent` dicts) deployed alongside the active custom profile. |
 | `tuning_tuned_cpu_epp` | `{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance_performance' }}` | Energy Performance Preference (EPP) for the custom profile `[cpu]` section. |
 | `tuning_tuned_cpu_epb` | `{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance-performance' }}` | Energy Performance Bias (EPB) for the custom profile `[cpu]` section. |
 | `tuning_tuned_cpu_min_perf_pct` | `""` | Optional `intel_pstate` `min_perf_pct` percentage (`0`–`100`) for `[cpu]`. |

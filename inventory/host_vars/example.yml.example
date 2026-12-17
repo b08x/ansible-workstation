@@ -138,6 +138,10 @@
 # tuning_tuned_custom_profile_enabled: true
 # Name of the custom tuned profile under /etc/tuned/profiles/
 # tuning_tuned_custom_profile_name: "workstation-tuning"
+# Additional custom tuned profiles (list of name/parent dicts) deployed alongside the active custom profile
+# tuning_tuned_additional_profiles:
+#   - name: workstation-throughput
+#     parent: throughput-performance
 # Energy Performance Preference (EPP) for custom tuned profile [cpu]
 # tuning_tuned_cpu_epp: "{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance_performance' }}"
 # Energy Performance Bias (EPB) for custom tuned profile [cpu]
