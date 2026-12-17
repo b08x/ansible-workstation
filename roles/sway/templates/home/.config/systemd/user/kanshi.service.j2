@@ -2,6 +2,7 @@
 Description=Kanshi Dynamic Display Configuration for Sway Session
 PartOf=graphical-session.target sway-session.target
 After=sway-session.target
+ConditionPathExists=%h/.config/kanshi/config
 
 [Service]
 Type=simple
