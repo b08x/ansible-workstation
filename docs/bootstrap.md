@@ -165,11 +165,11 @@ The root [`local.yml`](../local.yml) playbook is designed for local workstation 
 | System Provisioning (`become: true`) | `system` | Hardware probes (KVM, display, containers, CUDA/Vulkan GPU), fail-fast assertions, repositories, base + CIS hardening, `tuning`/`gpu`/`networking`/`containerd`/`libvirt` roles |
 | Desktop Environments and Login Manager | `desktop` | Imports [`playbooks/desktop.yml`](../playbooks/desktop.yml); dispatches `theme`/`gnome`/`cosmic`/`sway` roles per the `desktop_environment` SSOT |
 | Host Tools & Post-flight | `tools` | Host binaries and post-flight summaries |
-| User Provisioning (runs as the unprivileged workstation user) | `user` | User directories, path environments, Python toolchains via `uv python install {{ user_uv_python_version }}` |
 | Two-Stage Firstboot Suite | `firstboot` | Imports [`playbooks/firstboot.yml`](../playbooks/firstboot.yml) — **disabled by default** (`firstboot_enabled | default(false)`) |
 | AI Review & Terminal Multiplexer (opt-in) | `ai-review` | `herdr`/`plannotator` roles, gated on `herdr_enabled`/`plannotator_enabled` (default false) |
+| Post-flight Ansible Backup Cleanup (opt-in) | `cleanup` | Removes Ansible backup files when `cleanup=true` (default `false`) |
 
-The system play probes before it mutates: KVM virtualization via `/dev/kvm`, the graphical display target via `systemctl get-default`, container runtime support, and GPU hardware accelerators — CUDA via `/dev/nvidia*` / PCI `0x10de`, Vulkan physical GPUs via `vulkaninfo` / DRM render nodes. The resulting facts (`has_cuda_device`, `has_vulkan_device`) report GPU availability to interested consumers; transcribe.cpp is built by the opt-in standalone [`playbooks/transcribe-cpp.yml`](../playbooks/transcribe-cpp.yml) playbook, which runs its own probes and honors these exported facts when invoked. Every role then executes frontloaded fail-fast assertions (`tasks/assert.yml`: platform compatibility, package managers, effective root permissions `id -u == 0`, identity prerequisites), targeted or skipped via `--tags assert` / `--skip-tags assert` or gated individually via `<role>_assert_enabled: true/false`.
+The system play probes before it mutates: KVM virtualization via `/dev/kvm`, the graphical display target via `systemctl get-default`, container runtime support, and GPU hardware accelerators — CUDA via `/dev/nvidia*` / PCI `0x10de`, Vulkan physical GPUs via `vulkaninfo` / DRM render nodes. The resulting facts (`has_cuda_device`, `has_vulkan_device`) report GPU availability to interested consumers. Every role then executes frontloaded fail-fast assertions (`tasks/assert.yml`: platform compatibility, package managers, effective root permissions `id -u == 0`, identity prerequisites), targeted or skipped via `--tags assert` / `--skip-tags assert` or gated individually via `<role>_assert_enabled: true/false`.
 
 Desktop convergence is opt-in through the `desktop_environment` SSOT: it defaults to `none` (headless) in `inventory/group_vars/all.yml`, and `auto_enable_desktop` is derived from `desktop_environment`/`desktop_environments` during pre-flight. Select a desktop with `-e desktop_environment=gnome|cosmic|sway`. There is no single desktop role — the desktop play dispatches the `theme`, `gnome`, `cosmic`, and `sway` roles based on the selection. Every pre-flight probe and post-flight assessment runs with `check_mode: false`, and the play closes with a reboot assessment — `needs-restarting -r` (EL/Fedora) and `/var/run/reboot-required` (Debian) — reported as a formatted status summary.
 
@@ -178,9 +178,6 @@ Desktop convergence is opt-in through the `desktop_environment` SSOT: it default
 ```bash
 # Pull and apply system configuration (root privileged)
 sudo ansible-pull -U https://gitlab.com/syncopatedX/workstation.git --tags system local.yml
-
-# Pull and apply user space configuration (unprivileged)
-ansible-pull -U https://gitlab.com/syncopatedX/workstation.git --tags user local.yml
 
 # Dry-run check mode across all plays
 sudo ansible-pull -U https://gitlab.com/syncopatedX/workstation.git --check local.yml
@@ -222,10 +219,10 @@ Use [`playbooks/workstation.yml`](../playbooks/workstation.yml) for remote orche
 | 6 | Desktop Environments and Login Manager (`desktop.yml`) | `theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT (defaults `none` — headless) |
 | 7 | Host Tools (`tools.yml`) | `tools` role: VS Code, input-remapper |
 | 8 | System Flatpaks and Flathub (`flatpak.yml`) | Opt-in — gated on `tools_install_flatpaks` (default `false`) |
-| 9 | User Workstation Setup (`user.yml`) | `user` role, runs as the unprivileged workstation user (`become_user: {{ user.name }}`), after Host Tools so user-space toolchains build against freshly installed system packages |
-| 10 | Two-Stage Firstboot Suite (`firstboot.yml`) | **Disabled by default** — gated on `firstboot_enabled` |
-| 11 | AI Review & Terminal Multiplexer (opt-in) | `herdr`/`plannotator`, gated on `herdr_enabled`/`plannotator_enabled`, tagged `ai-review` |
-| 12 | Software KVM Sharing (rkvm, opt-in) | `rkvm` role, gated on `rkvm_enabled | default(false)` and `rkvm_mode != 'none'` |
+| 9 | Two-Stage Firstboot Suite (`firstboot.yml`) | **Disabled by default** — gated on `firstboot_enabled` |
+| 10 | AI Review & Terminal Multiplexer (opt-in) | `herdr`/`plannotator`, gated on `herdr_enabled`/`plannotator_enabled`, tagged `ai-review` |
+| 11 | Software KVM Sharing (rkvm, opt-in) | `rkvm` role, gated on `rkvm_enabled | default(false)` and `rkvm_mode != 'none'` |
+| 12 | Post-flight Ansible Backup Cleanup (opt-in) | `tasks/cleanup_backups.yml`, gated on `cleanup=true` (default `false`), tagged `cleanup` |
 | 13 | Post-flight reboot check (`reboot-check.yml`) | Reboot assessment and verification summary |
 
 ```bash
@@ -239,7 +236,7 @@ ansible-playbook playbooks/workstation.yml -K --check
 ansible-playbook playbooks/workstation.yml -K --tags assert --check
 ```
 
-Every role carries a primary tag for Tag-as-Select filtering. The current vocabulary: `assert`, `always`, `base`, `cis`, `cli-tools`, `dev-tools`, `system`, `repositories`, `desktop`, `theme`, `gnome`, `cosmic`, `sway`, `tools`, `flatpak`, `user`, `firstboot`, `ai-review`, `rkvm`, `gpu`, `networking`, `containerd`, `libvirt`, `tuning`, `transcribe`, `nas`, `tts`, `hardware`.
+Every role carries a primary tag for Tag-as-Select filtering. The current vocabulary: `assert`, `always`, `base`, `cis`, `cli-tools`, `dev-tools`, `system`, `repositories`, `desktop`, `theme`, `gnome`, `cosmic`, `sway`, `tools`, `flatpak`, `firstboot`, `ai-review`, `rkvm`, `gpu`, `networking`, `containerd`, `libvirt`, `tuning`, `nas`, `cleanup`, `hardware`.
 
 ### Workflow C: Local Virtualization Testing (`Vagrantfile`)
 

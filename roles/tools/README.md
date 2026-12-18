@@ -1,8 +1,8 @@
 # Ansible Role: tools
 
-Provisions host-level graphical desktop utilities — Visual Studio Code (real opt-in), system management Flatpaks, and hardware key remapping (`input-remapper`) — across Fedora and Enterprise Linux (AlmaLinux, Rocky Linux).
+Provisions host-level CLI utilities (`gitflow`, `inxi`, `yadm`) and graphical desktop utilities — Visual Studio Code (real opt-in), Electron secret store configuration, and hardware key remapping (`input-remapper`) — across Fedora and Enterprise Linux (AlmaLinux, Rocky Linux).
 
-Coding agent CLIs are provisioned by the standalone playbooks in [`playbooks/agent-harness/`](../../playbooks/agent-harness/). transcribe.cpp (Whisper transcription CLI) is built by the standalone [`playbooks/transcribe-cpp.yml`](../../playbooks/transcribe-cpp.yml) playbook.
+Coding agent CLIs are provisioned by the standalone playbooks in [`playbooks/agent-harness/`](../../playbooks/agent-harness/), and system Flatpaks are managed by [`playbooks/flatpak.yml`](../../playbooks/flatpak.yml).
 
 ---
 
@@ -23,7 +23,7 @@ It establishes a strict boundary separating binary installation from user config
 |                      Layer 1: roles/tools (Ansible)                      |
 |   - Developer IDEs & Graphical Tools (gated by tools_install_gui_apps): |
 |       * Visual Studio Code (Native DNF RPM or Flatpak, opt-in)           |
-|       * System-scoped Flatpaks & Flathub Remote                          |
+|       * Electron Secret Store Configuration                              |
 |       * Hardware Key Remapping Service (input-remapper daemon)           |
 +--------------------------------------------------------------------------+
                                     |
@@ -41,11 +41,11 @@ It establishes a strict boundary separating binary installation from user config
 The role adheres strictly to the **15 Ansible Design Patterns** established for this repository:
 
 1. **Task Dispatcher Pattern**: `tasks/main.yml` dispatches the shared utility package set from the b08x/syncopated COPR and modular GUI installers gated by explicit boolean feature flags (`tools_install_*`).
-2. **GUI Availability Gating**: Graphical desktop tools (VS Code, system Flatpaks, input-remapper) are gated on `tools_install_gui_apps: "{{ auto_enable_desktop | default((desktop_environment | default('none')) != 'none') | bool }}"`. Headless systems automatically skip graphical installations.
+2. **GUI Availability Gating**: Graphical desktop tools (VS Code, Electron secret store, input-remapper) are gated on `tools_install_gui_apps`. Headless systems automatically skip graphical installations.
 3. **Real Opt-In Flip**: VS Code installs only when BOTH `tools_install_gui_apps` is true AND `tools_vscode_install_method` is `'rpm'` or `'flatpak'`; the latter defaults to `'none'` so the IDE is a deliberate choice, never a side effect.
 4. **Idempotency Stat Guards & Check-Mode Safety**: Every installer performs a preliminary stat check or binary probe to bypass redundant work on converged hosts. Probe commands (`which code`) declare `check_mode: false` and defensive filters (`rc | default(1)`).
 5. **Handler Notification Pattern**: Changes to service unit files (`input-remapper.service`) notify `Daemon reload` (`systemd daemon_reload: true`).
-6. **Tag-as-Select Pattern**: Every task is tagged with domain tags (`tools`, `system`) and dedicated tool tags (`vscode`, `flathub`, `flatpaks`, `input-remapper`).
+6. **Tag-as-Select Pattern**: Every task is tagged with domain tags (`tools`, `system`) and dedicated tool tags (`vscode`, `secret-store`, `input-remapper`).
 7. **Two-Tier Variable Scoping**: Clean separation between Tier 1 host identity variables (`user.name`, `user.home`) and Tier 2 namespaced role variables (`tools_*`).
 8. **Pre-flight Assertion Pattern**: Frontloads prerequisite validation (`tasks/assert.yml`) to fail fast when prerequisites (OS family, effective root privileges) are missing or misconfigured.
 
@@ -53,15 +53,14 @@ The role adheres strictly to the **15 Ansible Design Patterns** established for 
 
 ## Core Components
 
-### 1. Visual Studio Code (`tasks/vscode.yml`) — opt-in
+### 1. Visual Studio Code (`tasks/desktop/vscode.yml`) — opt-in
 - Installs only when `tools_vscode_install_method` is `'rpm'` or `'flatpak'` (default `'none'`) AND `tools_install_gui_apps` is true.
 - Configures Microsoft's official yum repository and GPG signing key (`https://packages.microsoft.com/keys/microsoft.asc`) when `tools_vscode_install_method == 'rpm'`.
 - Supports native RPM installation (`tools_vscode_install_method: "rpm"`) or Flatpak distribution (`tools_vscode_install_method: "flatpak"`).
 
-### 2. System Flatpaks & Flathub Remote (`tasks/flatpak.yml`)
-- Configures the official Flathub remote repository (`https://dl.flathub.org/repo/flathub.flatpakrepo`) under system scope (`method: system`).
-- Deploys administrative, utility, and creative Flatpak applications defined in `tools_system_flatpaks`.
-- Gated by `tools_install_gui_apps` and `tools_install_flatpaks`.
+### 2. Electron Secret Store (`tasks/desktop/secret-store.yml`)
+- Configures the Electron/Chromium password store (`tools_electron_password_store`, default `gnome-libsecret`) for non-GNOME/KDE desktops such as Sway.
+- Gated by `tools_install_gui_apps` and `tools_configure_secret_store`.
 
 ### 3. Hardware Key Remapper (`tasks/packages.yml`)
 - Installs the `input-remapper` package from the b08x/syncopated COPR.
@@ -89,8 +88,8 @@ The `gitflow`, `inxi`, `yadm`, and `input-remapper` RPMs are installed together 
 | `tools_install_gui_apps` | `{{ auto_enable_desktop \| default((desktop_environment \| default('none')) != 'none') \| bool }}` | Master gate for graphical desktop applications. |
 | `tools_vscode_install_method` | `"none"` | Visual Studio Code installation method (`"none"`, `"rpm"`, or `"flatpak"`). |
 | `tools_vscode_force_install` | `false` | When true, forces installation even if `code` binary is present. |
-| `tools_install_flatpaks` | `{{ tools_install_gui_apps \| default(false) \| bool }}` | Enable/disable Flatpak package and system Flatpaks. |
-| `tools_system_flatpaks` | *(17 packages)* | System Flatpak application IDs to install. |
+| `tools_configure_secret_store` | `{{ tools_install_gui_apps \| default(false) \| bool }}` | Enable/disable Electron/Chromium secret store configuration. |
+| `tools_electron_password_store` | `"gnome-libsecret"` | Password store backend passed to Electron/Chromium flags. |
 | `tools_install_input_remapper` | `{{ tools_install_gui_apps \| default(false) \| bool }}` | Enable/disable input-remapper service configuration. |
 
 ---
@@ -111,8 +110,7 @@ The `gitflow`, `inxi`, `yadm`, and `input-remapper` RPMs are installed together 
 | `assert` | Validation | Executes pre-flight assertion tasks. |
 | `system` | Playbook | System configuration group tag shared across system provisioning roles. |
 | `vscode` | Feature | Runs only Visual Studio Code installation tasks. |
-| `flathub` | Feature | Ensures system Flathub remote repository is configured. |
-| `flatpaks` | Feature | Deploys system Flatpak applications. |
+| `secret-store` | Feature | Configures Electron/Chromium secret store flags. |
 | `input-remapper` | Feature | Builds and configures input-remapper systemd daemon. |
 | `always` | System | Preamble debug logging. |
 

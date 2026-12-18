@@ -38,8 +38,8 @@ see [`failure-points.md`](failure-points.md).
 |  - Host-level RPMs (sox, tesseract-devel, yad, wl-clipboard) via DNF5    |
 |  - Hardware acceleration & GPU drivers (CUDA, Vulkan, Intel oneAPI)      |
 |  - System Flatpaks (ExtensionManager, Flatseal, Warehouse, BoxBuddy)     |
-|  - System CLI binaries (/usr/local/bin/transcribe, /usr/local/bin/inxi)  |
-|  - User toolchains (~/.bun/bin, ~/.local/go, ~/.cargo) via roles/user    |
+|  - System CLI binaries (/usr/local/bin/git-flow, /usr/local/bin/inxi)    |
+|  - System dev toolchains (dev-tools.yml) & user Cargo crates (cargo.yml) |
 |  - System services (sshd, zram, libvirtd) with seat-aware handlers       |
 +--------------------------------------------------------------------------+
                                     |
@@ -70,7 +70,7 @@ See [`bootstrap.md`](bootstrap.md) for the end-to-end bare-metal lifecycle.
 
 ## Role Inventory
 
-All 17 roles live directly in `roles/`. Desktop-environment provisioning is
+All 15 roles live directly in `roles/`. Desktop-environment provisioning is
 dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` |
 `cosmic` | `sway`): `theme` provides shared styling, and `gnome`, `cosmic`, and
 `sway` converge their respective desktop stacks.
@@ -91,9 +91,7 @@ dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` |
 | `sway` | Sway/SwayFX Wayland compositor, greetd, Eww widgets |
 | `theme` | Yaru GTK/icon themes and Qt5/Qt6/GTK toolkit runtimes |
 | `tools` | System developer utilities, IDEs (VS Code), Flatpaks, input-remapper |
-| `tts` | Reserved hook for local speech pipelines — assertion scaffold only; the Whisper CLI is built by the standalone opt-in `playbooks/transcribe-cpp.yml` |
 | `tuning` | Real-time audio sysctl, custom `tuned` CPU profiles, reboot-safe ZRAM swap |
-| `user` | Unprivileged user space: uv, bun, Go, cargo toolchains, GNOME/VS Code extensions |
 
 The `gpu` role enforces Negativo-17 provider mutual exclusion: the preflight in
 `roles/gpu/tasks/assert.yml` fails when more than one NVIDIA driver provider
@@ -226,15 +224,15 @@ workstation/
 │   ├── base.yml               # System baseline
 │   ├── system.yml             # System play: tuning, gpu, networking, containerd, libvirt
 │   ├── desktop.yml            # Desktop play: theme, gnome, cosmic, sway (desktop_environment SSOT)
-│   ├── tools.yml / user.yml   # Tools and user plays
+│   ├── tools.yml              # Host tools play
 │   ├── cli-tools.yml / dev-tools.yml / flatpak.yml
 │   ├── firstboot.yml / reboot-check.yml
 │   ├── repositories.yml / nvidia.yml / rkvm.yml
-│   ├── nas.yml / tts.yml / transcribe-cpp.yml / cargo.yml
+│   ├── nas.yml / cargo.yml
 │   ├── agent-harness/         # Agent CLI provisioning (claude, antigravity, crush, opencode, ...)
 │   ├── tasks/                 # Shared task includes (desktop/, firstboot/, repositories/, hardware probes)
 │   └── vars/                  # Distro package lists (cli_tools_*, dev_tools_*)
-├── roles/                     # The 17 roles listed above
+├── roles/                     # The 15 roles listed above
 ├── files/
 │   └── firstboot/             # Firstboot scripts and desktop entries
 ├── inventory/
@@ -275,11 +273,12 @@ definition, core compiler toolchains, virtualization and container runtimes, sys
 and the core kernel—and is built, never mutated.
 
 **Ansible (Layer 1) is the machine.** It owns host-level RPMs, hardware acceleration and GPU drivers
-(CUDA, Vulkan, Intel oneAPI), system Flatpaks, system CLI binaries (`/usr/local/bin/transcribe`), and
-system services (`sshd`, `zram`, `libvirtd`). Its unprivileged user-space half lives in
-[`roles/user`](../roles/user), which owns user toolchains: bun (`~/.bun/bin/bun`), the Go toolchain
-(`~/.local/go`), and cargo crates (`~/.cargo/bin`)—idempotent by contract, so a re-run against a converged
-host reports zero changes.
+(CUDA, Vulkan, Intel oneAPI), system Flatpaks, system CLI binaries (`/usr/local/bin/inxi`,
+`/usr/local/bin/git-flow`), system services (`sshd`, `zram`, `libvirtd`), and system development
+toolchains (`golang` via [`playbooks/dev-tools.yml`](../playbooks/dev-tools.yml)). Unprivileged user
+Cargo crates (`~/.cargo/bin`) are provisioned by the standalone
+[`playbooks/cargo.yml`](../playbooks/cargo.yml) playbook—idempotent by contract, so a re-run against
+a converged host reports zero changes.
 
 **Yadm (Layer 2) is the user.** It owns `$HOME`: dotfiles and Jinja2 config templates, shell env sourcing
 for user toolchains (`~/.zshenv` sources `~/.cargo/env`), user Ruby gems via rbenv, user-space Flatpaks,
@@ -308,8 +307,9 @@ user customizations.
 
 ### 3. Separation of Binaries and Dotfiles
 System and toolchain binaries belong in `/usr/local/bin` (provisioned by Ansible) or
-`$HOME/.local/bin` / `$HOME/.cargo/bin` / `$HOME/.bun/bin` (provisioned by the unprivileged [`roles/user`](../roles/user)
-toolchain tasks). Shell environments, aliases, and shell initialization belong strictly to Yadm dotfiles (`.zshrc##template.j2`).
+`$HOME/.local/bin` / `$HOME/.cargo/bin` (with Cargo crates provisioned by
+[`playbooks/cargo.yml`](../playbooks/cargo.yml)). Shell environments, aliases, and shell initialization
+belong strictly to Yadm dotfiles (`.zshrc##template.j2`).
 
 ### 4. Fail-Fast Preconditions and Check-Mode Safety
 Every Ansible role frontloads assertions in `tasks/assert.yml` to fail fast (< 1s) when runtime invariants are violated:
@@ -344,12 +344,11 @@ has exactly one row, and the row is the owner.
 | :--- | :--- | :--- | :--- | :--- |
 | **Base RPM Packages** | OSBuild | `osbuild` / `bootc` | `kernel`, `podman`, `gcc`, `glibc`, `cosmic-desktop` | Immutable appliance foundations. Baked at build time with DNF/DNF5 package management. |
 | **Host RPM Packages** | Ansible | `ansible.builtin.dnf` (DNF / DNF5 validated) | `sox`, `tesseract-devel`, `yad`, `wl-clipboard`, `@gnome-desktop`, `@cosmic-desktop` | Dynamic host capabilities, desktop environments (GNOME & COSMIC), hardware dev libraries. Validated on DNF5 (Fedora 44) and DNF (AlmaLinux 10 / Rocky Linux 10). |
-| **System Binaries** | Ansible | [`roles/tools`](../roles/tools) (`inxi`, `gitflow-avh`), [`playbooks/transcribe-cpp.yml`](../playbooks/transcribe-cpp.yml) (`transcribe`) | `/usr/local/bin/transcribe`, `/usr/local/bin/git-flow`, `/usr/local/bin/inxi` | Globally shared utilities requiring compilation or system-wide drop. `transcribe` is built by its opt-in standalone playbook, gated on CUDA/Vulkan GPU hardware presence. `bun` is in user space (`~/.bun/bin/bun`, owned by [`roles/user`](../roles/user)). |
+| **System Binaries** | Ansible | [`roles/tools`](../roles/tools) (`inxi`, `gitflow-avh`) | `/usr/local/bin/git-flow`, `/usr/local/bin/inxi` | Globally shared utilities requiring system-wide installation. |
 | **GPU Vendor Stacks** | Ansible | [`roles/gpu`](../roles/gpu) | `intel-oneapi-*` pinned MKL/compiler set, `akmod-nvidia`, `nvidia-driver-*`, `cuda`/`cuda-devel`, `nvidia-container-toolkit` + CDI service | Optional per-host stacks gated by Tier 2 `gpu_install_intel_oneapi` / `gpu_install_nvidia`; tools and hardware probes only. |
 | **System Flatpaks** | Ansible | [`playbooks/flatpak.yml`](../playbooks/flatpak.yml) | `ExtensionManager`, `Flatseal`, `Warehouse`, `BoxBuddy` | System-wide utility and administration GUI applications. |
 | **User Flatpaks** | Yadm | `yadm/bootstrap.d/80-install-user-flatpaks.sh` | `Obsidian`, `Typora`, `Audacity`, `freac`, `Helvum`, `Podman Desktop`, `DBeaver` | User productivity, authoring, and media creation applications installed per-user. |
-| **User Rust / Cargo** | Ansible + Yadm | [`roles/user`](../roles/user) (`tasks/cargo.yml`), Yadm (`bootstrap.d/20-cargo.sh` bootstrap fallback, `~/.cargo` env sourcing) | `bottom`, `choose`, `git-cliff`, `gping`, `ripgrep_all`, `sd`, `gitui`, `eza` | `roles/user` provisions crates with behavior parity from the yadm script (system-cargo-first with threshold, rustup fallback, DNF-preferred packages); the yadm script remains the bootstrap-time fallback. `~/.cargo/config.toml` and rc files stay Layer 2. |
-| **User Toolchains (bun, Go) & Extensions** | Ansible | [`roles/user`](../roles/user) (`bun`, `go`, `gnome-extensions`, `vscode-extensions`) | `~/.bun/bin/bun`, `~/.local/go` (+ `~/.local/bin` symlinks), GNOME Shell extensions, VS Code extensions | Unprivileged user-space toolchain decision trees and extension lists migrated from yadm bootstrap.d; shell PATH coverage owned by Layer 2 (`~/.zshrc`, `workstation_path_dirs`). |
+| **User Rust / Cargo** | Ansible + Yadm | [`playbooks/cargo.yml`](../playbooks/cargo.yml), Yadm (`bootstrap.d/20-cargo.sh` bootstrap fallback, `~/.cargo` env sourcing) | `bottom`, `choose`, `git-cliff`, `gping`, `ripgrep_all`, `sd`, `gitui`, `eza` | `playbooks/cargo.yml` provisions crates with behavior parity from the yadm script (system-cargo-first with threshold, rustup fallback, DNF-preferred packages); the yadm script remains the bootstrap-time fallback. `~/.cargo/config.toml` and rc files stay Layer 2. |
 | **User Ruby Gems** | Yadm | `yadm/bootstrap.d/01-ruby.sh` | `pry`, `solargraph`, `ruby-lsp`, `rubocop`, `bubblezone`, `huh`, `ntcharts` | User gemsets installed against rbenv Rubies in `~/.local/bin`. |
 | **Python Environments** | Ansible + Yadm | Ansible (binary), Yadm (environment) | `uv`, `python3.14` (Fedora 44) / `python3.12+` (EL 10) (Ansible); `UV_PYTHON_PREFERENCE="only-managed"` (Yadm) | Ansible installs system Python and uv runtimes; user dotfiles set shell resolution policies. |
 | **Coding Agents** | Ansible + Yadm | [`playbooks/agent-harness/`](../playbooks/agent-harness/) (binaries), Yadm (config) | CLI binaries (`agy`, `claude`, `crush`, `opencode`); configs via `~/.claude/`, `~/.config/crush/` | Ansible [`playbooks/agent-harness/`](../playbooks/agent-harness/) manages binaries; Yadm manages configs and shared skills. |

@@ -8,7 +8,7 @@ Optional host GPU compute stacks: the Intel oneAPI toolkit (pinned MKL/compiler 
 
 Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `gpu` role operates at **Layer 1 (Ansible Machine Orchestration)** to deploy vendor repositories, kernel driver packages, kernel command-line arguments, systemd services, and CDI container integration owned by the host.
 
-The role was carved out of `roles/tools` (which previously carried the Intel tasks) and extended with the NVIDIA stack ported from the sibling `osbuild` repository's `nvidia` blueprint component. It runs in the **System Configuration** play of `playbooks/workstation.yml`, after `base` (which exports `detected_gpu_vendor` with the `always` tag); the standalone `playbooks/transcribe-cpp.yml` probes for oneAPI and CUDA as a consumer, never an installer.
+The role was carved out of `roles/tools` (which previously carried the Intel tasks) and extended with the NVIDIA stack ported from the sibling `osbuild` repository's `nvidia` blueprint component. It runs in the **System Configuration** play of `playbooks/workstation.yml`, after `base` (which exports `detected_gpu_vendor` with the `always` tag).
 
 ```
 +--------------------------------------------------------------------------+
@@ -105,17 +105,18 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
   (`negativo17.org/repos/nvidia/fedora-<major>` / `epel-<major>` and the
   matching multimedia branches), and a managed priority/exclusion override
   drop-in `/etc/dnf/repos.override.d/90-negativo17-overrides.repo`
-  (priority=90 on Negativo 17, `[rpmfusion*]` section-glob excludepkgs for
+  (priority=80 on Negativo 17, `[rpmfusion*]` section-glob excludepkgs for
   `nvidia-* akmod-nvidia xorg-x11-drv-nvidia* ffmpeg* mpv* libdvdcss*
   gstreamer1-plugin*`). This reproduces the osbuild override drop-in
   (`nvidia.toml`,
   `osbuild/roles/osbuild/files/fedora/44/x86_64/components/nvidia.toml`)
   extended with a `[negativo17-multimedia]` priority section — the
-  `priority=90` values and the `[rpmfusion*]` excludepkgs line
+  `priority=80` values and the `[rpmfusion*]` excludepkgs line
   (`nvidia-* akmod-nvidia xorg-x11-drv-nvidia* ffmpeg* mpv* libdvdcss*
   gstreamer1-plugin*`) are byte-identical, with section names adapted to
-  this playbook's repo IDs — so dnf (priority 90 over 99) resolves driver
-  and codec packages from Negativo 17, never RPM Fusion.
+  this playbook's repo IDs — so dnf (priority 80 over RPM Fusion's 90 and
+  default 99) resolves driver and codec packages from Negativo 17, never RPM
+  Fusion.
 - **Posted per host**: the Negativo 17 NVIDIA packages start no NVIDIA
   service on hosts without a PCI display controller reporting vendor
   `0x10de` — the packages' own udev rules gate service start (upstream
@@ -266,8 +267,6 @@ Excerpt — the System Configuration play (`playbooks/workstation.yml`): the pla
     - role: gpu
       tags: ["gpu", "system"]
 ```
-
-The standalone [`playbooks/transcribe-cpp.yml`](../../playbooks/transcribe-cpp.yml) carries the transcribe.cpp oneAPI/CUDA probes (consumer only).
 
 ### 2. Standalone NVIDIA Playbook (`playbooks/nvidia.yml`)
 

@@ -61,17 +61,17 @@ The notes below aren't offered as best practices — they're patterns that kept 
 - **Equivalent spellings still break idempotency.** When a tool accepts `1`, `True`, and `yes` for the same setting, pick one representation and hold it.
 - **Automation scope is part of configuration.** Commits, service restarts, and host mutations require explicit human gates whether triggered by a script or an agent.
 
-To establish a baseline for generated task code rather than guessing at sprawl, all 131 task files are scored statically in [`ansible-metrics-readability.csv`](ansible-metrics-readability.csv) (notes in [`docs/archive/complexity-ledger.md`](docs/archive/complexity-ledger.md)).
+To establish a baseline for generated task code rather than guessing at sprawl, task readability metrics across the repository are summarized in [`docs/archive/complexity-ledger.md`](docs/archive/complexity-ledger.md).
 
 ## 🗺️ Index
 
 | Layer | Roles |
 | :---- | :---- |
-| Base system | [`cis`](roles/cis/) · [`tuning`](roles/tuning/README.md) · [`networking`](roles/networking/README.md) |
+| Base system | [`cis`](roles/cis/README.md) · [`tuning`](roles/tuning/README.md) · [`networking`](roles/networking/README.md) |
 | Containers & VMs | [`containerd`](roles/containerd/README.md) · [`libvirt`](roles/libvirt/README.md) |
 | Desktop | [`theme`](roles/theme/README.md) · [`gnome`](roles/gnome/README.md) · [`cosmic`](roles/cosmic/README.md) · [`sway`](roles/sway/README.md) |
-| Hardware & services | [`gpu`](roles/gpu/README.md) · [`nas`](roles/nas/README.md) · [`tts`](roles/tts/README.md) |
-| Tools | [`tools`](roles/tools/README.md) |
+| Hardware & services | [`gpu`](roles/gpu/README.md) · [`nas`](roles/nas/README.md) · [`rkvm`](roles/rkvm/README.md) |
+| Tools | [`tools`](roles/tools/README.md) · [`herdr`](roles/herdr/README.md) · [`plannotator`](roles/plannotator/README.md) |
 
 Fifteen roles under [`roles/`](roles/), each with its own `tasks/assert.yml` pre-flight check. Primary entry points are [`local.yml`](local.yml) and [`playbooks/workstation.yml`](playbooks/workstation.yml); the full matrix and playbook notes are archived in [`docs/archive/role-table.md`](docs/archive/role-table.md) and [`docs/archive/architecture-notes.md`](docs/archive/architecture-notes.md).
 

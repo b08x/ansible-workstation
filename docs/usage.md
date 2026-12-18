@@ -57,21 +57,18 @@ ansible-playbook playbooks/workstation.yml --tags "theme,gnome,cosmic,sway"
 repositories, base + CIS hardening, CLI tools, dev toolchains, system
 (`tuning`, `gpu`, `networking`, `containerd`, `libvirt`), desktop
 (`theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT), host
-tools, opt-in system Flatpaks, user setup, the default-disabled firstboot
-suite, opt-in `ai-review` and `rkvm` plays, and the post-flight reboot check.
-The full play table is in [`bootstrap.md`](bootstrap.md).
+tools, opt-in system Flatpaks, the default-disabled firstboot suite, opt-in
+`ai-review` and `rkvm` plays, opt-in post-flight backup cleanup (`cleanup=true`),
+and the post-flight reboot check. The full play table is in
+[`bootstrap.md`](bootstrap.md).
 
 ## Stay Converged
 
 On a machine already under management, converge from the repository itself:
-pull-based, root for the system layer, unprivileged for the user layer.
 
 ```bash
 # System layer (root)
 ansible-pull -U <repo-url> --tags system local.yml
-
-# User layer (unprivileged)
-ansible-pull -U <repo-url> --tags user local.yml
 
 # Or directly
 ansible-playbook local.yml
@@ -113,7 +110,6 @@ These subsystems are off by default. Enable each with the listed command.
 | [`playbooks/rkvm.yml`](../playbooks/rkvm.yml) | Software KVM sharing between hosts | `ansible-playbook playbooks/rkvm.yml -e rkvm_mode=server` (or `client`) |
 | [`playbooks/agent-harness/ai-review.yml`](../playbooks/agent-harness/ai-review.yml) | herdr terminal multiplexer and plannotator | `ansible-playbook playbooks/agent-harness/ai-review.yml -e herdr_enabled=true` (or `plannotator_enabled=true`) |
 | [`playbooks/flatpak.yml`](../playbooks/flatpak.yml) | Flathub and system Flatpaks | `ansible-playbook playbooks/flatpak.yml -e tools_install_flatpaks=true` |
-| [`playbooks/transcribe-cpp.yml`](../playbooks/transcribe-cpp.yml) | Build the transcribe.cpp (Whisper) transcription CLI | `ansible-playbook playbooks/transcribe-cpp.yml` |
 | [`playbooks/reboot-check.yml`](../playbooks/reboot-check.yml) | Post-flight reboot assessment and verification summary | `ansible-playbook playbooks/reboot-check.yml` |
 
 For the per-agent coding CLI playbooks (Claude, Codex, Mistral Vibe, and

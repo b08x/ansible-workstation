@@ -16,7 +16,7 @@ the parenthesized *(Failure point N)* citations refer to its numbered entries.
 - **Tier 2 (Role Scope)**: Variables in role `defaults/`, `vars/`, and public
   role interfaces must be role-prefixed (`<role>_*`) — live examples:
   `tuning_cpupower_governor`, `cis_auditd_max_log_file`, `gpu_install_nvidia`,
-  `user_bun_dest`. *(Failure point 12, 18)*
+  `tools_vscode_install_method`. *(Failure point 12, 18)*
 - **Task Registrations & Internal State**: Variables from `register:` and private
   internal facts must be role-prefixed with a leading underscore (`_<role>_*`) —
   registered variables have global host scope. Session handlers in `roles/gnome`
@@ -104,8 +104,8 @@ overwriting the other — is the canonical case. *(Failure point 2)*
 
 Re-running a playbook against a converged host reports zero changes. Presence
 checks skip redundant installs, and every skip-if-present guard ships with a
-matching `*_force_install` override variable — `user_bun_force_install`,
-`theme_force_install`, and `tools_yadm_force_install` are live examples.
+matching `*_force_install` override variable — `tools_vscode_force_install`,
+`theme_force_install`, and `herdr_force_install` are live examples.
 *(Failure points 8, 10)*
 
 ## Operating Principles

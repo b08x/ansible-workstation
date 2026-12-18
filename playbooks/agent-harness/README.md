@@ -7,8 +7,8 @@ one you want, when you want it.
 
 All seven plays target the `workstations` group, run with `become: false` as
 the unprivileged connection user, and gather facts explicitly in `pre_tasks`
-(same shape as `playbooks/tts.yml`) so cached root-gathered facts never leak
-in via the jsonfile fact cache.
+(with `gather_facts: false` at the play level) so cached root-gathered facts
+never leak in via the jsonfile fact cache.
 
 ## Claude Code
 
@@ -18,16 +18,16 @@ ansible-playbook playbooks/agent-harness/claude.yml
 
 | Variable | Default | Description |
 |---|---|---|
-| `claude_user` | `{{ user.name \| default(ansible_user_id) }}` | Target user. Only effective when set to the connection user (see note below). |
-| `claude_user_home` | `{{ user.home \| default(ansible_env.HOME) }}` | Home directory of the target user. |
+| `claude_user` | `{{ user.name \| default(ansible_facts['user_id']) }}` | Target user. Only effective when set to the connection user (see note below). |
+| `claude_user_home` | `{{ user.home \| default(ansible_facts['env'].HOME) }}` | Home directory of the target user. |
 | `claude_local_bin` | `{{ claude_user_home }}/.local/bin` | User binary directory for the `claude` binary. |
 | `claude_npm_package` | `@anthropic-ai/claude-code` | npm package installed via the user prefix. |
 | `claude_force_install` | `false` | Reinstall even if the `claude` binary already exists. |
 
 - **Tags**: `claude`, `agents` (plus `assert` + `always` on the pre-flight checks, so
   `--tags assert` runs the pre-flight only).
-- **Prerequisites**: npm — installed by `playbooks/dev-tools.yml`
-  runtimes). The play fails fast in `pre_tasks` with a clear message when
+- **Prerequisites**: npm — installed by `playbooks/dev-tools.yml`.
+  The play fails fast in `pre_tasks` with a clear message when
   npm is absent and the binary is not yet installed (or
   `claude_force_install: true`).
 
@@ -39,16 +39,16 @@ ansible-playbook playbooks/agent-harness/opencode.yml
 
 | Variable | Default | Description |
 |---|---|---|
-| `opencode_user` | `{{ user.name \| default(ansible_user_id) }}` | Target user. Only effective when set to the connection user (see note below). |
-| `opencode_user_home` | `{{ user.home \| default(ansible_env.HOME) }}` | Home directory of the target user. |
+| `opencode_user` | `{{ user.name \| default(ansible_facts['user_id']) }}` | Target user. Only effective when set to the connection user (see note below). |
+| `opencode_user_home` | `{{ user.home \| default(ansible_facts['env'].HOME) }}` | Home directory of the target user. |
 | `opencode_local_bin` | `{{ opencode_user_home }}/.local/bin` | User binary directory for the `opencode` binary. |
 | `opencode_npm_package` | `opencode-ai` | npm package installed via the user prefix. |
 | `opencode_force_install` | `false` | Reinstall even if the `opencode` binary already exists. |
 
 - **Tags**: `opencode`, `agents` (plus `assert` + `always` on the pre-flight checks, so
   `--tags assert` runs the pre-flight only).
-- **Prerequisites**: npm — installed by `playbooks/dev-tools.yml`
-  runtimes). The play fails fast in `pre_tasks` with a clear message when
+- **Prerequisites**: npm — installed by `playbooks/dev-tools.yml`.
+  The play fails fast in `pre_tasks` with a clear message when
   npm is absent and the binary is not yet installed (or
   `opencode_force_install: true`).
 
@@ -60,8 +60,8 @@ ansible-playbook playbooks/agent-harness/crush.yml
 
 | Variable | Default | Description |
 |---|---|---|
-| `crush_user` | `{{ user.name \| default(ansible_user_id) }}` | Target user. Only effective when set to the connection user (see note below). |
-| `crush_user_home` | `{{ user.home \| default(ansible_env.HOME) }}` | Home directory of the target user. |
+| `crush_user` | `{{ user.name \| default(ansible_facts['user_id']) }}` | Target user. Only effective when set to the connection user (see note below). |
+| `crush_user_home` | `{{ user.home \| default(ansible_facts['env'].HOME) }}` | Home directory of the target user. |
 | `crush_local_bin` | `{{ crush_user_home }}/.local/bin` | User binary directory for the `crush` symlink. |
 | `crush_go_bin` | `{{ crush_user_home }}/go/bin` | Go binary directory holding the compiled `crush` binary. |
 | `crush_go_package` | `github.com/charmbracelet/crush@latest` | Go module compiled via `go install`. |
@@ -69,8 +69,8 @@ ansible-playbook playbooks/agent-harness/crush.yml
 
 - **Tags**: `crush`, `agents` (plus `assert` + `always` on the pre-flight checks, so
   `--tags assert` runs the pre-flight only).
-- **Prerequisites**: Go — provisioned by the `tools` role
-  (`ansible-playbook playbooks/workstation.yml --tags go`). The play fails
+- **Prerequisites**: Go (`golang`) — provisioned by `playbooks/dev-tools.yml`
+  (`ansible-playbook playbooks/dev-tools.yml`). The play fails
   fast in `pre_tasks` with a clear message when `go` is absent and `crush`
   is not yet installed (or `crush_force_install: true`).
 
@@ -86,8 +86,8 @@ ansible-playbook playbooks/agent-harness/antigravity.yml -e antigravity_install_
 
 | Variable | Default | Description |
 |---|---|---|
-| `antigravity_user` | `{{ user.name \| default(ansible_user_id) }}` | Target user. Only effective when set to the connection user (see note below). |
-| `antigravity_user_home` | `{{ user.home \| default(ansible_env.HOME) }}` | Home directory of the target user. |
+| `antigravity_user` | `{{ user.name \| default(ansible_facts['user_id']) }}` | Target user. Only effective when set to the connection user (see note below). |
+| `antigravity_user_home` | `{{ user.home \| default(ansible_facts['env'].HOME) }}` | Home directory of the target user. |
 | `antigravity_local_bin` | `{{ antigravity_user_home }}/.local/bin` | User binary directory for the `agy` CLI. |
 | `antigravity_install_url` | `https://antigravity.google/cli/install.sh` | URL of the `agy` CLI install script. |
 | `antigravity_force_install` | `false` | Re-run the CLI install script even if `agy` already exists. |
@@ -113,8 +113,8 @@ ansible-playbook playbooks/agent-harness/codex.yml
 
 | Variable | Default | Description |
 |---|---|---|
-| `codex_user` | `{{ user.name \| default(ansible_user_id) }}` | Target user. Only effective when set to the connection user (see note below). |
-| `codex_user_home` | `{{ user.home \| default(ansible_env.HOME) }}` | Home directory of the target user. |
+| `codex_user` | `{{ user.name \| default(ansible_facts['user_id']) }}` | Target user. Only effective when set to the connection user (see note below). |
+| `codex_user_home` | `{{ user.home \| default(ansible_facts['env'].HOME) }}` | Home directory of the target user. |
 | `codex_local_bin` | `{{ codex_user_home }}/.local/bin` | User binary directory for the `codex` binary. |
 | `codex_install_url` | `https://chatgpt.com/codex/install.sh` | URL of the Codex CLI install script. |
 | `codex_force_install` | `false` | Reinstall even if the `codex` binary already exists. |
@@ -133,8 +133,8 @@ ansible-playbook playbooks/agent-harness/mistral-vibe.yml
 
 | Variable | Default | Description |
 |---|---|---|
-| `mistral_vibe_user` | `{{ user.name \| default(ansible_user_id) }}` | Target user. Only effective when set to the connection user (see note below). |
-| `mistral_vibe_user_home` | `{{ user.home \| default(ansible_env.HOME) }}` | Home directory of the target user. |
+| `mistral_vibe_user` | `{{ user.name \| default(ansible_facts['user_id']) }}` | Target user. Only effective when set to the connection user (see note below). |
+| `mistral_vibe_user_home` | `{{ user.home \| default(ansible_facts['env'].HOME) }}` | Home directory of the target user. |
 | `mistral_vibe_local_bin` | `{{ mistral_vibe_user_home }}/.local/bin` | User binary directory for the `vibe` binary. |
 | `mistral_vibe_install_url` | `https://mistral.ai/vibe/install.sh` | URL of the Mistral Vibe install script. |
 | `mistral_vibe_force_install` | `false` | Reinstall even if the `vibe` binary already exists. |
@@ -153,8 +153,8 @@ ansible-playbook playbooks/agent-harness/hermes.yml
 
 | Variable | Default | Description |
 |---|---|---|
-| `hermes_user` | `{{ user.name \| default(ansible_user_id) }}` | Target user. Only effective when set to the connection user (see note below). |
-| `hermes_user_home` | `{{ user.home \| default(ansible_env.HOME) }}` | Home directory of the target user. |
+| `hermes_user` | `{{ user.name \| default(ansible_facts['user_id']) }}` | Target user. Only effective when set to the connection user (see note below). |
+| `hermes_user_home` | `{{ user.home \| default(ansible_facts['env'].HOME) }}` | Home directory of the target user. |
 | `hermes_local_bin` | `{{ hermes_user_home }}/.local/bin` | User binary directory for the `hermes` binary. |
 | `hermes_install_url` | `https://hermes-agent.nousresearch.com/install.sh` | URL of the Hermes Agent install script. |
 | `hermes_skip_browser` | `false` | Pass `--skip-browser` to the install script. |
