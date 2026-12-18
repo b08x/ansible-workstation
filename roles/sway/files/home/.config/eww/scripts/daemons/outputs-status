@@ -16,6 +16,7 @@ import time
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/eww-{os.getuid()}"
 NO_AUTOLAYOUT_FLAG = os.path.join(RUNTIME_DIR, "eww-outputs-no-autolayout")
 CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+PRIMARY_OUTPUT_FILE = os.path.join(CONFIG_HOME, "eww", "outputs-primary")
 OUTPUTS_CONF_DIR = os.path.join(CONFIG_HOME, "sway", "outputs")
 PREVIEW_W = 420
 PREVIEW_H = 120
@@ -24,6 +25,14 @@ PREVIEW_PAD = 10
 
 def auto_layout_enabled() -> bool:
     return not os.path.exists(NO_AUTOLAYOUT_FLAG)
+
+
+def read_primary_output() -> str:
+    try:
+        with open(PRIMARY_OUTPUT_FILE, "r", encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
 
 
 def parse_output_conf(conf_path: str, output_name: str) -> dict | None:
@@ -290,7 +299,7 @@ def build_payload(hotplug_message: str = "") -> dict:
                 "active": active,
                 "can_disable": active and active_count > 1,
                 "focused": focused,
-                "is_primary": active and rx == 0 and ry == 0,
+                "is_primary": False,
                 "scale": scale_str,
                 "transform": transform,
                 "mode": cur_mode_label,
@@ -307,6 +316,20 @@ def build_payload(hotplug_message: str = "") -> dict:
                 "modes": top_modes,
             }
         )
+
+    active_outputs = [o for o in outputs if o["active"]]
+    primary_name = ""
+    if active_outputs:
+        preferred = read_primary_output()
+        if preferred and any(o["name"] == preferred for o in active_outputs):
+            primary_name = preferred
+        else:
+            origin = next((o for o in active_outputs if o["x"] == 0 and o["y"] == 0), None)
+            focused_out = next((o for o in active_outputs if o["focused"]), None)
+            chosen = origin or focused_out or active_outputs[0]
+            primary_name = chosen["name"]
+    for o in outputs:
+        o["is_primary"] = o["active"] and o["name"] == primary_name
 
     compute_preview_rects(outputs)
 

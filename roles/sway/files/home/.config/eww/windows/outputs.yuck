@@ -139,7 +139,7 @@
                :text {out.active ? "${out.mode}  ·  pos (${out.position})  ·  ${out.scale}x" : "Disabled"}))
       (button :class "output-chip ${out.is_primary ? 'active' : ''}"
               :visible {out.active}
-              :tooltip "Set as primary display (0,0)"
+              :tooltip "Set as primary display"
               :onclick "~/.config/eww/scripts/output-control primary '${out.name}' &"
               {out.is_primary ? "★ Primary" : "Set Primary"})
       (button :class "output-toggle-btn ${out.active ? 'active' : ''}"
