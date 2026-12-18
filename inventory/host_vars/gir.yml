@@ -58,7 +58,6 @@ tuning_irqbalance_enabled: false
 theme_name: yaru
 
 tools_vscode_install_method: rpm
-user_install_vscode_extensions: true
 
 sway_font: "Hack:monospace 12"
 

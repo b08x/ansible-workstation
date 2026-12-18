@@ -2,7 +2,6 @@
 # Syncopated Workstation Local Provisioning Playbook
 # Intended for execution via ansible-pull or direct local convergence:
 #   ansible-pull -U <repo-url> --tags system local.yml
-#   ansible-pull -U <repo-url> --tags user local.yml
 #   ansible-playbook local.yml
 #
 # Adheres to the 15 Ansible Design Patterns (ansible-patterns-anti-patterns):
@@ -545,111 +544,7 @@
               - "============================================================"
 
 # ==============================================================================
-# Play 4: Syncopated Workstation User Provisioning (Unprivileged User Space)
-# ==============================================================================
-- name: Syncopated Workstation User Provisioning
-  hosts: "{{ target_hosts | default('all') }}"
-  become: true
-  become_user: "{{ _local_user }}"
-  gather_facts: false
-  vars:
-    _local_user: "{{ workstation_user | default(user.name | default('b08x')) }}"
-    _local_home: "{{ user.home | default('/home/' ~ _local_user) }}"
-  environment:
-    PATH: "{{ _local_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin:{{ ansible_facts['env'].PATH | default('') }}"
-  tags: ["user"]
-
-  pre_tasks:
-    - name: Announce local user provisioning start
-      ansible.builtin.debug:
-        msg: "Starting Syncopated workstation user provisioning for {{ _local_user }} on {{ inventory_hostname }}"
-      tags: ["user", "assert"]
-
-    - name: Probe for global group variables
-      ansible.builtin.stat:
-        path: "{{ playbook_dir }}/inventory/group_vars/all.yml"
-      register: _preflight_user_group_vars_stat
-      check_mode: false
-      tags: ["user", "assert"]
-
-    - name: Load global group variables if available
-      ansible.builtin.include_vars:
-        file: "{{ playbook_dir }}/inventory/group_vars/all.yml"
-      when: (_preflight_user_group_vars_stat.stat.exists | default(false)) and (user is not defined)
-      tags: ["user", "assert"]
-
-    # Mirror of the Play 1 osbuild-conf seeding (runs with --tags user too,
-    # when Play 1 is skipped entirely).
-    - name: Probe for the osbuild-baked workstation user conf
-      ansible.builtin.stat:
-        path: /etc/syncopated-user.conf
-      register: _preflight_syncopated_user_conf_stat
-      check_mode: false
-      tags: ["user", "assert", "firstboot"]
-
-    - name: Read the osbuild-baked workstation user conf when present
-      ansible.builtin.slurp:
-        src: /etc/syncopated-user.conf
-      register: _preflight_syncopated_user_conf
-      when: _preflight_syncopated_user_conf_stat.stat.exists | default(false)
-      check_mode: false
-      tags: ["user", "assert", "firstboot"]
-
-    - name: Seed the workstation user from the osbuild conf when it names one
-      ansible.builtin.set_fact:
-        workstation_user: "{{ _preflight_syncopated_user_conf_name }}"
-      when: _preflight_syncopated_user_conf_name | default('', true) | trim | length > 0
-      vars:
-        _preflight_syncopated_user_conf_name: >-
-          {{ (_preflight_syncopated_user_conf.content | default('')
-              | b64decode | regex_findall('(?m)^WORKSTATION_USER=(\S+)')
-              | first | default('', true)) | trim }}
-      tags: ["user", "assert", "firstboot"]
-
-    - name: Resolve unprivileged user account facts
-      ansible.builtin.set_fact:
-        workstation_user: "{{ user.name }}"
-      when: workstation_user is not defined
-      tags: ["user", "assert", "firstboot"]
-
-    - name: Ensure user dictionary is defined for user role
-      ansible.builtin.set_fact:
-        user: >-
-          {{
-            (user | default({}))
-            | combine({
-                'name': workstation_user,
-                'home': user.home | default('/home/' ~ workstation_user)
-              }, recursive=True)
-          }}
-      tags: ["user", "assert", "firstboot"]
-
-    - name: Gather facts as workstation user
-      ansible.builtin.setup:
-      become: true
-      become_user: "{{ workstation_user }}"
-      tags: ["user", "assert", "always"]
-
-  tasks:
-    - name: Execute user role
-      ansible.builtin.include_role:
-        name: user
-      tags: ["user", "assert"]
-
-  post_tasks:
-    - name: Display user provisioning completion summary
-      ansible.builtin.debug:
-        msg:
-          - "============================================================"
-          - "Syncopated Workstation User Provisioning Complete (ansible-pull)"
-          - "Host: {{ inventory_hostname }}"
-          - "User: {{ workstation_user }}"
-          - "Home: {{ user.home | default('/home/' ~ workstation_user) }}"
-          - "============================================================"
-      tags: ["user"]
-
-# ==============================================================================
-# Play 5: Two-Stage Firstboot Suite (Root Privileged)
+# Play 4: Two-Stage Firstboot Suite (Root Privileged)
 # ==============================================================================
 - name: Two-Stage Firstboot Suite
   ansible.builtin.import_playbook: playbooks/firstboot.yml
@@ -657,7 +552,7 @@
     firstboot_target_hosts: "{{ target_hosts | default('all') }}"
 
 # ==============================================================================
-# Play 6: AI Review & Terminal Multiplexer (Opt-in)
+# Play 5: AI Review & Terminal Multiplexer (Opt-in)
 # ==============================================================================
 - name: AI Review & Terminal Multiplexer
   hosts: "{{ target_hosts | default('all') }}"
@@ -677,7 +572,7 @@
       tags: ["ai-review", "plannotator", "assert"]
 
 # ==============================================================================
-# Play 7: Post-flight Ansible Backup Cleanup (Opt-in, Root Privileged)
+# Play 6: Post-flight Ansible Backup Cleanup (Opt-in, Root Privileged)
 # ==============================================================================
 - name: Post-flight Ansible Backup Cleanup
   hosts: "{{ target_hosts | default('all') }}"

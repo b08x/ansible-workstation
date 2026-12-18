@@ -23,13 +23,6 @@
 - name: System Flatpaks and Flathub
   ansible.builtin.import_playbook: flatpak.yml
 
-# Play ordering note: Host Tools and System Development Toolchains run BEFORE
-# User Workstation Setup, mirroring local.yml (tools in the system play, user
-# provisioning last), so user-space toolchains in roles/user can build against
-# whichever system packages base/dev-tools/tools just installed.
-- name: User Workstation Setup
-  ansible.builtin.import_playbook: user.yml
-
 - name: Two-Stage Firstboot Suite
   ansible.builtin.import_playbook: firstboot.yml
 

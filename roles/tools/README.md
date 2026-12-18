@@ -4,9 +4,6 @@ Provisions host-level graphical desktop utilities — Visual Studio Code (real o
 
 Coding agent CLIs are provisioned by the standalone playbooks in [`playbooks/agent-harness/`](../../playbooks/agent-harness/). transcribe.cpp (Whisper transcription CLI) is built by the standalone [`playbooks/transcribe-cpp.yml`](../../playbooks/transcribe-cpp.yml) playbook.
 
-**Migration note (2026-11):** this role divested its CLI toolchain surface.
-`inxi` and `gitflow-avh` moved to [`roles/common`](../common); `bun`, the Go toolchain, cargo/crates, GNOME Shell extensions, and VS Code extensions moved to [`roles/user`](../user). Homebrew support was dropped entirely. VS Code itself is now a **real opt-in** (`tools_vscode_install_method` defaults to `"none"`).
-
 ---
 
 ## Overview & Architecture
@@ -60,7 +57,6 @@ The role adheres strictly to the **15 Ansible Design Patterns** established for 
 - Installs only when `tools_vscode_install_method` is `'rpm'` or `'flatpak'` (default `'none'`) AND `tools_install_gui_apps` is true.
 - Configures Microsoft's official yum repository and GPG signing key (`https://packages.microsoft.com/keys/microsoft.asc`) when `tools_vscode_install_method == 'rpm'`.
 - Supports native RPM installation (`tools_vscode_install_method: "rpm"`) or Flatpak distribution (`tools_vscode_install_method: "flatpak"`).
-- The extension list is **not** managed here — [`roles/user`](../user) installs extensions (`user_vscode_extensions`, gate `user_install_vscode_extensions`).
 
 ### 2. System Flatpaks & Flathub Remote (`tasks/flatpak.yml`)
 - Configures the official Flathub remote repository (`https://dl.flathub.org/repo/flathub.flatpakrepo`) under system scope (`method: system`).
@@ -73,17 +69,6 @@ The role adheres strictly to the **15 Ansible Design Patterns** established for 
 - Gated by `tools_install_gui_apps` and `tools_install_input_remapper`.
 
 The `gitflow`, `inxi`, `yadm`, and `input-remapper` RPMs are installed together by `tasks/packages.yml` from the repository's configured b08x/syncopated COPR.
-
-### Divested tooling (new owners)
-
-| Former `tools` feature | New owner |
-|---|---|
-| `bun` (now `~/.bun/bin`, user-space) | [`roles/user`](../user) (`user_install_bun`) |
-| Go toolchain (system-first, user-space fallback) | [`roles/user`](../user) (`user_install_go`) |
-| cargo/crates | [`roles/user`](../user) (`user_install_cargo`) |
-| GNOME Shell user extensions | [`roles/user`](../user) (`user_install_gnome_extensions`) |
-| VS Code extensions | [`roles/user`](../user) (`user_install_vscode_extensions`) |
-| Homebrew | **Dropped** (no owner) |
 
 ---
 

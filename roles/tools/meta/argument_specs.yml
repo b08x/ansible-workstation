@@ -35,7 +35,7 @@ argument_specs:
           | length > 0) | bool }}
       tools_vscode_install_method:
         type: str
-        description: Visual Studio Code installation method (real opt-in - 'none' by default; extensions live in roles/user).
+        description: Visual Studio Code installation method (real opt-in - 'none' by default).
         choices:
           - none
           - rpm

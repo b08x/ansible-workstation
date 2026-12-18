@@ -21,8 +21,3 @@ user:
   email: rwpannick@gmail.com
 desktop_environment: none
 workstation_prompt_reboot: false
-
-# uv-managed Python version for the user role (roles/user/tasks/uv.yml).
-# The osbuild image installs Python 3.14 at firstboot; this override keeps
-# Ansible convergence aligned with the image.
-user_uv_python_version: "3.14"

@@ -1,8 +1,7 @@
 ---
 # tasks file for tools
 # Dispatches host-level packages and GUI utilities
-# (VS Code). System Flatpaks live in
-# playbooks/flatpak.yml; user-space toolchains live in roles/user.
+# (VS Code). System Flatpaks live in playbooks/flatpak.yml.
 
 - name: Starting tools tasks
   ansible.builtin.debug:

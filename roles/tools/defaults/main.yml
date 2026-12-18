@@ -1,8 +1,7 @@
 ---
 # defaults file for tools
 # Defines default configuration and feature flags for host-level CLI
-# and GUI utilities. System Flatpaks moved to playbooks/flatpak.yml;
-# user-space toolchains live in roles/user.
+# and GUI utilities. System Flatpaks live in playbooks/flatpak.yml.
 
 # Control pre-flight assertions (Fail-Fast Pattern)
 tools_assert_enabled: true
@@ -22,8 +21,7 @@ tools_install_gui_apps: >-
   | default('none')) == 'none' else [desktop_environment]))) | length > 0)
   | bool }}
 
-# Visual Studio Code (REAL opt-in: set to 'rpm' or 'flatpak' to install;
-# the extension list lives in roles/user as user_vscode_extensions)
+# Visual Studio Code (REAL opt-in: set to 'rpm' or 'flatpak' to install)
 tools_vscode_install_method: "none"
 tools_vscode_force_install: false
 tools_vscode_rpm_package: code
