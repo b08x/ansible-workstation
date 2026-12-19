@@ -1,4 +1,5 @@
 """Validate and render the configuration understood by rkvm 0.7.1."""
+
 import ipaddress
 import json
 import os
@@ -70,9 +71,13 @@ def endpoint(host, port, server):
         addr = ipaddress.ip_address(host)
         return f"[{addr}]:{port}" if addr.version == 6 else f"{addr}:{port}"
     except ValueError:
-        if server or len(host) > 253 or not all(
-            re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", part)
-            for part in host.rstrip(".").split(".")
+        if (
+            server
+            or len(host) > 253
+            or not all(
+                re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", part)
+                for part in host.rstrip(".").split(".")
+            )
         ):
             raise ValueError("Invalid server address") from None
         return f"{host}:{port}"
@@ -121,7 +126,9 @@ def effective(managed, profile):
 
 def render(mode, settings):
     server = mode == "server"
-    address = endpoint(settings["listen_address" if server else "server_host"], settings["listen_port"], server)
+    address = endpoint(
+        settings["listen_address" if server else "server_host"], settings["listen_port"], server
+    )
     lines = {"listen" if server else "server": address, "password": settings["password"]}
     if server:
         lines["switch-keys"] = settings["switch_keys"]

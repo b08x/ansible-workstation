@@ -13,8 +13,7 @@ from pathlib import Path
 from typing import Any
 
 HOTKEYS_DIR = Path(
-    os.environ.get("EWW_HOTKEYS_DIR")
-    or Path.home() / ".config" / "eww" / "hotkeys.d"
+    os.environ.get("EWW_HOTKEYS_DIR") or Path.home() / ".config" / "eww" / "hotkeys.d"
 )
 
 
@@ -78,9 +77,7 @@ def build_payload(
             matched = []
             for item in items:
                 action = str(item.get("action", ""))
-                chords_flat = " ".join(
-                    str(k) for chord in item.get("chords", []) for k in chord
-                )
+                chords_flat = " ".join(str(k) for chord in item.get("chords", []) for k in chord)
                 if q in action.lower() or q in chords_flat.lower():
                     matched.append(item)
             items = matched

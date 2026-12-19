@@ -1,4 +1,5 @@
 """Manage only the inventory-assigned rkvm service and its local configuration."""
+
 import copy
 import fcntl
 import json
@@ -98,10 +99,25 @@ def connection(mode, state):
     if not re.fullmatch("[a-f0-9]{32}", invocation):
         return "unconfirmed"
     # A failed client exits and systemd gives its replacement a new invocation ID.
-    query = run("journalctl", "-q", "-u", unit(mode), f"_SYSTEMD_INVOCATION_ID={invocation}",
-                "-o", "cat", "--no-pager", "-g", "Authenticated successfully", "-n", "1",
-                allowed=(0, 1))
-    if "Authenticated successfully" in query.stdout and property_value(mode, "InvocationID") == invocation:
+    query = run(
+        "journalctl",
+        "-q",
+        "-u",
+        unit(mode),
+        f"_SYSTEMD_INVOCATION_ID={invocation}",
+        "-o",
+        "cat",
+        "--no-pager",
+        "-g",
+        "Authenticated successfully",
+        "-n",
+        "1",
+        allowed=(0, 1),
+    )
+    if (
+        "Authenticated successfully" in query.stdout
+        and property_value(mode, "InvocationID") == invocation
+    ):
         return "connected"
     return "connecting" if os.geteuid() == 0 else "unconfirmed"
 
@@ -112,7 +128,10 @@ def status():
     view["state"] = running_state(mode) if mode in MODES else "stopped"
     observed = connection(mode, view["state"]) if mode in MODES else "disconnected"
     if observed == "unconfirmed" and view.get("invocation") and mode == "client":
-        if view["invocation"] == property_value(mode, "InvocationID") and view.get("connection") == "connected":
+        if (
+            view["invocation"] == property_value(mode, "InvocationID")
+            and view.get("connection") == "connected"
+        ):
             observed = "connected"
     view["connection"] = observed
     return view
@@ -125,8 +144,16 @@ def import_seed(managed, profile):
     account = pwd.getpwnam(user)
     if account.pw_uid == 0:
         raise ValueError("Seed user must be unprivileged")
-    result = run(PROGRAM, "read-seed", path, user=account.pw_uid, group=account.pw_gid,
-                 extra_groups=[], cwd="/", allowed=(0, 3))
+    result = run(
+        PROGRAM,
+        "read-seed",
+        path,
+        user=account.pw_uid,
+        group=account.pw_gid,
+        extra_groups=[],
+        cwd="/",
+        allowed=(0, 3),
+    )
     if result.returncode == 0:
         profile["seed"] = result.stdout
 
@@ -160,7 +187,9 @@ def firewall(state, port):
         args = [f"--zone={entry_zone}"]
         if scope == "permanent":
             args.append("--permanent")
-        exists = run("firewall-cmd", *args, f"--query-port={number}/tcp", allowed=(0, 1)).returncode == 0
+        exists = (
+            run("firewall-cmd", *args, f"--query-port={number}/tcp", allowed=(0, 1)).returncode == 0
+        )
         if entry in desired:
             if exists:
                 continue
@@ -180,8 +209,12 @@ def firewall(state, port):
 
 def publish(managed, settings, sources):
     mode = managed["mode"]
-    view = {"mode": mode, "settings": {k: v for k, v in settings.items() if k != "password"},
-            "sources": sources, "paired_server": managed.get("paired_server", "")}
+    view = {
+        "mode": mode,
+        "settings": {k: v for k, v in settings.items() if k != "password"},
+        "sources": sources,
+        "paired_server": managed.get("paired_server", ""),
+    }
     if mode == "client":
         view["invocation"] = property_value(mode, "InvocationID")
         view["connection"] = connection(mode, running_state(mode))
@@ -199,7 +232,9 @@ def lifecycle(managed, state, action, draft=None):
     if mode in MODES:
         import_seed(managed, desired)
         if action == "apply":
-            desired["overrides"] = rkvm_settings.changes(managed, desired.get("overrides", {}), draft)
+            desired["overrides"] = rkvm_settings.changes(
+                managed, desired.get("overrides", {}), draft
+            )
         settings, sources = rkvm_settings.effective(managed, desired)
         payload = rkvm_settings.render(mode, settings)
     changed = False
@@ -218,10 +253,18 @@ def lifecycle(managed, state, action, draft=None):
     config_path = CONFIG / f"{mode}.toml"
     previous = config_path.read_bytes() if config_path.exists() else None
     enabled_before = property_value(mode, "UnitFileState") == "enabled"
-    if action == "start" or current or (action == "apply" and "service_enabled" in draft.get("set", {})):
+    if (
+        action == "start"
+        or current
+        or (action == "apply" and "service_enabled" in draft.get("set", {}))
+    ):
         desired["commissioned"] = True
     wanted = current if action in ("apply", "converge") else action == "start"
-    target_port = settings["listen_port"] if mode == "server" and wanted and settings["firewall_enabled"] else None
+    target_port = (
+        settings["listen_port"]
+        if mode == "server" and wanted and settings["firewall_enabled"]
+        else None
+    )
     before_port = original.get("server_port")
     try:
         rendered = atomic(config_path, payload)
