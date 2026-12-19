@@ -33,6 +33,7 @@
         - network-control
         - hotkeys-control
         - theme-status
+        - check-updates
         - apply-theme
       notify: Reload eww
 

@@ -54,6 +54,7 @@
         - windows/ai-usage.yuck
         - windows/dictation-sidebar.yuck
         - windows/system-status-sidebar.yuck
+        - windows/updates.yuck
         - windows/hotkeys.yuck
         - windows/theme-chooser.yuck
         - hotkeys.d/10-sway.json

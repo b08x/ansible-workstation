@@ -237,7 +237,8 @@ menu {
 // Quick controls inherit the provisioned Sway palette.
 .sidebar-pane,
 .dictation-sidebar-pane,
-.system-status-pane {
+.system-status-pane,
+.updates-pane {
   background-color: $xbg;
   border: 1px solid $x8;
   border-radius: 24px;
@@ -284,6 +285,17 @@ menu {
       background-color: $xfg;
     }
   }
+}
+
+.updates-pane {
+  min-width: 390px;
+  .updates-summary { color: $accent; font-weight: bold; }
+  .updates-manager-row {
+    background-color: mix($xfg, $xbg, 8%);
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  .updates-details { font-size: 11px; color: $x7; }
 }
 
 // Powermenu Styles
