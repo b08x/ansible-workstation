@@ -626,39 +626,20 @@
 #     read_only: false
 
 # ==============================================================================
-# Tier 2 — Role: tools (14 variables)
-# ==============================================================================
-# System Flatpaks and the Flathub remote are managed by playbooks/flatpak.yml,
-# not by this role.
-
 # Enable pre-flight environment, platform, and privilege assertions
-# tools_assert_enabled: true
 # Install inxi system information tool
-# tools_install_inxi: true
 # Install gitflow-avh (COPR on Fedora/EL10+, source build on EL9)
-# tools_install_gitflow: true
 # Force gitflow source deployment even when git-flow is present
-# tools_gitflow_force_install: false
 # Scratch directory for gitflow-avh source build
-# tools_gitflow_build_dir: "/tmp/gitflow-avh"
 # Install yadm standalone binary
-# tools_install_yadm: true
 # Download URL for yadm standalone binary fallback
-# tools_yadm_url: "https://github.com/TheLocehiliosan/yadm/raw/master/yadm"
 # Force standalone yadm binary installation even if present
-# tools_yadm_force_install: false
 # Master gate for graphical desktop applications (auto-derives from the desktop selection)
-# tools_install_gui_apps: "{{ auto_enable_desktop | default((_desktop_selected | default(desktop_environments | default([] if (desktop_environment | default('none')) == 'none' else [desktop_environment]))) | length > 0) | bool }}"
 # Visual Studio Code installation method; choices: none | rpm | flatpak
-# tools_vscode_install_method: "none"
 # Force install VS Code even if the code binary exists
-# tools_vscode_force_install: false
 # Install and configure the input-remapper service
-# tools_install_input_remapper: "{{ tools_install_gui_apps | default(false) | bool }}"
 # Configure the Electron/Chromium secret store (non-GNOME/KDE desktops such as Sway)
-# tools_configure_secret_store: "{{ tools_install_gui_apps | default(false) | bool }}"
 # Secret store backend for Electron/Chromium apps
-# tools_electron_password_store: "gnome-libsecret"
 
 # ==============================================================================
 # Tier 2 — Role: tts (1 variable)
@@ -787,31 +768,6 @@
 # rkvm_force_reconfigure: false
 
 # ==============================================================================
-# Tier 2 — Role: herdr (6 variables, opt-in)
-# ==============================================================================
-# Herdr terminal multiplexer. The role defaults herdr_enabled: true, but the
-# playbooks/workstation.yml play gate defaults to false — set herdr_enabled:
-# true per host (or in group_vars) to deploy.
-
-# Master opt-in gate (play-level; default false)
-# herdr_enabled: true
-# Enable pre-flight assertions
-# herdr_assert_enabled: true
-# Version to install ("latest" or pinned semver e.g. "0.9.5")
-# herdr_version: "latest"
-# Target directory for the herdr binary
-# herdr_install_dir: "/usr/local/bin"
-# Force re-download even when the binary exists
-# herdr_force_install: false
-# Structured config rendered to ~/.config/herdr/config.toml
-# herdr_config:
-#   onboarding: false
-#   theme:
-#     name: "gruvbox"
-#     auto_switch: false
-#   keys:
-#     prefix: "ctrl+b"
-#   ui:
 #     sidebar_visible: true
 #   terminal:
 #     shell_mode: "auto"
@@ -822,35 +778,3 @@
 #     manifest_check: true
 
 # ==============================================================================
-# Tier 2 — Role: plannotator (9 variables, opt-in)
-# ==============================================================================
-# Plannotator review tooling. The role defaults plannotator_enabled: true, but
-# the playbooks/workstation.yml play gate defaults to false — set
-# plannotator_enabled: true per host (or in group_vars) to deploy.
-
-# Master opt-in gate (play-level; default false)
-# plannotator_enabled: true
-# Enable pre-flight assertions
-# plannotator_assert_enabled: true
-# Version to install ("latest" or pinned semver e.g. "0.29.21")
-# plannotator_version: "latest"
-# Target directory for the plannotator binary
-# plannotator_install_dir: "/usr/local/bin"
-# Force re-download even when the binary exists
-# plannotator_force_install: false
-# JSON config written to ~/.plannotator/config.json
-# plannotator_config:
-#   claudeCodeMod: true
-# PLANNOTATOR_* environment variables exported via environment.d / shell profile
-# plannotator_env:
-#   PLANNOTATOR_BROWSER: ""
-#   PLANNOTATOR_PORT: ""
-#   PLANNOTATOR_REMOTE: ""
-# Per-agent hook toggles (claude_code, opencode, codex, gemini_cli)
-# plannotator_agents:
-#   claude_code: true
-#   opencode: true
-#   codex: true
-#   gemini_cli: true
-# Install the plannotator/herdr-annotate bridge when herdr is installed
-# plannotator_herdr_bridge_enabled: true

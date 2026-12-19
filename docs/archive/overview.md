@@ -18,7 +18,7 @@ At the functional layer, this repository is an Ansible control repository that c
 - **Containers**: Isolated runtimes across containerd, nerdctl, and rootless Podman (`roles/containerd`).
 - **Desktop Environments & Window Managers**: Modular desktop stacks across GNOME (`roles/gnome`), COSMIC (`roles/cosmic`), and Sway / SwayFX (`roles/sway`), accompanied by centralized wallpapers and styling (`roles/theme`), controlled by Tier 1 `desktop_environment` (`none` | `gnome` | `cosmic` | `sway`) with seat-aware display manager handlers.
 - **Hardware Acceleration**: Optional Intel oneAPI / SYCL and NVIDIA CUDA/CDI vendor stacks (`roles/gpu`), toggled via Tier 2 `gpu_install_intel_oneapi` and `gpu_install_nvidia`.
-- **Developer Toolchains & Utilities**: System developer utilities, VS Code, Flatpaks, and input-remapper (`roles/tools`), alongside unprivileged user-space toolchains (`uv`, `bun`, `go`, `cargo`) and firstboot scripts (`roles/user`).
+- **Developer Toolchains**: System development packages from `playbooks/dev-tools.yml` alongside unprivileged user-space toolchains (`uv`, `bun`, `go`, `cargo`) and firstboot scripts.
 - **Storage & Speech Synthesis**: Multi-protocol storage services (`roles/nas`) and Whisper / Piper local speech pipelines (`roles/tts`).
 - **Agent Harnesses**: Provisioning for AI coding agent CLIs: Claude Code, Google Antigravity, Charm Crush, and OpenCode.
 
@@ -221,7 +221,6 @@ workstation/
 │   ├── files/                # Repo Drop-ins (90-negativo17-overrides.repo)
 │   ├── nas.yml                # Network-attached storage services (NFSv4, Samba, Rsync)
 │   ├── tts.yml                # Text-to-speech services (Whisper / Piper)
-│   └── agent-harness/         # Dedicated agent CLI provisioning (Claude, Antigravity, Crush, OpenCode)
 ├── roles/
 │   ├── cis/                   # CIS Level 2 hardening (auditd, sshd, crypto, PAM/limits)
 │   ├── tuning/                # Real-time audio sysctl, cpupower drop-ins, reboot-safe ZRAM

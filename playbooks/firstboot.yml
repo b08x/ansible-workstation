@@ -74,7 +74,6 @@
       - cosmic
       - sway
       - desktop
-      - tools
 
   pre_tasks:
     - name: Gather facts when not already populated

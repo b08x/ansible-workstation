@@ -71,9 +71,8 @@ To establish a baseline for generated task code rather than guessing at sprawl, 
 | Containers & VMs | [`containerd`](roles/containerd/README.md) · [`libvirt`](roles/libvirt/README.md) |
 | Desktop | [`theme`](roles/theme/README.md) · [`gnome`](roles/gnome/README.md) · [`cosmic`](roles/cosmic/README.md) · [`sway`](roles/sway/README.md) |
 | Hardware & services | [`gpu`](roles/gpu/README.md) · [`nas`](roles/nas/README.md) · [`rkvm`](roles/rkvm/README.md) |
-| Tools | [`tools`](roles/tools/README.md) · [`herdr`](roles/herdr/README.md) · [`plannotator`](roles/plannotator/README.md) |
 
-Fifteen roles under [`roles/`](roles/), each with its own `tasks/assert.yml` pre-flight check. Primary entry points are [`local.yml`](local.yml) and [`playbooks/workstation.yml`](playbooks/workstation.yml); the full matrix and playbook notes are archived in [`docs/archive/role-table.md`](docs/archive/role-table.md) and [`docs/archive/architecture-notes.md`](docs/archive/architecture-notes.md).
+Twelve roles under [`roles/`](roles/), each with its own `tasks/assert.yml` pre-flight check. Primary entry points are [`local.yml`](local.yml) and [`playbooks/workstation.yml`](playbooks/workstation.yml); playbook notes are in [`docs/archive/architecture-notes.md`](docs/archive/architecture-notes.md).
 
 ## ❓ Still open
 

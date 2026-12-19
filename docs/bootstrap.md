@@ -58,7 +58,7 @@ The playbook's pre-flight contract assertions live in [`playbooks/tasks/firstboo
 The pull-success marker `~/.initial-firstboot` (primary workstation user's home, `root:root`, `0644`, one ISO-8601 timestamp — world-readable so non-root code can `test -f` it without `sudo`) is written **only** when both conditions hold:
 
 1. `firstboot_enabled` is `true`, and
-2. the convergence run is a full-tag run. The marker is written only when the selected tags cover the machine tag set (`firstboot_marker_machine_tags`: `system`, `repos`, `base`, `cis`, `tuning`, `networking`, `gpu`, `containerd`, `libvirt`, `theme`, `gnome`, `cosmic`, `sway`, `desktop`, `tools`). Partial-tag runs deliberately do not write the marker.
+2. the convergence run is a full-tag run. The marker is written only when the selected tags cover the machine tag set (`firstboot_marker_machine_tags`: `system`, `repos`, `base`, `cis`, `tuning`, `networking`, `gpu`, `containerd`, `libvirt`, `theme`, `gnome`, `cosmic`, `sway`, `desktop`). Partial-tag runs deliberately do not write the marker.
 
 Control the marker with `firstboot_marker_write` (default `true`), `firstboot_marker_force` (default `false`), and `firstboot_marker_machine_tags`. The stage-2 marker `~/.local/state/syncopated/firstboot-stage2.done` is per-user and silences only the autostart trigger.
 
@@ -162,11 +162,9 @@ The root [`local.yml`](../local.yml) playbook is designed for local workstation 
 
 | Play | Tags | What it does |
 | --- | --- | --- |
-| System Provisioning (`become: true`) | `system` | Hardware probes (KVM, display, containers, CUDA/Vulkan GPU), fail-fast assertions, repositories, base + CIS hardening, `tuning`/`gpu`/`networking`/`containerd`/`libvirt` roles |
+| System Provisioning (`become: true`) | `system` | Hardware probes (KVM, display, containers, CUDA/Vulkan GPU), fail-fast assertions, repositories, base + CIS hardening, `tuning`/`gpu`/`networking`/`containerd`/`libvirt` roles, post-flight reboot assessment |
 | Desktop Environments and Login Manager | `desktop` | Imports [`playbooks/desktop.yml`](../playbooks/desktop.yml); dispatches `theme`/`gnome`/`cosmic`/`sway` roles per the `desktop_environment` SSOT |
-| Host Tools & Post-flight | `tools` | Host binaries and post-flight summaries |
 | Two-Stage Firstboot Suite | `firstboot` | Imports [`playbooks/firstboot.yml`](../playbooks/firstboot.yml) — **disabled by default** (`firstboot_enabled | default(false)`) |
-| AI Review & Terminal Multiplexer (opt-in) | `ai-review` | `herdr`/`plannotator` roles, gated on `herdr_enabled`/`plannotator_enabled` (default false) |
 | Post-flight Ansible Backup Cleanup (opt-in) | `cleanup` | Removes Ansible backup files when `cleanup=true` (default `false`) |
 
 The system play probes before it mutates: KVM virtualization via `/dev/kvm`, the graphical display target via `systemctl get-default`, container runtime support, and GPU hardware accelerators — CUDA via `/dev/nvidia*` / PCI `0x10de`, Vulkan physical GPUs via `vulkaninfo` / DRM render nodes. The resulting facts (`has_cuda_device`, `has_vulkan_device`) report GPU availability to interested consumers. Every role then executes frontloaded fail-fast assertions (`tasks/assert.yml`: platform compatibility, package managers, effective root permissions `id -u == 0`, identity prerequisites), targeted or skipped via `--tags assert` / `--skip-tags assert` or gated individually via `<role>_assert_enabled: true/false`.
@@ -217,13 +215,11 @@ Use [`playbooks/workstation.yml`](../playbooks/workstation.yml) for remote orche
 | 4 | System Development Toolchains (`dev-tools.yml`) | Development toolchain packages |
 | 5 | System Configuration (`system.yml`) | `tuning`, `gpu`, `networking`, `containerd`, `libvirt` |
 | 6 | Desktop Environments and Login Manager (`desktop.yml`) | `theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT (defaults `none` — headless) |
-| 7 | Host Tools (`tools.yml`) | `tools` role: VS Code, input-remapper |
-| 8 | System Flatpaks and Flathub (`flatpak.yml`) | Opt-in — gated on `tools_install_flatpaks` (default `false`) |
-| 9 | Two-Stage Firstboot Suite (`firstboot.yml`) | **Disabled by default** — gated on `firstboot_enabled` |
-| 10 | AI Review & Terminal Multiplexer (opt-in) | `herdr`/`plannotator`, gated on `herdr_enabled`/`plannotator_enabled`, tagged `ai-review` |
-| 11 | Software KVM Sharing (rkvm, opt-in) | `rkvm` role, gated on `rkvm_enabled | default(false)` and `rkvm_mode != 'none'` |
-| 12 | Post-flight Ansible Backup Cleanup (opt-in) | `tasks/cleanup_backups.yml`, gated on `cleanup=true` (default `false`), tagged `cleanup` |
-| 13 | Post-flight reboot check (`reboot-check.yml`) | Reboot assessment and verification summary |
+| 7 | System Flatpaks and Flathub (`flatpak.yml`) | Opt-in — gated on `flatpak_install_enabled` (default `false`) |
+| 8 | Two-Stage Firstboot Suite (`firstboot.yml`) | **Disabled by default** — gated on `firstboot_enabled` |
+| 9 | Software KVM Sharing (rkvm, opt-in) | `rkvm` role, gated on `rkvm_enabled | default(false)` and `rkvm_mode != 'none'` |
+| 10 | Post-flight Ansible Backup Cleanup (opt-in) | `tasks/cleanup_backups.yml`, gated on `cleanup=true` (default `false`), tagged `cleanup` |
+| 11 | Post-flight reboot check (`reboot-check.yml`) | Reboot assessment and verification summary |
 
 ```bash
 # Push orchestration across inventory (inventory/hosts.yml is the ansible.cfg default)
@@ -236,7 +232,7 @@ ansible-playbook playbooks/workstation.yml -K --check
 ansible-playbook playbooks/workstation.yml -K --tags assert --check
 ```
 
-Every role carries a primary tag for Tag-as-Select filtering. The current vocabulary: `assert`, `always`, `base`, `cis`, `cli-tools`, `dev-tools`, `system`, `repositories`, `desktop`, `theme`, `gnome`, `cosmic`, `sway`, `tools`, `flatpak`, `firstboot`, `ai-review`, `rkvm`, `gpu`, `networking`, `containerd`, `libvirt`, `tuning`, `nas`, `cleanup`, `hardware`.
+Every role carries a primary tag for Tag-as-Select filtering. The current vocabulary: `assert`, `always`, `base`, `cis`, `cli-tools`, `dev-tools`, `system`, `repositories`, `desktop`, `theme`, `gnome`, `cosmic`, `sway`, `flatpak`, `firstboot`, `rkvm`, `gpu`, `networking`, `containerd`, `libvirt`, `tuning`, `nas`, `cleanup`, `hardware`.
 
 ### Workflow C: Local Virtualization Testing (`Vagrantfile`)
 

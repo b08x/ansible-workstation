@@ -12,13 +12,13 @@ A stock Fedora Server install is the starting point this repository assumes:
 [ ansible-pull -U <this repository> local.yml ]
         │
         ▼
-[ Fourteen modular roles converge the workstation ]
+[ Modular roles converge the workstation ]
 ```
 
 ## Entry points
 
 - [local.yml](../../local.yml) — The root-level `ansible-pull` entry point for autonomous local convergence. Implements two decoupled plays:
-  - **Play 1: System Provisioning** (`become: true`, `--tags system`): Runs as root. Frontloads hardware auto-detection (KVM virtualization via `/dev/kvm`, graphical display target via `systemctl get-default`, container engines, and discrete CUDA/Vulkan GPUs via PCI vendor IDs `0x10de`, `0x8086`, `0x1002`). Executes system roles (`repos`, `cis`, `tuning`, `gpu`, `networking`, `containerd`, `libvirt`, `theme`, `gnome`, `cosmic`, `sway`, `tools`), runs pre-flight assertions, and performs post-task reboot assessment (`needs-restarting -r`).
+  - **Play 1: System Provisioning** (`become: true`, `--tags system`): Runs as root. Frontloads hardware auto-detection (KVM virtualization via `/dev/kvm`, graphical display target via `systemctl get-default`, container engines, and discrete CUDA/Vulkan GPUs via PCI vendor IDs `0x10de`, `0x8086`, `0x1002`). Executes system roles (`repos`, `cis`, `tuning`, `gpu`, `networking`, `containerd`, `libvirt`, `theme`, `gnome`, `cosmic`, `sway`), runs pre-flight assertions, and performs post-task reboot assessment (`needs-restarting -r`).
   - **Play 2: User Provisioning** (`become: false`, `become_user: workstation_user`, `--tags user`): Runs in unprivileged user space. Configures the user environment via `uv`, `bun`, `go`, `cargo`, GNOME extensions, and VS Code extensions without root contamination.
   - **The Pristine Checkpoint**: Play 1 and Play 2 are decoupled from the yadm-managed user dotfiles. The single writer of `~/.initial-firstboot` is `roles/user/tasks/firstboot.yml`, deployed at the conclusion of a full-tag run.
 - [playbooks/base.yml](../../playbooks/base.yml) — Standalone system baseline playbook: hardware auto-detection (`playbooks/tasks/hardware.yml`), locale/hostname/timezone, and sudoers `requiretty` configuration.
@@ -37,4 +37,4 @@ A stock Fedora Server install is the starting point this repository assumes:
   - *Tier 1 (Host & Domain Scope)*: Semantic, unprefixed Single Source of Truth keys (`user.name`, `user.home`, `desktop_environment`, `enable_third_party_repos`, `workstation_path_dirs`, `workstation_prompt_reboot`) housed in `inventory/group_vars/` and `inventory/host_vars/`. These represent physical hardware and user identity. Artificial role prefixes are explicitly forbidden (`var-naming[no-role-prefix]` is skipped).
   - *Tier 2 (Role Scope)*: Variables defined in role `defaults/main.yml`, `vars/main.yml`, and `set_fact` must be role-prefixed (`<role>_*`) to maintain clean namespaces and prevent host variable leakage.
   - *Registered Variables*: Variables created via `register:` must be role-prefixed (`_<role>_*`) because registered variables possess global host scope in Ansible and collide if left generic.
-- **Idempotency Overrides**: Skipped installations provide explicit `*_force_install` override toggles (`user_bun_force_install`, `theme_force_install`, `tools_yadm_force_install`).
+- **Idempotency Overrides**: Skipped installations provide explicit `*_force_install` override toggles such as `user_bun_force_install` and `theme_force_install`.

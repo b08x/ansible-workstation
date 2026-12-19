@@ -11,7 +11,3 @@ Before any change reaches a host, Ansible validates Abstract Syntax Trees (AST),
 ## Single ownership and handler safety
 
 Each managed file on disk is owned by exactly one role; grep checks prevent cross-role template clobbering. Service restarts are guarded against session termination: display manager handlers (`roles/gnome/handlers/main.yml`, `roles/cosmic/handlers/main.yml`) inspect `loginctl list-sessions` for active seats, and kernel-level memory tuning (`roles/tuning/tasks/zram.yml`) stages configuration and defers reloading to system reboot.
-
-## Quarantine of agent coding harnesses
-
-The agent CLIs (Claude Code, OpenCode, Charm Crush, Antigravity) were historically co-located in general workstation tooling (`roles/tools`). Agent installation was divested from `roles/tools` into standalone opt-in playbooks under [`playbooks/agent-harness/`](../../playbooks/agent-harness/). All harness plays execute with `become: false` as the unprivileged connection user, isolating volatile binary installations while delegating agent configurations, API keys, and MCP definitions strictly to [yadm](https://yadm.io/)-managed user dotfiles.

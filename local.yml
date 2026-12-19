@@ -48,7 +48,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -73,7 +72,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -97,7 +95,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -126,7 +123,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -152,7 +148,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -181,7 +176,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -205,7 +199,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -229,7 +222,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
 
@@ -269,7 +261,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
           "assert",
         ]
       block:
@@ -469,18 +460,12 @@
     desktop_target_hosts: "{{ target_hosts | default('all') }}"
 
 # ==============================================================================
-# Play 3: Host Tools & Post-flight Assessment (Root Privileged)
+# Play 3: Post-flight Assessment (Root Privileged)
 # ==============================================================================
-- name: Host Tools & Post-flight
+- name: Post-flight Assessment
   hosts: "{{ target_hosts | default('all') }}"
   become: true
   gather_facts: false
-
-  tasks:
-    - name: Execute tools role
-      ansible.builtin.include_role:
-        name: tools
-      tags: ["tools", "system", "assert"]
 
   post_tasks:
     - name: Post-flight execution assessment and reboot verification
@@ -501,7 +486,6 @@
           "cosmic",
           "sway",
           "desktop",
-          "tools",
         ]
       block:
         - name: Check for pending reboot on RedHat/Fedora family
@@ -552,27 +536,7 @@
     firstboot_target_hosts: "{{ target_hosts | default('all') }}"
 
 # ==============================================================================
-# Play 5: AI Review & Terminal Multiplexer (Opt-in)
-# ==============================================================================
-- name: AI Review & Terminal Multiplexer
-  hosts: "{{ target_hosts | default('all') }}"
-  become: false
-  gather_facts: true
-  tasks:
-    - name: Execute herdr role
-      ansible.builtin.include_role:
-        name: herdr
-      when: herdr_enabled | default(false) | bool
-      tags: ["ai-review", "herdr", "assert"]
-
-    - name: Execute plannotator role
-      ansible.builtin.include_role:
-        name: plannotator
-      when: plannotator_enabled | default(false) | bool
-      tags: ["ai-review", "plannotator", "assert"]
-
-# ==============================================================================
-# Play 6: Post-flight Ansible Backup Cleanup (Opt-in, Root Privileged)
+# Play 5: Post-flight Ansible Backup Cleanup (Opt-in, Root Privileged)
 # ==============================================================================
 - name: Post-flight Ansible Backup Cleanup
   hosts: "{{ target_hosts | default('all') }}"

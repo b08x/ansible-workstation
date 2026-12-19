@@ -120,7 +120,7 @@ Tabbed modal (`Display Settings` and `Arrange Layout`) backed by `scripts/output
 
 ### Searchable Hotkeys Cheat Sheet (`windows/hotkeys.yuck`, `$mod+slash`)
 
-Split modal with an app rail on the left and live text filtering across actions and key chords on the right. Loads JSON definitions from `~/.config/eww/hotkeys.d/` (`10-sway.json`, `20-spf.json`, `30-herdr.json`, `40-kitty.json`, `50-herdr-annotate.json`, `60-micro.json`, `70-ranger.json`, `80-yazi.json`, plus `_template.json` for custom entries).
+Split modal with an app rail on the left and live text filtering across actions and key chords on the right. Loads JSON definitions from `~/.config/eww/hotkeys.d/` (`10-sway.json`, `20-spf.json`, `40-kitty.json`, `60-micro.json`, `70-ranger.json`, `80-yazi.json`, plus `_template.json` for custom entries).
 
 ![Hotkeys Cheat Sheet](docs/images/sway-hotkeys.png)
 

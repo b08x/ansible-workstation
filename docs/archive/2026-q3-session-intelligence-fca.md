@@ -69,7 +69,7 @@ The correlation between **Git commits (mutations in repository history)** and **
 ### 1. `workstation` (Ansible) — The Continuous 10-Month Thread
 - **Timeline**: Created on GitLab 2026-09-01 (`initial setup of devworkstation and llmops`) as a deliberate migration away from GitHub. 128 of the GitHub mirror's 212 commits landed that month.
 - **Forensic Arc**: In September, the repository was significantly **under-sessioned** (131 commits vs 7 sessions); work occurred inside other repository contexts or direct pushes. In November, this inverted: **90 sessions and 4,946 messages yielded only 42 commits**.
-- **Mechanics**: Sessions stopped being how code is written and became **how code is verified as committable**. Atomic commit skills (dozens of 6–16 message sessions) enforced parity gates, PyYAML AST verification, and standalone playbooks extraction (`agent-harness/`).
+- **Mechanics**: Sessions stopped being how code is written and became **how code is verified as committable**. Atomic commit skills (dozens of 6–16 message sessions) enforced parity gates, PyYAML AST verification.
 - **Friction Signature**: `tooling-limitation × environmental` (76) and `stale-assumptions` (72). As the primary host configuration repo, this is where live machine reality (submodules, DNF, pre-commit hooks, systemd) created friction.
 
 ### 2. `osbuild` — The Lockstep Build Campaign
@@ -84,7 +84,7 @@ The correlation between **Git commits (mutations in repository history)** and **
 
 ### 4. `mistral-vibe` — Subject and Instrument Simultaneously
 - **Timeline**: 179 lifetime sessions, 8,933 tool calls. November was its heaviest month ever (78 commits, 135 sessions, 4,645 messages).
-- **Forensic Arc**: Circular dogfooding in a federated ecosystem. The orchestration harness authored its own components while simultaneously provisioning workstation roles (`tools`, `rpmbuild` prompts).
+- **Forensic Arc**: Circular dogfooding in a federated ecosystem. The orchestration harness authored its own components while simultaneously provisioning workstation roles and drafting `rpmbuild` prompts.
 - **Friction Signature**: Highest friction in the entire dataset (`tooling-limitation × environmental` ×90, `stale-assumptions` ×85). As the platform constructing itself, every environment limit became simultaneously an engine bug and a workflow obstruction.
 
 ---

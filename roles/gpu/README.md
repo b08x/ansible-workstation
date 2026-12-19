@@ -8,7 +8,7 @@ Optional host GPU compute stacks: the Intel oneAPI toolkit (pinned MKL/compiler 
 
 Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `gpu` role operates at **Layer 1 (Ansible Machine Orchestration)** to deploy vendor repositories, kernel driver packages, kernel command-line arguments, systemd services, and CDI container integration owned by the host.
 
-The role was carved out of `roles/tools` (which previously carried the Intel tasks) and extended with the NVIDIA stack ported from the sibling `osbuild` repository's `nvidia` blueprint component. It runs in the **System Configuration** play of `playbooks/workstation.yml`, after `base` (which exports `detected_gpu_vendor` with the `always` tag).
+The role manages Intel and NVIDIA accelerator stacks and runs in the **System Configuration** play of `playbooks/workstation.yml`, after `base` (which exports `detected_gpu_vendor` with the `always` tag).
 
 ```
 +--------------------------------------------------------------------------+
@@ -88,11 +88,11 @@ The role implements ten of the repository's 15 Ansible Design Patterns (canon nu
 Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`, the NVIDIA units in `tasks/nvidia.yml`, plus the dispatcher and assert gate (`tasks/main.yml`, `tasks/assert.yml`).
 
 ### 1. Intel Graphics Drivers (`tasks/intel.yml`)
-- Installs the 7-package set (`gpu_intel_graphics_packages`) (moved from `roles/tools`).
+- Installs the configured Intel graphics package set (`gpu_intel_graphics_packages`).
 - Failure is non-fatal by default (`gpu_intel_graphics_required: false`); the rescue prints a diagnostic and only fails the play when the required flag is set.
 
 ### 2. Intel oneAPI Toolkit (`tasks/intel.yml`)
-- Imports the Intel GPG key, configures the `oneAPI` yum repository, and installs those 56 pinned entries (`gpu_intel_oneapi_packages`; unique — the pre-split `roles/tools` list carried `intel-oneapi-runtime-dpcpp-sycl-core` twice, removed at the role's creation, commit `e9a6c78`).
+- Imports the Intel GPG key, configures the `oneAPI` yum repository, and installs the pinned `gpu_intel_oneapi_packages` set.
 - Writes `/etc/profile.d/intel-oneapi.sh` to source `/opt/intel/oneapi/setvars.sh` on login.
 - Preserves pre-existing `LD_LIBRARY_PATH` entries (such as CUDA or custom paths) rather than completely overriding them when sourcing `setvars.sh --force`.
 - Purges any legacy unmanaged `/etc/profile.d/100-intel-oneapi.sh` script.

@@ -11,8 +11,7 @@ gpu_assert_enabled: true
 # -- Intel oneAPI Toolkit --
 gpu_install_intel_oneapi: false
 
-# Pinned oneAPI package list (moved from roles/tools; duplicate
-# runtime-dpcpp-sycl-core entry removed). Overridable per host.
+# Pinned oneAPI package list. Overridable per host.
 gpu_intel_oneapi_packages:
   - intel-oneapi-common-licensing-2025.3
   - intel-oneapi-common-licensing-2026.0

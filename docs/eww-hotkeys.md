@@ -23,19 +23,19 @@ All app bindings live as standalone JSON files in `hotkeys.d/` rather than insid
 
 ---
 
-## Workflow: Adding a New App (e.g. `herdr-annotate`)
+## Workflow: Adding a New App
 
 ### 1. Scaffold the JSON file
 
 Run `hotkeys-control new` to generate a skeleton from `_template.json`:
 
 ```bash
-~/.config/eww/scripts/hotkeys-control new herdr-annotate "herdr-annotate" "Annotation overlay keybindings"
+~/.config/eww/scripts/hotkeys-control new custom-app "Custom App" "Custom application keybindings"
 ```
 
-This creates `~/.config/eww/hotkeys.d/herdr-annotate.json`.
+This creates `~/.config/eww/hotkeys.d/custom-app.json`.
 
-> **Rail ordering:** Files are loaded in lexicographical order. Prefix the filename with a two-digit number (for example `40-herdr-annotate.json`) if you want a specific position in the left rail after `10-sway.json`, `20-spf.json`, and `30-herdr.json`.
+> **Rail ordering:** Files are loaded in lexicographical order. Prefix the filename with a two-digit number (for example `30-custom-app.json`) if you want a specific position in the left rail after `10-sway.json` and `20-spf.json`.
 
 ### 2. Populate `sections` and `chords`
 
@@ -43,22 +43,22 @@ Edit the generated JSON file following this schema:
 
 ```json
 {
-  "id": "herdr-annotate",
-  "label": "herdr-annotate",
-  "subtitle": "Annotation overlay keybindings",
+  "id": "custom-app",
+  "label": "Custom App",
+  "subtitle": "Custom application keybindings",
   "sections": [
     {
       "title": "Navigation",
       "items": [
-        { "action": "Next / previous annotation", "chords": [["n"], ["p"]] },
-        { "action": "Jump to top / bottom", "chords": [["g", "g"], ["G"]] }
+        { "action": "Open / close application", "chords": [["n"], ["p"]] },
+        { "action": "Switch application view", "chords": [["g", "g"], ["G"]] }
       ]
     },
     {
       "title": "Actions",
       "items": [
-        { "action": "Submit review", "chords": [["ctrl", "Enter"]] },
-        { "action": "Cancel / close", "chords": [["Esc"]] }
+        { "action": "Confirm selection", "chords": [["ctrl", "Enter"]] },
+        { "action": "Close application", "chords": [["Esc"]] }
       ]
     }
   ]
@@ -84,7 +84,7 @@ Edit the generated JSON file following this schema:
 Test that `hotkeys-control` parses the file and filters cleanly:
 
 ```bash
-~/.config/eww/scripts/hotkeys-control load herdr-annotate | python3 -m json.tool
+~/.config/eww/scripts/hotkeys-control load custom-app | python3 -m json.tool
 ```
 
 Press `Super+/` (or run `~/.config/eww/scripts/manage toggle hotkeys`). Opening the window runs `hotkeys-control refresh` automatically, so the new app appears in the rail immediately.
@@ -95,12 +95,12 @@ To keep the new app managed across hosts and re-provisions:
 
 1. Copy the file into the role:
    ```bash
-   cp ~/.config/eww/hotkeys.d/40-herdr-annotate.json \
-      roles/sway/files/home/.config/eww/hotkeys.d/40-herdr-annotate.json
+   cp ~/.config/eww/hotkeys.d/30-custom-app.json \
+      roles/sway/files/home/.config/eww/hotkeys.d/30-custom-app.json
    ```
 2. Register the file in `roles/sway/tasks/config_eww.yml` under `Deploy Eww configuration and window definitions`:
    ```yaml
-   - hotkeys.d/40-herdr-annotate.json
+   - hotkeys.d/30-custom-app.json
    ```
 3. Validate before committing:
    ```bash

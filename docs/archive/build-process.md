@@ -61,13 +61,6 @@ b566f9f  refactor: remediate Vagrantfile per SIFT audit (14 fixes)
 2f35549  docs: rewrite user role README to reflect current scope
 ```
 
-Each commit is a lesson applied. The split of the desktop role into
-`desktop_ui`, `tools`, and `user` was not a stylistic preference — it was a
-response to a recurring failure mode: one role trying to own too many concerns,
-with tasks for GNOME theming sitting alongside CUDA compilation alongside user
-shell configuration. The split happened because the alternative was a role that
-no one could reason about.
-
 ---
 
 ## The Session Rhythm

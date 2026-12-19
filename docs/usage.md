@@ -13,7 +13,7 @@ see [`conventions.md`](conventions.md). For first-run provisioning, see
 - ansible-core >= 2.15 (verified up to 2.20)
 - Python 3.12+ (3.14 on Fedora 44)
 - Root (uid 0) for the system layer — pre-flight assertions fail fast otherwise
-- x86_64 architecture (the tools role pins linux-amd64/x64 upstream binaries)
+- x86_64 architecture for supported workstation packages
 - Target: Fedora 44, AlmaLinux 10, or Rocky Linux 10 (verified); pre-flight
   assertions also accept RHEL and CentOS, but those are not claimed as tested
   targets
@@ -47,17 +47,17 @@ ansible-playbook playbooks/workstation.yml -e desktop_environment=gnome
 ansible-playbook playbooks/workstation.yml -e desktop_environment=cosmic
 
 # Specific role only
-ansible-playbook playbooks/workstation.yml --tags "tools"
+ansible-playbook playbooks/workstation.yml --tags "system"
 
 # Desktop stack roles with fine-grained tags
 ansible-playbook playbooks/workstation.yml --tags "theme,gnome,cosmic,sway"
 ```
 
-`playbooks/workstation.yml` composes an import chain of 13 plays:
+`playbooks/workstation.yml` composes an import chain of 11 plays:
 repositories, base + CIS hardening, CLI tools, dev toolchains, system
 (`tuning`, `gpu`, `networking`, `containerd`, `libvirt`), desktop
-(`theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT), host
-tools, opt-in system Flatpaks, the default-disabled firstboot suite, opt-in
+(`theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT), opt-in
+system Flatpaks, the default-disabled firstboot suite, opt-in
 `ai-review` and `rkvm` plays, opt-in post-flight backup cleanup (`cleanup=true`),
 and the post-flight reboot check. The full play table is in
 [`bootstrap.md`](bootstrap.md).
@@ -108,12 +108,8 @@ These subsystems are off by default. Enable each with the listed command.
 | --- | --- | --- |
 | [`playbooks/firstboot.yml`](../playbooks/firstboot.yml) | Deploy the two-stage firstboot suite and write the pull-success marker | `ansible-playbook playbooks/firstboot.yml -e firstboot_enabled=true` |
 | [`playbooks/rkvm.yml`](../playbooks/rkvm.yml) | Software KVM sharing between hosts | `ansible-playbook playbooks/rkvm.yml -e rkvm_mode=server` (or `client`) |
-| [`playbooks/agent-harness/ai-review.yml`](../playbooks/agent-harness/ai-review.yml) | herdr terminal multiplexer and plannotator | `ansible-playbook playbooks/agent-harness/ai-review.yml -e herdr_enabled=true` (or `plannotator_enabled=true`) |
-| [`playbooks/flatpak.yml`](../playbooks/flatpak.yml) | Flathub and system Flatpaks | `ansible-playbook playbooks/flatpak.yml -e tools_install_flatpaks=true` |
+| [`playbooks/flatpak.yml`](../playbooks/flatpak.yml) | Flathub and system Flatpaks | `ansible-playbook playbooks/flatpak.yml -e flatpak_install_enabled=true` |
 | [`playbooks/reboot-check.yml`](../playbooks/reboot-check.yml) | Post-flight reboot assessment and verification summary | `ansible-playbook playbooks/reboot-check.yml` |
-
-For the per-agent coding CLI playbooks (Claude, Codex, Mistral Vibe, and
-others), see [`playbooks/agent-harness/README.md`](../playbooks/agent-harness/README.md).
 
 `rkvm_mode` requires a non-empty shared password: set `vault_rkvm_password`
 via ansible-vault. The `syncopated` fallback in

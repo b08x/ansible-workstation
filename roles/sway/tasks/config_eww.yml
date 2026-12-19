@@ -58,9 +58,7 @@
         - windows/theme-chooser.yuck
         - hotkeys.d/10-sway.json
         - hotkeys.d/20-spf.json
-        - hotkeys.d/30-herdr.json
         - hotkeys.d/40-kitty.json
-        - hotkeys.d/50-herdr-annotate.json
         - hotkeys.d/60-micro.json
         - hotkeys.d/70-ranger.json
         - hotkeys.d/80-yazi.json

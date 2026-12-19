@@ -47,8 +47,6 @@ nas_nfs_exports:
 
 theme_name: yaru
 
-tools_vscode_install_method: rpm
-
 sway_font: "Hack:monospace 12"
 
 sway_theme: "clinical-dark"

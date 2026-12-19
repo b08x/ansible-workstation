@@ -1,6 +1,5 @@
 ---
 # tasks file for Intel graphics drivers and oneAPI toolkit in roles/gpu
-# Moved from roles/tools/tasks/intel.yml with identical behavior.
 
 - name: Install Intel Graphics Drivers
   when: gpu_install_intel_graphics | default(false) | bool

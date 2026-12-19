@@ -76,7 +76,6 @@ REQUIRED_ENUM_CHOICES: dict[tuple[str, str], tuple[str, ...]] = {
     ("sway", "sway_bar_engine"): ("eww", "waybar"),
     ("sway", "sway_compositor"): ("swayfx", "sway"),
     ("containerd", "containerd_engine"): ("podman", "docker", "none"),
-    ("tools", "tools_vscode_install_method"): ("none", "rpm", "flatpak"),
     ("theme", "theme_name"): ("yaru", "none"),
     ("cosmic", "cosmic_display_manager"): ("cosmic-greeter", "gdm"),
 }
@@ -94,8 +93,6 @@ RETIRED_VAR_PATTERNS: tuple[tuple[str, str], ...] = (
         "containerd_docker_remove_conflicting_packages",
         r"\bcontainerd_docker_remove_conflicting_packages\b",
     ),
-    ("tools_install_vscode", r"\btools_install_vscode\b"),
-    ("tools_vscode_flatpak", r"\btools_vscode_flatpak\b"),
     ("enable_desktop", r"\benable_desktop\b"),
     ("desktop_ui*", r"\bdesktop_ui(?:_[a-z0-9_]+)?\b"),
     ("nvidia_cuda_install", r"\bnvidia_cuda_install\b"),

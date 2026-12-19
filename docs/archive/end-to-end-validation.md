@@ -102,7 +102,7 @@ other layers use — the `user` role's stage-1 `ansible-pull` (ISO path) or
 `yadm bootstrap`'s conditional `bootstrap.d/02-ansible-pull.sh` step (vanilla
 path). The pull runs `local.yml`, which probes hardware (`/dev/kvm`, default
 target, CUDA, Vulkan) and converges the repository configuration and the
-`common`, `tuning`, `gpu`, `networking`, and `tools` roles unconditionally —
+`common`, `tuning`, `gpu`, and `networking` roles unconditionally —
 the `gpu` role installs vendor stacks only when `intel_oneapi_install` /
 `nvidia_cuda_install` host flags are set, otherwise it makes no changes;
 `containerd` and `desktop_ui` unless their enable flags are overridden (both

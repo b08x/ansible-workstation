@@ -70,7 +70,7 @@ See [`bootstrap.md`](bootstrap.md) for the end-to-end bare-metal lifecycle.
 
 ## Role Inventory
 
-All 15 roles live directly in `roles/`. Desktop-environment provisioning is
+All roles live directly in `roles/`. Desktop-environment provisioning is
 dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` |
 `cosmic` | `sway`): `theme` provides shared styling, and `gnome`, `cosmic`, and
 `sway` converge their respective desktop stacks.
@@ -82,15 +82,12 @@ dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` |
 | `cosmic` | COSMIC desktop environment and greeter with seat-safe session handlers |
 | `gnome` | GNOME desktop stack, GDM, extensions, seat-safe session handlers |
 | `gpu` | Intel oneAPI/SYCL and NVIDIA CUDA/CDI stacks, gated by `gpu_install_intel_oneapi` / `gpu_install_nvidia` (both default `false`) |
-| `herdr` | Herdr terminal multiplexer binary and `~/.config/herdr/config.toml` |
 | `libvirt` | KVM/QEMU virtualization, virtual bridges, storage pools |
 | `nas` | NFSv4, Samba, and Rsync storage exports with co-located firewall rules |
 | `networking` | NetworkManager baseline profiles and DNS |
-| `plannotator` | Plannotator review-gate binary, config, and non-destructive agent hook merging |
 | `rkvm` | Software KVM sharing — `rkvm_mode`: `none` / `server` / `client` |
 | `sway` | Sway/SwayFX Wayland compositor, greetd, Eww widgets |
 | `theme` | Yaru GTK/icon themes and Qt5/Qt6/GTK toolkit runtimes |
-| `tools` | System developer utilities, IDEs (VS Code), Flatpaks, input-remapper |
 | `tuning` | Real-time audio sysctl, custom `tuned` CPU profiles, reboot-safe ZRAM swap |
 
 The `gpu` role enforces Negativo-17 provider mutual exclusion: the preflight in
@@ -224,15 +221,13 @@ workstation/
 │   ├── base.yml               # System baseline
 │   ├── system.yml             # System play: tuning, gpu, networking, containerd, libvirt
 │   ├── desktop.yml            # Desktop play: theme, gnome, cosmic, sway (desktop_environment SSOT)
-│   ├── tools.yml              # Host tools play
 │   ├── cli-tools.yml / dev-tools.yml / flatpak.yml
 │   ├── firstboot.yml / reboot-check.yml
 │   ├── repositories.yml / nvidia.yml / rkvm.yml
 │   ├── nas.yml / cargo.yml
-│   ├── agent-harness/         # Agent CLI provisioning (claude, antigravity, crush, opencode, ...)
 │   ├── tasks/                 # Shared task includes (desktop/, firstboot/, repositories/, hardware probes)
 │   └── vars/                  # Distro package lists (cli_tools_*, dev_tools_*)
-├── roles/                     # The 15 roles listed above
+├── roles/                     # The 12 roles listed above
 ├── files/
 │   └── firstboot/             # Firstboot scripts and desktop entries
 ├── inventory/
@@ -344,12 +339,11 @@ has exactly one row, and the row is the owner.
 | :--- | :--- | :--- | :--- | :--- |
 | **Base RPM Packages** | OSBuild | `osbuild` / `bootc` | `kernel`, `podman`, `gcc`, `glibc`, `cosmic-desktop` | Immutable appliance foundations. Baked at build time with DNF/DNF5 package management. |
 | **Host RPM Packages** | Ansible | `ansible.builtin.dnf` (DNF / DNF5 validated) | `sox`, `tesseract-devel`, `yad`, `wl-clipboard`, `@gnome-desktop`, `@cosmic-desktop` | Dynamic host capabilities, desktop environments (GNOME & COSMIC), hardware dev libraries. Validated on DNF5 (Fedora 44) and DNF (AlmaLinux 10 / Rocky Linux 10). |
-| **System Binaries** | Ansible | [`roles/tools`](../roles/tools) (`inxi`, `gitflow-avh`) | `/usr/local/bin/git-flow`, `/usr/local/bin/inxi` | Globally shared utilities requiring system-wide installation. |
-| **GPU Vendor Stacks** | Ansible | [`roles/gpu`](../roles/gpu) | `intel-oneapi-*` pinned MKL/compiler set, `akmod-nvidia`, `nvidia-driver-*`, `cuda`/`cuda-devel`, `nvidia-container-toolkit` + CDI service | Optional per-host stacks gated by Tier 2 `gpu_install_intel_oneapi` / `gpu_install_nvidia`; tools and hardware probes only. |
+| **GPU Vendor Stacks** | Ansible | [`roles/gpu`](../roles/gpu) | `intel-oneapi-*` pinned MKL/compiler set, `akmod-nvidia`, `nvidia-driver-*`, `cuda`/`cuda-devel`, `nvidia-container-toolkit` + CDI service | Optional per-host stacks gated by Tier 2 `gpu_install_intel_oneapi` / `gpu_install_nvidia`; hardware probes only. |
 | **System Flatpaks** | Ansible | [`playbooks/flatpak.yml`](../playbooks/flatpak.yml) | `ExtensionManager`, `Flatseal`, `Warehouse`, `BoxBuddy` | System-wide utility and administration GUI applications. |
 | **User Flatpaks** | Yadm | `yadm/bootstrap.d/80-install-user-flatpaks.sh` | `Obsidian`, `Typora`, `Audacity`, `freac`, `Helvum`, `Podman Desktop`, `DBeaver` | User productivity, authoring, and media creation applications installed per-user. |
 | **User Rust / Cargo** | Ansible + Yadm | [`playbooks/cargo.yml`](../playbooks/cargo.yml), Yadm (`bootstrap.d/20-cargo.sh` bootstrap fallback, `~/.cargo` env sourcing) | `bottom`, `choose`, `git-cliff`, `gping`, `ripgrep_all`, `sd`, `gitui`, `eza` | `playbooks/cargo.yml` provisions crates with behavior parity from the yadm script (system-cargo-first with threshold, rustup fallback, DNF-preferred packages); the yadm script remains the bootstrap-time fallback. `~/.cargo/config.toml` and rc files stay Layer 2. |
 | **User Ruby Gems** | Yadm | `yadm/bootstrap.d/01-ruby.sh` | `pry`, `solargraph`, `ruby-lsp`, `rubocop`, `bubblezone`, `huh`, `ntcharts` | User gemsets installed against rbenv Rubies in `~/.local/bin`. |
 | **Python Environments** | Ansible + Yadm | Ansible (binary), Yadm (environment) | `uv`, `python3.14` (Fedora 44) / `python3.12+` (EL 10) (Ansible); `UV_PYTHON_PREFERENCE="only-managed"` (Yadm) | Ansible installs system Python and uv runtimes; user dotfiles set shell resolution policies. |
-| **Coding Agents** | Ansible + Yadm | [`playbooks/agent-harness/`](../playbooks/agent-harness/) (binaries), Yadm (config) | CLI binaries (`agy`, `claude`, `crush`, `opencode`); configs via `~/.claude/`, `~/.config/crush/` | Ansible [`playbooks/agent-harness/`](../playbooks/agent-harness/) manages binaries; Yadm manages configs and shared skills. |
+| **Coding Agent Packages** | COPR + Yadm | COPR packages (binaries), Yadm (config) | Coding CLI binaries and user configuration | RPM packages provide binaries; Yadm manages user configuration and shared skills. |
 | **Bootstrap Orchestration** | Yadm &rarr; Ansible | `yadm/bootstrap.d/02-ansible-pull.sh` | `ansible-pull` targeting [`local.yml`](../local.yml) | Automated orchestration bridge between Layer 2 (Yadm) and Layer 1 (Ansible). Converges host state prior to applying user configurations; skips (RC_SKIPPED) when the machine pull marker `~/.initial-firstboot` shows the host was already converged (ISO firstboot stage 1 or an earlier bootstrap). |

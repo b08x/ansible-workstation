@@ -12,7 +12,6 @@
 | [roles/cosmic](../../roles/cosmic/README.md) | COSMIC desktop environment, `cosmic-greeter`, skeleton seeding | Fedora 44, AlmaLinux 10, Rocky Linux 10 | Graphical target verification, seat-session query |
 | [roles/sway](../../roles/sway/README.md) | Sway / SwayFX compositor, Waybar / Eww bar engine, input/output config | Fedora 44, AlmaLinux 10, Rocky Linux 10 | Graphical target verification, effective root (`id -u == 0`) |
 | [roles/gpu](../../roles/gpu/README.md) | Optional hardware acceleration: Intel oneAPI/SYCL and NVIDIA CUDA stacks | Fedora 44, AlmaLinux 10, Rocky Linux 10 | PCI device detection (`0x10de`, `0x8086`), driver compiler check |
-| [roles/tools](../../roles/tools/README.md) | Developer utilities, CLI tools, IDEs, input-remapper | Fedora 44, AlmaLinux 10, Rocky Linux 10 | Package availability, target architecture (`x86_64`) |
 | [roles/user](../../roles/user/README.md) | Unprivileged user space: uv Python, bun, go, cargo, firstboot suite deployment | Fedora 44, AlmaLinux 10, Rocky Linux 10 | User existence, Tier 1 identity preconditions (`user.name`, `user.home`) |
 | [roles/nas](../../roles/nas/README.md) | Storage protocols: NFSv4, Samba, Rsync, localized firewall rules | Fedora 44, AlmaLinux 10, Rocky Linux 10 | Export directories existence, storage mount points |
 | [roles/tts](../../roles/tts/README.md) | Local text-to-speech engine: Whisper / Piper audio pipelines | Fedora 44, AlmaLinux 10, Rocky Linux 10 | Audio subsystem, python virtualenv environment |
