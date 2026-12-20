@@ -85,7 +85,7 @@ There is no clean final answer to most of these — the tradeoffs are fractal:
 
 ## 📚 More
 
-[`docs/failure-points.md`](docs/failure-points.md) · [`docs/conventions.md`](docs/conventions.md) · [`docs/bootstrap.md`](docs/bootstrap.md) · [`docs/layering-architecture.md`](docs/layering-architecture.md) · [`docs/archive/`](docs/archive/) · [`AGENTS.md`](AGENTS.md)
+[`docs/failure-points.md`](docs/failure-points.md) · [`docs/conventions.md`](docs/conventions.md) · [`docs/bootstrap.md`](docs/bootstrap.md) · [`docs/archive/`](docs/archive/) · [`AGENTS.md`](AGENTS.md)
 
 ## 📄 License
 

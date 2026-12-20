@@ -8,12 +8,9 @@
     (_gpu_nvidia_active | default(true) | bool)
   tags: ["gpu", "nvidia"]
   block:
-    - name: Configure NVIDIA and RPM Fusion repositories
+    - name: Configure NVIDIA repositories
       ansible.builtin.include_tasks: nvidia_repos.yml
       tags: ["gpu", "nvidia", "nvidia-container-toolkit"]
-
-    - name: Migrate legacy NVIDIA CUDA and RPM Fusion driver installations
-      ansible.builtin.include_tasks: nvidia_legacy.yml
 
     - name: Install NVIDIA drivers, CUDA toolkit, and CDI configuration
       ansible.builtin.include_tasks: nvidia_packages.yml

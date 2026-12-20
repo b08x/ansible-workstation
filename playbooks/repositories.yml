@@ -15,7 +15,6 @@
     dnf_conf_path: /etc/dnf/dnf.conf
     dnf_dnf5_conf_path: /etc/dnf/libdnf5.conf.d/10-speed.conf
     enable_third_party_repos: true
-    enable_rpmfusion: true
     enable_syncopated_copr: true
     syncopated_copr: "b08x/syncopated"
     copr_repos: []
@@ -67,6 +66,7 @@
       when:
         - ansible_facts['distribution'] is defined
         - enable_negativo17 | default(true) | bool
+        - ansible_facts['distribution'] == 'Fedora'
       tags: ["repos", "repositories", "negativo17"]
 
     - name: Execute system package upgrade

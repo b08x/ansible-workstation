@@ -88,13 +88,3 @@ argument_specs:
           - yaru-sound-theme
           - yaru-theme
         description: Fedora Yaru package set.
-      theme_packages_yaru_el:
-        type: list
-        elements: str
-        default:
-          - gtk3-devel
-          - gnome-tweaks
-          - sassc
-          - meson
-          - ninja-build
-        description: Enterprise Linux Yaru source build dependencies.

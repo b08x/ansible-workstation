@@ -14,9 +14,6 @@
 
     - name: Resolve hardware auto-detection facts
       ansible.builtin.set_fact:
-        detected_gpu_vendor: "{{ _base_gpu_vendor_stat.stdout | default('none') | trim }}"
-        has_cuda: "{{ (_base_cuda_stat.rc | default(1)) == 0 }}"
-        has_vulkan: "{{ (_base_vulkan_stat.rc | default(1)) == 0 }}"
         is_virtual_guest: "{{ (ansible_facts['virtualization_role'] | default('')) == 'guest' }}"
         detected_chassis_type: "{{ ansible_facts['chassis_type'] | default('desktop') | lower }}"
 

@@ -8,7 +8,7 @@ gpu_install_intel_graphics: true
 
 containerd_engine: podman
 
-# Enable third-party package repositories (RPM Fusion, COPR, etc.)
+# Enable third-party package repositories (COPR, etc.)
 enable_third_party_repos: true
 
 # Ordered PATH directories for workstation user shell profile

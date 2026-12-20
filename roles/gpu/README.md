@@ -6,23 +6,22 @@ Optional host GPU compute stacks: the Intel oneAPI toolkit (pinned MKL/compiler 
 
 ## Overview & Architecture
 
-Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `gpu` role operates at **Layer 1 (Ansible Machine Orchestration)** to deploy vendor repositories, kernel driver packages, kernel command-line arguments, systemd services, and CDI container integration owned by the host.
+The `gpu` role deploys vendor repositories, kernel driver packages, kernel command-line arguments, systemd services, and CDI container integration owned by the host.
 
 The role manages Intel and NVIDIA accelerator stacks and runs in the **System Configuration** play of `playbooks/workstation.yml`, after `base` (which exports `detected_gpu_vendor` with the `always` tag).
 
 ```
 +--------------------------------------------------------------------------+
-|                     Layer 2: Workloads & Containers                      |
+|                          Workloads & Containers                          |
 |   SYCL/HPC compilations, Whisper transcription, Podman GPU containers    |
 +--------------------------------------------------------------------------+
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                      Layer 1: roles/gpu (Ansible)                        |
+|                            roles/gpu (Ansible)                           |
 |   - Intel oneAPI yum repo + pinned 56-entry MKL/compiler package set     |
 |   - /etc/profile.d/intel-oneapi.sh profile (preserves LD_LIBRARY_PATH)   |
 |   - Intel graphics driver packages (optional, non-fatal by default)       |
-|   - RPM Fusion Free & Non-Free repositories (Fedora & EL)                 |
 | - Negativo 17 NVIDIA driver + CUDA packages (10 of osbuild's 12 packages)|
 |   - /etc/profile.d/cuda.sh environment profile (PATH & LD_LIBRARY_PATH)  |
 |   - NVIDIA container toolkit, CDI script & nvidia-cdi-refresh.service    |
@@ -33,7 +32,7 @@ The role manages Intel and NVIDIA accelerator stacks and runs in the **System Co
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                  Layer 0: Host Operating System & Hardware               |
+|                     Host Operating System & Hardware                     |
 |   GPU Vendors: NVIDIA (CUDA), Intel (oneAPI/SYCL, graphics), AMD (n/a)    |
 |             Fedora 43/44, AlmaLinux 9/10, Rocky Linux 9/10               |
 +--------------------------------------------------------------------------+
@@ -50,9 +49,9 @@ The role manages Intel and NVIDIA accelerator stacks and runs in the **System Co
 > (tagged `always`) exports `detected_gpu_vendor`. When the `gpu` role runs
 > without it (standalone invocation, `--skip-tags always`): when
 > `gpu_install_nvidia` is true and `detected_gpu_vendor` is undefined, the
-> assert step re-probes the vendor with an identical copy of `base`'s PCI
-> sysfs scan (`playbooks/tasks/hardware_probes.yml` — `/sys/bus/pci/devices/*`,
-> class `0x03*`; `0x10de`→nvidia, `0x1002`→amd, `0x8086`→intel).
+> assert step re-probes the vendor with a single `inxi -Gxx` call (the same probe as
+> `playbooks/tasks/hardware_probes.yml`; `chip-ID` `10de`→nvidia, `1002`→amd,
+> `8086`→intel).
 > Intel-only runs perform no vendor probe. When NVIDIA install
 > is enabled but the detected vendor is not `nvidia`, the role prints a
 > warning naming the vendor and skips the NVIDIA tasks; the play does not
@@ -66,13 +65,11 @@ The role implements ten of the repository's 15 Ansible Design Patterns (canon nu
 2. **Pre-flight Assertions (Fail-Fast Pattern)**: `tasks/assert.yml` validates facts gathered, RedHat family, supported distribution, `dnf`/`dnf5` package manager, `systemd` init manager, and effective root (`id -u` registered as `_gpu_effective_uid`), plus NVIDIA-specific gates: supported Distro-major assert (fails with `gpu: NVIDIA CUDA is not supported on <distro> <version>`), an osbuild-style NVIDIA driver **provider mutual-exclusion preflight** (classifies computed Negativo 17 URLs plus every
   `baseurl`/`mirrorlist` in the enabled sections of `/etc/yum.repos.d/*.repo`
   against the provider regex table — upstream CUDA, negativo17-lts,
-  Negativo 17, RPM Fusion nvidia — and fails when more than one provider is
-  configured; the Negativo 17 nvidia+multimedia pair counts as one; skip
-  for the one-time hard-break migration with
-  `gpu_nvidia_provider_preflight: false` — a provider section left at
+  Negativo 17 — and fails when more than one provider is
+  configured; the Negativo 17 nvidia+multimedia pair counts as one; a provider section left at
   `enabled=0` is invisible to the preflight, and repo files not ending in
   `.repo` are never read), GPU vendor fallback probe, and a Secure Boot (`mokutil --sb-state`) check that warns — never fails — about the manual MOK enrollment step.
-3. **Distro-Switching Pattern (`first_found`)**: The `_gpu_distro_nvidia_persistenced` default is loaded from `vars/<Distro>-<major>.yml` (Fedora-43/44, Rocky-9/10, AlmaLinux-9/10) via the `lookup('ansible.builtin.first_found')` shape used by `cis` and `tuning`; the Negativo 17 repository URLs replace the former per-distro CUDA repo path and GPG key.
+3. **Distro-Switching Pattern (`first_found`)**: The `_gpu_distro_nvidia_persistenced` default is loaded from `vars/<Distro>-<major>.yml` (Fedora-43/44, Rocky-9/10, AlmaLinux-9/10) via the `lookup('ansible.builtin.first_found')` shape used by `cis` and `tuning`; the Negativo 17 repository URLs supply the repo path and GPG key.
 4. **Tag-as-Select**: Every task and include carries the `gpu` role tag plus feature tags (`intel`, `intel_oneapi`, `nvidia`, `assert`, `distro`) and the playbook-level `system` domain tag.
 5. **Block-as-Unit**: Mutating groups (Intel graphics, Intel oneAPI, NVIDIA stack, CDI configuration) run as `block:` units; the Intel groups keep their `block/rescue` diagnostic structure with human-readable failure messages.
 6. **Handler Notification**: Kernel argument and nouveau blacklist changes notify `gpu rebuild initramfs` (`dracut -f --regenerate-all`) and `gpu flag reboot required` (touches `/var/run/reboot-required`, read by the post-flight reboot assessment in `playbooks/workstation.yml`). The role never calls `ansible.builtin.reboot`.
@@ -95,7 +92,6 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
 - Imports the Intel GPG key, configures the `oneAPI` yum repository, and installs the pinned `gpu_intel_oneapi_packages` set.
 - Writes `/etc/profile.d/intel-oneapi.sh` to source `/opt/intel/oneapi/setvars.sh` on login.
 - Preserves pre-existing `LD_LIBRARY_PATH` entries (such as CUDA or custom paths) rather than completely overriding them when sourcing `setvars.sh --force`.
-- Purges any legacy unmanaged `/etc/profile.d/100-intel-oneapi.sh` script.
 
 ### 3. Negativo 17 & NVIDIA Repositories (`tasks/nvidia.yml`, `playbooks/tasks/repositories/negativo17.yml`)
 - **Negativo 17 NVIDIA driver + Multimedia repositories**: defined once by the
@@ -105,30 +101,15 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
   (`negativo17.org/repos/nvidia/fedora-<major>` / `epel-<major>` and the
   matching multimedia branches), and a managed priority/exclusion override
   drop-in `/etc/dnf/repos.override.d/90-negativo17-overrides.repo`
-  (priority=80 on Negativo 17, `[rpmfusion*]` section-glob excludepkgs for
-  `nvidia-* akmod-nvidia xorg-x11-drv-nvidia* ffmpeg* mpv* libdvdcss*
-  gstreamer1-plugin*`). This reproduces the osbuild override drop-in
-  (`nvidia.toml`,
-  `osbuild/roles/osbuild/files/fedora/44/x86_64/components/nvidia.toml`)
-  extended with a `[negativo17-multimedia]` priority section — the
-  `priority=80` values and the `[rpmfusion*]` excludepkgs line
-  (`nvidia-* akmod-nvidia xorg-x11-drv-nvidia* ffmpeg* mpv* libdvdcss*
-  gstreamer1-plugin*`) are byte-identical, with section names adapted to
-  this playbook's repo IDs — so dnf (priority 80 over RPM Fusion's 90 and
-  default 99) resolves driver and codec packages from Negativo 17, never RPM
-  Fusion.
+  (priority=80 on Negativo 17, plus `excludepkgs` for the codec and
+  multimedia package set on the Fedora `fedora` and `updates` repositories) so
+  dnf resolves driver and codec packages from Negativo 17.
 - **Posted per host**: the Negativo 17 NVIDIA packages start no NVIDIA
   service on hosts without a PCI display controller reporting vendor
   `0x10de` — the packages' own udev rules gate service start (upstream
   behavior, negativo17.org/changes-to-the-nvidia-driver-packages; not
   enforced inside this repo) — while the multimedia branch supplies codecs
   to every host at no driver cost.
-- **RPM Fusion Free & Non-Free repositories**: still ensured on Fedora and EL
-  (`gpu_nvidia_ensure_rpmfusion: true`) for non-driver content; the override
-  drop-in makes the driver/CUDA/codec package set unresolvable from RPM Fusion.
-- **Legacy official CUDA repository**: removed. The tasks/nvidia.yml
-  hard-break block detects and deletes `developer.download.nvidia.com` repo
-  files, erases installed `xorg-x11-drv-nvidia*` packages, and distro-syncs.
 - The `nvidia-container-toolkit` repository (`nvidia.github.io/libnvidia-container`) is added only when `gpu_nvidia_container_toolkit` is true.
 
 ### 4. NVIDIA Packages & Environment (`tasks/nvidia.yml`)
@@ -201,8 +182,6 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
 | `gpu_nvidia_container_toolkit` | `true` | Install `nvidia-container-toolkit` + CDI script/unit. |
 | `gpu_nvidia_utils` | `true` | Install `nvidia-settings`, `nvtop`. |
 | `gpu_nvidia_utils_packages` | `nvidia-settings`, `nvtop` | NVIDIA utility package list. |
-| `gpu_nvidia_ensure_rpmfusion` | `true` | Ensure RPM Fusion Free & Non-Free repositories are present (excluded-override strategy keeps driver/CUDA packages unresolvable from RPM Fusion). |
-| `gpu_nvidia_provider_preflight` | `true` | Enable NVIDIA driver provider mutual-exclusion preflight. |
 | `gpu_nvidia_power_management` | `true` | Enable systemd suspend/hibernate/resume power services. |
 | `gpu_nvidia_power_services` | *(3 services)* | Power management service units (`nvidia-suspend`, `nvidia-hibernate`, `nvidia-resume`). |
 | `gpu_nvidia_kernel_args` | *(4 osbuild args)* | Kernel command-line arguments applied via grubby. |
@@ -277,9 +256,7 @@ ansible-playbook playbooks/nvidia.yml -l gir
 ```
 
 Run `playbooks/repositories.yml` first — the playbook expects the Negativo 17 repositories
-(`negativo17-nvidia`, `negativo17-multimedia`) to already be posted. On hosts still carrying the
-legacy upstream-CUDA / RPM Fusion stack, run once with `-e gpu_nvidia_provider_preflight=false`
-to bypass the provider preflight escape hatch above during the one-time migration.
+(`negativo17-nvidia`, `negativo17-multimedia`) to already be posted.
 
 ### 3. Enabling a stack per host (`inventory/host_vars/<host>.yml`)
 

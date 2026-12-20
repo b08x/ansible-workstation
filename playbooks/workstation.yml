@@ -20,9 +20,6 @@
 - name: System Flatpaks and Flathub
   ansible.builtin.import_playbook: flatpak.yml
 
-- name: Two-Stage Firstboot Suite
-  ansible.builtin.import_playbook: firstboot.yml
-
 - name: Software KVM Sharing (rkvm, Opt-in)
   hosts: "{{ target_hosts | default('workstations') }}"
   become: true

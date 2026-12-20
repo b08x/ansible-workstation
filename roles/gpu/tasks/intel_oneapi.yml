@@ -48,11 +48,6 @@
         group: root
         backup: true
 
-    - name: Remove legacy oneAPI environment profile script
-      ansible.builtin.file:
-        path: /etc/profile.d/100-intel-oneapi.sh
-        state: absent
-
   rescue:
     - name: Report Intel oneAPI setup failure
       ansible.builtin.debug:

@@ -14,7 +14,7 @@ user:
 # Target desktop environment; choices: none | gnome | cosmic | sway
 desktop_environment: sway
 
-# Enable third-party package repositories (RPM Fusion, COPR, etc.)
+# Enable third-party package repositories (COPR, etc.)
 enable_third_party_repos: true
 
 # Ordered PATH directories for workstation user shell profile

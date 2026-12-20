@@ -6,11 +6,11 @@ Enterprise network storage orchestration provisioning NFSv4 server, Samba/SMB fi
 
 ## Overview & Architecture
 
-Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `nas` role operates at **Layer 1 (Ansible Machine Orchestration)** to provision persistent network file systems and synchronization endpoints. It enables workstations and local compute clusters to access shared assets, datasets, media libraries, and backup repositories with predictable permissions and locked-down network access.
+The `nas` role provisions persistent network file systems and synchronization endpoints. It enables workstations and local compute clusters to access shared assets, datasets, media libraries, and backup repositories with predictable permissions and locked-down network access.
 
 ```
 +--------------------------------------------------------------------------+
-|                     Layer 2: Network Storage Consumers                   |
+|                         Network Storage Consumers                        |
 |       Workstation Fleets, Container Storage Mounts, Backup Pipelines     |
 +--------------------------------------------------------------------------+
                                     |
@@ -18,7 +18,7 @@ Under the [workstation layering taxonomy](../../docs/layering-architecture.md), 
             | (NFSv4 Protocol)      | (SMB/CIFS Protocol)   | (rsync Protocol)
             v                       v                       v
 +--------------------------------------------------------------------------+
-|                        Layer 1: roles/nas (Ansible)                      |
+|                            roles/nas (Ansible)                           |
 |   - NFSv4 Daemon Stack (nfs-utils, rpcbind, idmapd, /etc/exports)        |
 |   - Samba File Sharing (smbd, nmbd, /etc/samba/smb.conf)                 |
 |   - Rsync Daemon (rsync-daemon, /etc/rsyncd.conf)                        |
@@ -28,7 +28,7 @@ Under the [workstation layering taxonomy](../../docs/layering-architecture.md), 
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                  Layer 0: Host Operating System & Storage                |
+|                     Host Operating System & Storage                      |
 |             ZFS, XFS, Btrfs Local Disks & Filesystem Mounts              |
 |             Fedora 40+, AlmaLinux 9/10, Rocky Linux 9/10                 |
 +--------------------------------------------------------------------------+

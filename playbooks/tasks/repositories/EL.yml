@@ -1,7 +1,7 @@
 ---
 # ============================================================================
 # Enterprise Linux (Rocky, AlmaLinux, RHEL) Repository Configuration
-# Sets up EPEL, CRB, RPM Fusion, and Syncopated COPR on EL systems.
+# Sets up EPEL, CRB, and Syncopated COPR on EL systems.
 # ============================================================================
 
 - name: Configure RHEL family repositories
@@ -65,40 +65,6 @@
       ansible.builtin.fail:
         msg: "RHEL-family repository configuration failed - see the preceding task output."
 
-- name: Install RPM Fusion keys and repositories
-  tags: ["rpmfusion", "repos", "repositories"]
-  when: enable_rpmfusion | default(true) | bool
-  block:
-    - name: Install RPM Fusion Free and Non-Free keys
-      ansible.builtin.rpm_key:
-        key: "{{ item }}"
-        state: present
-      loop:
-        - "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-free-el-{{ ansible_facts['distribution_major_version'] }}"
-        - "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-nonfree-el-{{ ansible_facts['distribution_major_version'] }}"
-      register: repo_rpmfusion_keys
-      tags: ["rpmfusion"]
-
-    - name: Install RPM Fusion Free and Non-Free repositories via shell
-      ansible.builtin.shell: |
-        dnf --setopt=localpkg_gpgcheck=1 install -y \
-            https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-$(rpm -E %rhel).noarch.rpm \
-            https://mirrors.rpmfusion.org/nonfree/el/rpmfusion-nonfree-release-$(rpm -E %rhel).noarch.rpm
-      register: repo_rpmfusion_repos
-      changed_when: "'Nothing to do' not in repo_rpmfusion_repos.stdout and 'already installed' not in repo_rpmfusion_repos.stdout"
-      tags: ["rpmfusion"]
-
-  rescue:
-    - name: Report RPM Fusion setup failure
-      ansible.builtin.debug:
-        msg: >-
-          Failed to install the RPM Fusion keys or release packages.
-          Check connectivity and that mirrors.rpmfusion.org is reachable.
-
-    - name: Fail the play on RPM Fusion setup failure
-      ansible.builtin.fail:
-        msg: "RPM Fusion configuration failed - see the preceding task output."
-
 - name: Enable Syncopated COPR repository
   tags: ["copr", "repositories", "repos"]
   when:
@@ -138,7 +104,5 @@
   changed_when: true
   when: >
     (repo_epel_install is changed) or
-    (repo_rpmfusion_keys is changed) or
-    (repo_rpmfusion_repos is changed) or
     (repo_copr_syncopated is changed)
   tags: ["repositories", "repos"]

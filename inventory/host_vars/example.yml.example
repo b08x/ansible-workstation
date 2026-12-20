@@ -30,7 +30,7 @@
 #   - gnome
 #   - sway
 
-# Enable third-party package repositories (RPM Fusion, COPR, etc.)
+# Enable third-party package repositories (COPR, etc.)
 # enable_third_party_repos: true
 
 # Ordered PATH directories for workstation user shell profile
@@ -273,10 +273,6 @@
 # gpu_nvidia_utils_packages:
 #   - nvidia-settings
 #   - nvtop
-# Ensure RPM Fusion Free/Non-Free repos are enabled for non-driver content
-# gpu_nvidia_ensure_rpmfusion: true
-# Enable NVIDIA driver provider mutual-exclusion preflight check
-# gpu_nvidia_provider_preflight: true
 # NVIDIA driver and CUDA package list installed from Negativo 17
 # gpu_nvidia_negativo17_packages:
 #   - akmod-nvidia
@@ -647,76 +643,6 @@
 
 # Enable pre-flight environment, platform, and privilege assertions
 # tts_assert_enabled: true
-
-# ==============================================================================
-# Tier 2 — Playbook: firstboot (playbooks/firstboot.yml, opt-in)
-# ==============================================================================
-# Disabled by default; set firstboot_enabled: true to deploy the suite.
-
-# Deploy the 7-file two-stage firstboot suite (default false)
-# firstboot_enabled: true
-# Enable firstboot suite contract assertions
-# firstboot_assert_enabled: true
-# Firstboot suite file entries ({ src, dest, owner, group, mode }; mirrors the osbuild blueprint injection table)
-# firstboot_files:
-#   - src: syncopated-firstboot
-#     dest: /usr/local/bin/syncopated-firstboot
-#     owner: root
-#     group: root
-#     mode: "0755"
-#   - src: syncopated-firstboot-launcher
-#     dest: /usr/local/bin/syncopated-firstboot-launcher
-#     owner: root
-#     group: root
-#     mode: "0755"
-#   - src: syncopated-firstboot.desktop
-#     dest: /etc/xdg/autostart/syncopated-firstboot.desktop
-#     owner: root
-#     group: root
-#     mode: "0644"
-#   - src: syncopated-firstboot.sh
-#     dest: /etc/profile.d/syncopated-firstboot.sh
-#     owner: root
-#     group: root
-#     mode: "0644"
-#   - src: syncopated-path.sh
-#     dest: /etc/profile.d/syncopated-path.sh
-#     owner: root
-#     group: root
-#     mode: "0644"
-#   - src: rbenv.sh
-#     dest: /etc/profile.d/rbenv.sh
-#     owner: root
-#     group: root
-#     mode: "0644"
-#   - src: syncopated-toolchains
-#     dest: /usr/local/bin/syncopated-toolchains
-#     owner: root
-#     group: root
-#     mode: "0755"
-# Machine pull-success marker path (root:root 0644; written only on full-tag convergence)
-# firstboot_marker_path: "{{ user.home | default('/home/' ~ user.name) }}/.initial-firstboot"
-# Escape hatch to leave the machine marker untouched (e.g. dev hosts)
-# firstboot_marker_write: true
-# Rewrite the marker timestamp even when it already exists
-# firstboot_marker_force: false
-# Machine tags that, with the user/firstboot tag, count as full convergence for the marker gate
-# firstboot_marker_machine_tags:
-#   - system
-#   - repos
-#   - base
-#   - cis
-#   - tuning
-#   - networking
-#   - gpu
-#   - containerd
-#   - libvirt
-#   - theme
-#   - gnome
-#   - cosmic
-#   - sway
-#   - desktop
-#   - tools
 
 # ==============================================================================
 # Tier 2 — Role: rkvm (19 variables, opt-in)

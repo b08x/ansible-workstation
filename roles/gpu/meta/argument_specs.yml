@@ -58,20 +58,6 @@ argument_specs:
         type: list
         elements: str
         description: NVIDIA utility package list.
-      gpu_nvidia_ensure_rpmfusion:
-        type: bool
-        description: >-
-          Ensure RPM Fusion Free and Non-Free repositories are enabled for
-          non-driver content; the managed Negativo 17 override drop-in
-          excludes the driver/CUDA/codec package set there.
-        default: true
-      gpu_nvidia_provider_preflight:
-        type: bool
-        description: >-
-          Enable the NVIDIA driver provider mutual-exclusion preflight.
-          Set false only for the single hard-break migration run on a
-          legacy-stack host (official CUDA repo + RPM Fusion driver set).
-        default: true
       gpu_nvidia_power_management:
         type: bool
         description: Enable NVIDIA systemd power management services (suspend, hibernate, resume).

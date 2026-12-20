@@ -126,7 +126,7 @@ Split modal with an app rail on the left and live text filtering across actions 
 
 ### Screen Capture & Recording (`scripts/screen-capture.j2`, `Print` key)
 
-- **Screenshots**: `grim` + `slurp` + Rofi picker (`All screens`, `Window`, `Region`) saving to `~/Images/Screenshots/` and copying to the Wayland clipboard via a transient systemd unit (`wl-copy`).
+- **Screenshots**: `grim` + `slurp` saves to `~/Images/Screenshots/` and copies PNG data to the Wayland clipboard with a foreground `wl-copy` process in its own transient systemd unit. The bottom-bar screenshot pill selects Region (left-click), Window (right-click), or All screens (middle-click); the `Print` key keeps the Rofi mode picker.
 - **Screen Recording**: Edit-friendly constant-frame-rate `wf-recorder` capture (H.264 MKV or ProRes MOV via `sway_screen_capture_profile`, optional mic audio) saving to `~/Videos/Screencasts/`, with live duration/status pill in the bottom bar.
 
 > **[Screencast Placeholder — Screen Capture & Recording Flow]**

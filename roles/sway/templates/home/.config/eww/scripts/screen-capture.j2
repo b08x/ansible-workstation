@@ -35,7 +35,7 @@ case "${1:-}" in
         env_args=(--setenv=WAYLAND_DISPLAY)
         if [[ -n "${SWAYSOCK:-}" ]]; then env_args+=(--setenv=SWAYSOCK); fi
         systemd-run --user --no-block --quiet --collect --unit="$unit" \
-            "${run_props[@]}" "${env_args[@]}" -- "$0" pick "$1"
+            "${run_props[@]}" "${env_args[@]}" -- "$0" pick "$1" "${2:-}"
         exit ;;
     pick) ;;
     *) exit 2 ;;
@@ -75,7 +75,11 @@ select_window() {
 
 stamp=$(date +%Y-%m-%d_%H-%M-%S-%N)
 if [[ "$2" == photo ]]; then
-    pick choose 'Screenshot' < <(printf '%s\n' 'All screens' 'Window' 'Region')
+    if [[ -n "${3:-}" ]]; then
+        selection="$3"
+    else
+        pick choose 'Screenshot' < <(printf '%s\n' 'All screens' 'Window' 'Region')
+    fi
     grim_args=()
     case "$selection" in
         'All screens') ;;
@@ -99,7 +103,7 @@ if [[ "$2" == photo ]]; then
     # transient unit, without the picker lock fd, so it cannot pin this unit or lock.
     if has wl-copy && systemd-run --user --quiet --no-block --collect \
         --property=StandardInput=file:"$file" --setenv=WAYLAND_DISPLAY \
-        -- wl-copy --type image/png; then
+        -- wl-copy --foreground --type image/png; then
         notify "Saved $file and copied to clipboard"
     else
         notify "Saved $file"

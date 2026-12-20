@@ -6,8 +6,8 @@
 #   - GPG key RPM-GPG-KEY-slaanesh imported once, gpgcheck enabled
 #   - negativo17-nvidia / negativo17-multimedia repo definitions
 #   - managed priority/exclusion drop-in /etc/dnf/repos.override.d/
-#     90-negativo17-overrides.repo (priority=80 on Negativo 17, RPM Fusion
-#     section-glob excludepkgs) so RPM Fusion packages cannot win conflicts
+#     90-negativo17-overrides.repo (priority=80 on Negativo 17, excludepkgs
+#     on fedora/updates) so Negativo 17 provides the multimedia package set
 #
 # The repos are installed unconditionally (multimedia is useful on any host;
 # Negativo 17 NVIDIA packages are dormant without a 10de controller — their
@@ -71,7 +71,6 @@
     owner: root
     group: root
     mode: "0644"
-    backup: true
   register: repo_negativo17_overrides
   tags: ["negativo17", "repositories", "repos"]
 

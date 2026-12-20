@@ -1,8 +1,7 @@
 # Daily Operations — Usage
 
 How to run this repository: prerequisites, provisioning commands, bootstrap,
-testing, and the Vagrant VM. For the architecture and role inventory, see
-[`layering-architecture.md`](layering-architecture.md). For the conventions that govern changes,
+testing, and the Vagrant VM. For the conventions that govern changes,
 see [`conventions.md`](conventions.md). For first-run provisioning, see
 [`bootstrap.md`](bootstrap.md).
 
@@ -53,11 +52,11 @@ ansible-playbook playbooks/workstation.yml --tags "system"
 ansible-playbook playbooks/workstation.yml --tags "theme,gnome,cosmic,sway"
 ```
 
-`playbooks/workstation.yml` composes an import chain of 11 plays:
+`playbooks/workstation.yml` composes an import chain of 10 plays:
 repositories, base + CIS hardening, CLI tools, dev toolchains, system
 (`tuning`, `gpu`, `networking`, `containerd`, `libvirt`), desktop
 (`theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT), opt-in
-system Flatpaks, the default-disabled firstboot suite, opt-in
+system Flatpaks, opt-in
 `ai-review` and `rkvm` plays, opt-in post-flight backup cleanup (`cleanup=true`),
 and the post-flight reboot check. The full play table is in
 [`bootstrap.md`](bootstrap.md).
@@ -76,29 +75,10 @@ ansible-playbook local.yml
 
 ## Start From Bare Metal
 
-A fresh machine converges itself through the two-stage firstboot flow, fully
-automated from a Syncopated ISO or a stocked install — the full lifecycle is
-in [`bootstrap.md`](bootstrap.md).
-
-1. **Stage 1 — `syncopated-firstboot --stage 1`** (tty1 login hook
-   `/etc/profile.d/syncopated-firstboot.sh`, fired while
-   `~/.initial-firstboot` is absent) — waits for the network, runs
-   `dnf upgrade -y --refresh`, sets up language toolchains, and runs the armed
-   `ansible-pull` against `local.yml` when the image carries
-   `/etc/syncopated-ansible-pull.conf`; the pull converges the system layer
-   (and, with `firstboot_enabled` on, redeploys the firstboot suite through the
-   imported `playbooks/firstboot.yml` and writes `~/.initial-firstboot` on a
-   full-tag run), then the stage sets the default target to `graphical.target`
-   and offers a reboot
-2. **Stage 2 — `syncopated-firstboot --stage 2`** (XDG autostart launcher at
-   the first graphical login, gated on the per-user
-   `~/.local/state/syncopated/firstboot-stage2.done` marker) — offers to
-   auto-run `yadm clone --bootstrap`, delegating drift preflight and the
-   bootstrap step registry to the yadm orchestrator
-
-On a machine that never saw the ISO flow, `yadm bootstrap` runs the same
-privileged pull through `bootstrap.d/02-ansible-pull.sh` (conditional on the
-same marker), so both paths converge exactly once.
+On a fresh machine with an interactive terminal, `yadm bootstrap` runs the privileged
+pull through `bootstrap.d/02-ansible-pull.sh`, which invokes `ansible-pull`
+against `local.yml` and converges the system layer. The full lifecycle is in
+[`bootstrap.md`](bootstrap.md).
 
 ## Opt-In Subsystems
 
@@ -106,7 +86,6 @@ These subsystems are off by default. Enable each with the listed command.
 
 | Playbook | Purpose | Enable |
 | --- | --- | --- |
-| [`playbooks/firstboot.yml`](../playbooks/firstboot.yml) | Deploy the two-stage firstboot suite and write the pull-success marker | `ansible-playbook playbooks/firstboot.yml -e firstboot_enabled=true` |
 | [`playbooks/rkvm.yml`](../playbooks/rkvm.yml) | Software KVM sharing between hosts | `ansible-playbook playbooks/rkvm.yml -e rkvm_mode=server` (or `client`) |
 | [`playbooks/flatpak.yml`](../playbooks/flatpak.yml) | Flathub and system Flatpaks | `ansible-playbook playbooks/flatpak.yml -e flatpak_install_enabled=true` |
 | [`playbooks/reboot-check.yml`](../playbooks/reboot-check.yml) | Post-flight reboot assessment and verification summary | `ansible-playbook playbooks/reboot-check.yml` |

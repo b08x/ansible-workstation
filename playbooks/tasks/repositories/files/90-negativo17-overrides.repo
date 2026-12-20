@@ -1,24 +1,27 @@
-# Managed Negativo 17 repository overrides
+# Managed repository priority and exclusion overrides
 #
-# Mirrors the osbuild nvidia component drop-in
-# (/etc/dnf/repos.override.d/90-negativo17-overrides.repo):
-#   - priority=80 (higher priority than RPM Fusion's 90 and the default 99) on
-#     every Negativo 17 repository so Negativo 17 wins metadata conflicts
-#     against RPM Fusion
-#   - the [rpmfusion*] section-name glob applies excludepkgs to every RPM
-#     Fusion repository at once, so RPM Fusion can never provide the
-#     conflicting NVIDIA driver, akmod, ffmpeg, or codec packages
+#   - priority=0 on Fedora base and updates
+#   - priority=1 on Docker CE stable
+#   - priority=80 on Negativo 17 repositories (ahead of default 99)
+#   - excludepkgs on Fedora base and updates so codec and multimedia packages
+#     resolve from Negativo 17 only
+#   - excludepkgs on Syncopated COPR for handy
+[fedora]
+priority=0
+excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
+
+[updates]
+priority=0
+excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
+
+[docker-ce-stable]
+priority=1
+
 [negativo17-nvidia]
 priority=80
 
 [negativo17-multimedia]
 priority=80
 
-[rpmfusion*]
-excludepkgs=nvidia-* akmod-nvidia xorg-x11-drv-nvidia* ffmpeg* mpv* libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
-
-[fedora]
-excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
-
-[updates]
-excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
+[copr:copr.fedorainfracloud.org:b08x:syncopated]
+excludepkgs=handy

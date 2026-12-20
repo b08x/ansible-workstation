@@ -49,8 +49,6 @@
       {%-     set provider = 'negativo17-lts' -%}
       {%-   elif url is search('negativo17\.org/.*(nvidia|multimedia)(?!-lts)') -%}
       {%-     set provider = 'negativo17' -%}
-      {%-   elif url is search('rpmfusion\.org/nonfree/.*/nvidia-driver') -%}
-      {%-     set provider = 'rpmfusion-nvidia' -%}
       {%-   endif -%}
       {%-   if provider -%}
       {%-     set ns.found = ns.found | combine({provider: ns.found.get(provider, []) + [url]}) -%}
@@ -76,10 +74,4 @@
          if _gpu_nvidia_providers else 'no' }}
       NVIDIA driver provider(s) configured
     quiet: false
-  # Escape hatch (convention: presence checks always get one). Set
-  # gpu_nvidia_provider_preflight: false for the single hard-break
-  # migration run on a legacy stack host: the skip lets tasks/nvidia.yml
-  # remove the legacy CUDA repo files and RPM Fusion driver packages,
-  # after which the preflight passes clean on the next run.
-  when: gpu_nvidia_provider_preflight | default(true) | bool
   tags: ["gpu", "assert", "always"]

@@ -6,19 +6,19 @@ Container runtime engine orchestration and developer environment provisioning fo
 
 ## Overview & Architecture
 
-In the [workstation layering taxonomy](../../docs/layering-architecture.md), the `containerd` role operates at **Layer 1 (Ansible Machine Orchestration)** to deploy and configure the container runtimes that power the **Fast Layer (Containers & AI/LLM Workloads)**.
+The `containerd` role deploys and configures the container runtimes that power containerized applications and AI/LLM workloads.
 
 While the host operating system maintains an immutable or slow-moving, predictable baseline, container runtimes isolate fast-moving, high-churn applications—such as language model harnesses, autonomous agent runtimes, RAG pipelines, and ephemeral guest development environments—completely away from the host ABI.
 
 ```
 +--------------------------------------------------------------------------+
-|                        Fast Layer (Containers & LLMs)                    |
+|                   Containerized Workloads & AI/LLM Stacks                |
 |       Language Models, Agent Harnesses, RAG, Ephemeral Dev Stacks        |
 +--------------------------------------------------------------------------+
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                     Layer 1: roles/containerd (Ansible)                   |
+|                         roles/containerd (Ansible)                       |
 |   - Podman Engine + Compose + Docker CLI Shim (Default)                  |
 |   - Distrobox Host-Integrated Guest Environments                         |
 |   - Docker Community Edition Engine & Plugins (Optional)                 |
@@ -27,7 +27,7 @@ While the host operating system maintains an immutable or slow-moving, predictab
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                  Layer 0: Host Operating System & Kernel                 |
+|                      Host Operating System & Kernel                      |
 |            Fedora 40+, AlmaLinux 9/10, Rocky Linux 9/10                  |
 +--------------------------------------------------------------------------+
 ```

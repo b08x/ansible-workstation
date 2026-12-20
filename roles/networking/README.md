@@ -6,17 +6,17 @@ Foundational workstation network interface, DNS, and connection profile orchestr
 
 ## Overview & Architecture
 
-Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `networking` role operates at **Layer 1 (Ansible Machine Orchestration)** within `playbooks/workstation.yml` and `local.yml`. It provides the foundational host network orchestration layer beneath higher-level virtualization and network service roles (`libvirt`, `containerd`, `nas`).
+The `networking` role runs within `playbooks/workstation.yml` and `local.yml` to provide foundational host network orchestration beneath virtualization and network service roles (`libvirt`, `containerd`, `nas`).
 
 ```
 +--------------------------------------------------------------------------+
-|                  Higher-Layer Network Services (Layer 1)                 |
+|                       Downstream Network Services                        |
 |     roles/nas (NFS/Samba/Rsync), roles/libvirt (virbr0), containerd      |
 +--------------------------------------------------------------------------+
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                     Layer 1: roles/networking (Ansible)                  |
+|                        roles/networking (Ansible)                        |
 |   - Workstation Host Networking Baseline & Connection Orchestration      |
 |   - NetworkManager & systemd-resolved Profile Foundations                |
 |   - Formal Argument Specification & Schema Validation                    |
@@ -25,7 +25,7 @@ Under the [workstation layering taxonomy](../../docs/layering-architecture.md), 
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                  Layer 0: Host Operating System & Hardware               |
+|                     Host Operating System & Hardware                     |
 |            Physical NICs, Linux Kernel Routing, NetworkManager           |
 |             Fedora 40+, AlmaLinux 9/10, Rocky Linux 9/10                 |
 +--------------------------------------------------------------------------+

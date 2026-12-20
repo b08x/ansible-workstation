@@ -6,17 +6,17 @@ Hardware-accelerated KVM / QEMU virtualization engine orchestration, daemon secu
 
 ## Overview & Architecture
 
-Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `libvirt` role operates at **Layer 1 (Ansible Machine Orchestration)** to deploy and configure hardware-accelerated hypervisor services (`libvirtd`), allowing developers to run ephemeral virtual machines, test clusters, and guest appliances completely isolated from the workstation host operating system.
+The `libvirt` role deploys and configures hardware-accelerated hypervisor services (`libvirtd`), allowing developers to run ephemeral virtual machines, test clusters, and guest appliances completely isolated from the workstation host operating system.
 
 ```
 +--------------------------------------------------------------------------+
-|                     Layer 2: Guest Virtual Machines                      |
+|                          Guest Virtual Machines                          |
 |          Vagrant Boxes, Test Appliances, Kernel Build Sandboxes          |
 +--------------------------------------------------------------------------+
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                      Layer 1: roles/libvirt (Ansible)                    |
+|                          roles/libvirt (Ansible)                         |
 |   - Virtualization Package Group (@virtualization)                       |
 |   - Libvirt Daemon Configuration (/etc/libvirt/libvirtd.conf)            |
 |   - Passwordless Socket Access (UNIX Domain Socket + libvirt group)      |
@@ -28,7 +28,7 @@ Under the [workstation layering taxonomy](../../docs/layering-architecture.md), 
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                  Layer 0: Host Operating System & Hardware               |
+|                     Host Operating System & Hardware                     |
 |            Hardware Virtualization (Intel VT-x / AMD-V, /dev/kvm)        |
 |             Fedora 40+, AlmaLinux 9/10, Rocky Linux 9/10                 |
 +--------------------------------------------------------------------------+

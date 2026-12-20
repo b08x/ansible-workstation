@@ -1,6 +1,6 @@
 # Ansible Role: theme
 
-Provisions Qt5/Qt6 and GTK3/GTK4 runtime toolkit packages and the Yaru system desktop theme across Fedora and Enterprise Linux (AlmaLinux, Rocky Linux).
+Provisions Qt5/Qt6 and GTK3/GTK4 runtime toolkit packages and the Yaru system desktop theme on Fedora.
 
 ## Role Variables
 

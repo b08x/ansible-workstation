@@ -52,8 +52,10 @@
                :prepend-new true)
       (button :class "status-pill capture-pill"
               :visible {!capture_info.recording && capture_info.photo}
-              :onclick "~/.config/eww/scripts/screen-capture photo &"
-              :tooltip "Take screenshot (All screens / Window / Region)"
+              :onclick "~/.config/eww/scripts/screen-capture photo Region &"
+              :onrightclick "~/.config/eww/scripts/screen-capture photo Window &"
+              :onmiddleclick "~/.config/eww/scripts/screen-capture photo 'All screens' &"
+              :tooltip "Screenshot: left-click region, right-click window, middle-click all screens"
         (label :class "status-icon" :text "󰄀"))
       (button :class "status-pill rec-pill ${capture_info.recording ? 'recording' : ''}"
               :visible {capture_info.video}

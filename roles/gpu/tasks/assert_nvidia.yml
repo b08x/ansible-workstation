@@ -13,28 +13,9 @@
   ansible.builtin.include_tasks: assert_nvidia_repos.yml
   tags: ["gpu", "assert", "always"]
 
-- name: Probe GPU vendor via PCI sysfs (fallback when base hardware probes were not run)
-  ansible.builtin.command:
-    argv:
-      - sh
-      - -c
-      - |
-        gpu="none"
-        for d in /sys/bus/pci/devices/*; do
-          if [ -f "$d/vendor" ] && [ -f "$d/class" ]; then
-            v=$(cat "$d/vendor" 2>/dev/null)
-            c=$(cat "$d/class" 2>/dev/null)
-            if [ "${c#0x03}" != "$c" ]; then
-              case "$v" in
-                0x10de) gpu="nvidia"; break ;;
-                0x1002) gpu="amd" ;;
-                0x8086) [ "$gpu" != "nvidia" ] && gpu="intel" ;;
-              esac
-            fi
-          fi
-        done
-        echo "$gpu"
-  register: _gpu_vendor_probe
+- name: Probe GPU vendor via inxi (fallback when pre-flight hardware probes were not run)
+  ansible.builtin.command: inxi -Gxx -c0 --no-host
+  register: _gpu_inxi
   changed_when: false
   failed_when: false
   check_mode: false
@@ -43,7 +24,9 @@
 
 - name: Resolve GPU vendor for NVIDIA gating
   ansible.builtin.set_fact:
-    _gpu_vendor: "{{ detected_gpu_vendor | default(_gpu_vendor_probe.stdout | default('none') | trim) }}"
+    _gpu_vendor: >-
+      {{ detected_gpu_vendor
+         | default('nvidia' if 'chip-ID: 10de:' in _gpu_inxi.stdout | default('') else 'none') }}
   tags: ["gpu", "assert", "always"]
 
 - name: Evaluate NVIDIA hardware presence

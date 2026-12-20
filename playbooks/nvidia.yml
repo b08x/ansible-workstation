@@ -16,11 +16,6 @@
 # - Pattern 11: Conditional Feature Flags (gpu_install_nvidia, gpu_nvidia_cuda_toolkit)
 # - Pattern 12: Post-task Lifecycle Pattern (reboot assessment and service status verification)
 # - Pattern 13: Debug-as-Progress-Indicator Pattern
-#
-# Legacy hosts running the old stack (official NVIDIA CUDA repo + RPM Fusion
-# driver set) are migrated by the hard-break block in roles/gpu/tasks/nvidia.yml.
-# Run once with -e gpu_nvidia_provider_preflight=false to let the migration run
-# through the provider preflight.
 
 - name: Provision NVIDIA GPU Drivers and CUDA Stack
   hosts: "{{ target_hosts | default('workstations') }}"

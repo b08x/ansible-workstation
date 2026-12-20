@@ -6,17 +6,17 @@ Comprehensive workstation system tuning combining low-latency realtime audio opt
 
 ## Overview & Architecture
 
-Under the [workstation layering taxonomy](../../docs/layering-architecture.md), the `tuning` role operates at **Layer 1 (Ansible Machine Orchestration)** to establish the performance baseline of the host operating system. It prepares the kernel, memory subsystem, block devices, and systemd managers for high-performance audio workloads, local LLM inference, and multi-tenant developer workflows.
+The `tuning` role establishes the performance baseline of the host operating system. It prepares the kernel, memory subsystem, block devices, and systemd managers for high-performance audio workloads, local LLM inference, and multi-tenant developer workflows.
 
 ```
 +--------------------------------------------------------------------------+
-|                     Layer 2: High-Performance Workloads                  |
+|                        High-Performance Workloads                        |
 |        Realtime Audio (DAWs, PipeWire, JACK), Local LLMs, Compilers      |
 +--------------------------------------------------------------------------+
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                     Layer 1: roles/tuning (Ansible)                      |
+|                          roles/tuning (Ansible)                          |
 |   - Realtime PAM Security Limits (/etc/security/limits.d/41-realtime.conf)|
 |   - CachyOS Sysctl Profile (/etc/sysctl.d/70-cachyos-settings.conf)      |
 |   - ZRAM Generator (zstd, ram size) & Dynamic Swappiness udev Rule (150) |
@@ -29,7 +29,7 @@ Under the [workstation layering taxonomy](../../docs/layering-architecture.md), 
                                     |
                                     v
 +--------------------------------------------------------------------------+
-|                  Layer 0: Host Operating System & Kernel                 |
+|                      Host Operating System & Kernel                      |
 |             Linux Kernel, Block Devices, CPU Power Governors             |
 |             Fedora 40+, AlmaLinux 9/10, Rocky Linux 9/10                 |
 +--------------------------------------------------------------------------+

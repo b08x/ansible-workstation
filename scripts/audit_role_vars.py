@@ -97,7 +97,6 @@ RETIRED_VAR_PATTERNS: tuple[tuple[str, str], ...] = (
     ("desktop_ui*", r"\bdesktop_ui(?:_[a-z0-9_]+)?\b"),
     ("nvidia_cuda_install", r"\bnvidia_cuda_install\b"),
     ("intel_oneapi_install", r"\bintel_oneapi_install\b"),
-    ("enable_firstboot", r"\benable_firstboot\b"),
     ("use_containers", r"\buse_containers\b"),
     ("use_kvm", r"\buse_kvm\b"),
     ("osbuild_*components", r"\bosbuild_(?:[a-z0-9_]+_)?components\b"),

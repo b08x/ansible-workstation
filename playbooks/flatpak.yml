@@ -1,6 +1,6 @@
 ---
 - name: Configure Flathub and System Flatpaks
-  hosts: "{{ target_hosts | default('workstations') }}"
+  hosts: "{{ flatpak_target_hosts | default(target_hosts | default('workstations')) }}"
   become: true
   gather_facts: true
 

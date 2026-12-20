@@ -96,12 +96,6 @@ gpu_nvidia_utils_packages:
   - nvidia-settings
   - nvtop
 
-# RPM Fusion repository management toggle
-gpu_nvidia_ensure_rpmfusion: true
-
-# NVIDIA driver provider mutual-exclusion preflight toggle
-gpu_nvidia_provider_preflight: true
-
 # Driver/CUDA packages installed from the Negativo 17 repository when NVIDIA
 # is enabled (osbuild nvidia component payload parity). Safe to install
 # without an NVIDIA GPU: services are pulled in by udev rules only when a

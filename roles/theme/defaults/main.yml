@@ -49,9 +49,3 @@ theme_packages_yaru_fedora:
   - yaru-icon-theme
   - yaru-sound-theme
   - yaru-theme
-theme_packages_yaru_el:
-  - gtk3-devel
-  - gnome-tweaks
-  - sassc
-  - meson
-  - ninja-build
