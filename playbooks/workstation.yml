@@ -5,12 +5,6 @@
 - name: Base System Provisioning and CIS Hardening
   ansible.builtin.import_playbook: base.yml
 
-- name: Terminal CLI Tools
-  ansible.builtin.import_playbook: cli-tools.yml
-
-- name: System Development Toolchains
-  ansible.builtin.import_playbook: dev-tools.yml
-
 - name: System Configuration
   ansible.builtin.import_playbook: system.yml
 
