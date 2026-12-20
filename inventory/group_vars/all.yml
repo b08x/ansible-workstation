@@ -22,29 +22,19 @@ user:
 desktop_environment: none
 workstation_prompt_reboot: false
 
-
-_dev_tools_common_packages:
-  - gcc
-  - gcc-c++
-  - make
-  - cmake
-  - golang
-  - ruby-devel
-_dev_tools_fedora_extra_packages:
-  - nodejs22
-  - nodejs22-npm
-  - nodejs22-npm-bin
-
-
-_cli_tools_common_packages:
+_common_packages:
+  - '@c-development'
+  - '@development-tools'
   - aria2
   - bat
+  - cmake
   - curl
   - eza
   - fastfetch
   - fd-find
   - fzf
   - git
+  - golang
   - gum
   - htop
   - jq
@@ -52,8 +42,11 @@ _cli_tools_common_packages:
   - micro
   - most
   - pinentry-tty
+  - python3-pyyaml
+  - python3-rich
   - ranger
   - rsync
+  - ruby-devel
   - tar
   - unzip
   - uv
