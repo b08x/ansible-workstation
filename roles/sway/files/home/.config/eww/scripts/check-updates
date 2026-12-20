@@ -56,7 +56,9 @@ def main() -> int:
     )
     subprocess.run(eww + ["update", f"updates_info={checking}"], check=False)
 
-    dnf_status, dnf_detail, dnf_error = check(["dnf", "check-update", "--refresh"], {100})
+    dnf_status, dnf_detail, dnf_error = check(["dnf", "check-upgrade", "--refresh", "--quiet"], {100})
+    if dnf_error and shutil.which("dnf") is not None:
+        dnf_status, dnf_detail, dnf_error = check(["dnf", "check-upgrade", "--cacheonly", "--quiet"], {100})
     flatpak_status, flatpak_detail, flatpak_error = check(
         ["flatpak", "remote-ls", "--updates", "--columns=application,version"]
     )

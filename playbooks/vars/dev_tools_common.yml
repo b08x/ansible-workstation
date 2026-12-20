@@ -1,8 +1,0 @@
----
-_dev_tools_common_packages:
-  - gcc
-  - gcc-c++
-  - make
-  - cmake
-  - golang
-  - ruby-devel

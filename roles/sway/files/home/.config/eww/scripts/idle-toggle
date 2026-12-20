@@ -3,11 +3,15 @@ set -euo pipefail
 
 EWW_CMD="${EWW_CMD:-eww}"
 IDLE_LAUNCH="${HOME}/.config/sway/scripts/idle-launch"
+STATE_FILE="${XDG_STATE_HOME:-${HOME}/.local/state}/sway/idle-inhibited"
 
 if pgrep -x swayidle >/dev/null 2>&1; then
+    mkdir -p "$(dirname "${STATE_FILE}")"
+    : > "${STATE_FILE}"
     pkill -x swayidle || true
     "${EWW_CMD}" update idle_active=false idle_info='{"active": false}'
 else
+    rm -f "${STATE_FILE}"
     if [[ ! -x "${IDLE_LAUNCH}" ]]; then
         exit 1
     fi

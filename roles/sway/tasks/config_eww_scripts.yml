@@ -35,6 +35,7 @@
         - search-control
         - theme-status
         - check-updates
+        - system-update
         - apply-theme
       notify: Reload eww
 

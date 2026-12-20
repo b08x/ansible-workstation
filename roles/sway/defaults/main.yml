@@ -75,13 +75,7 @@ sway_journald_identifier: "sway"
 sway_debug_logging: false
 sway_greetd_command: >-
   tuigreet --time --remember --remember-user-session --cmd
-  {%- if sway_journald_logging | bool -%}
-  {{ " 'systemd-cat --identifier=" ~ sway_journald_identifier ~ " sway" ~ (" --debug" if sway_debug_logging | bool else "") ~ "'" }}
-  {%- elif sway_debug_logging | bool -%}
-  {{ " 'sway --debug'" }}
-  {%- else -%}
-  {{ " sway" }}
-  {%- endif -%}
+  {{ "'start-sway --debug'" if (sway_debug_logging | bool) else "start-sway" }}
 sway_greetd_user: "greetd"
 sway_greetd_vt: 1
 
@@ -92,6 +86,7 @@ sway_environment_vars:
   XDG_SESSION_DESKTOP: "sway"
   MOZ_ENABLE_WAYLAND: "1"
   QT_QPA_PLATFORM: "wayland;xcb"
+  QT_QPA_PLATFORMTHEME: "qt6ct"
   SDL_VIDEODRIVER: "wayland"
   _JAVA_AWT_WM_NONREPARENTING: "1"
 

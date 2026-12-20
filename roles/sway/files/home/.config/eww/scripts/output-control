@@ -34,6 +34,14 @@ refresh_eww() {
     fi
 }
 
+reopen_bottom_bar() {
+    command -v eww >/dev/null 2>&1 || return 0
+    if eww active-windows 2>/dev/null | grep -q '^bottom-bar:'; then
+        eww close bottom-bar >/dev/null 2>&1 || true
+        "${SCRIPT_DIR}/manage" open bottom-bar >/dev/null 2>&1 || eww open bottom-bar >/dev/null 2>&1 || true
+    fi
+}
+
 sync_output_confs() {
     local target_name="${1:-}"
     python3 - "$target_name" <<'PYEOF'
@@ -240,12 +248,7 @@ finally:
 subprocess.run(["swaymsg", "focus", "output", target], capture_output=True, check=False)
 PYEOF
         sync_output_confs >/dev/null || true
-        if command -v eww >/dev/null 2>&1; then
-            if eww active-windows 2>/dev/null | grep -q '^bottom-bar:'; then
-                eww close bottom-bar >/dev/null 2>&1 || true
-                eww open bottom-bar --screen "$output_name" >/dev/null 2>&1 || eww open bottom-bar >/dev/null 2>&1 || true
-            fi
-        fi
+        reopen_bottom_bar
         refresh_eww
         ;;
     layout)
@@ -373,12 +376,7 @@ if cmds:
     subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
 PYEOF
         sync_output_confs >/dev/null || true
-        if command -v eww >/dev/null 2>&1; then
-            if eww active-windows 2>/dev/null | grep -q '^bottom-bar:'; then
-                eww close bottom-bar >/dev/null 2>&1 || true
-                eww open bottom-bar --screen "$output_name" >/dev/null 2>&1 || eww open bottom-bar >/dev/null 2>&1 || true
-            fi
-        fi
+        reopen_bottom_bar
         refresh_eww
         ;;
     place)
@@ -461,12 +459,7 @@ cmds = [
 subprocess.run(["swaymsg", " , ".join(cmds)], capture_output=True, check=False)
 PYEOF
         sync_output_confs >/dev/null || true
-        if command -v eww >/dev/null 2>&1; then
-            if eww active-windows 2>/dev/null | grep -q '^bottom-bar:'; then
-                eww close bottom-bar >/dev/null 2>&1 || true
-                eww open bottom-bar --screen "$output_name" >/dev/null 2>&1 || eww open bottom-bar >/dev/null 2>&1 || true
-            fi
-        fi
+        reopen_bottom_bar
         refresh_eww
         ;;
     save-confs)

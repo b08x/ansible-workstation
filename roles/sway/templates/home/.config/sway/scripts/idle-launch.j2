@@ -1,6 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
+STATE_FILE="${XDG_STATE_HOME:-${HOME}/.local/state}/sway/idle-inhibited"
+if [[ "${1:-}" != "--force" && -e "${STATE_FILE}" ]]; then
+    exit 0
+fi
+
 if pgrep -x swayidle >/dev/null 2>&1; then
     exit 0
 fi

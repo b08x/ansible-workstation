@@ -1,0 +1,387 @@
+#!/usr/bin/env bash
+# Elaborate Gum/Bash TUI for updating system and language packages in Kitty.
+set -Eeuo pipefail
+IFS=$'\n\t'
+
+# Ensure user-local and language-toolchain shims are on PATH when launched from Eww/Sway.
+for _extra_dir in \
+  "$HOME/.local/bin" \
+  "$HOME/.cargo/bin" \
+  "$HOME/.rbenv/shims" \
+  "$HOME/.npm-global/bin" \
+  "/usr/local/bin"; do
+  if [[ -d "$_extra_dir" && ":$PATH:" != *":$_extra_dir:"* ]]; then
+    PATH="$_extra_dir:$PATH"
+  fi
+done
+export PATH
+
+# Color palette (ANSI 256-color indices for Gum & terminal styling)
+readonly C_PINK=212
+readonly C_CYAN=39
+readonly C_GREEN=48
+readonly C_GOLD=220
+readonly C_RED=196
+readonly C_PURPLE=141
+readonly C_BLUE=75
+readonly C_MUTED=244
+readonly C_DIM=238
+readonly C_TEXT=255
+
+LOG_FILE="$(mktemp "${TMPDIR:-/tmp}/system-update.XXXXXX.log")"
+AUTO_YES=false
+if [[ "${1:-}" == "--yes" || "${1:-}" == "-y" ]]; then
+  AUTO_YES=true
+fi
+
+cleanup() {
+  rm -f "$LOG_FILE" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+if ! command -v gum >/dev/null 2>&1; then
+  printf '\033[1;31mError:\033[0m gum is required for this TUI.\n' >&2
+  printf 'Install gum and re-run: %s\n' "$0" >&2
+  read -r -p "Press Enter to close..." _
+  exit 1
+fi
+
+# Ordered list of supported ecosystems: "id|label|color|description"
+ECOSYSTEMS=(
+  "dnf|DNF System RPMs|${C_BLUE}|sudo dnf upgrade --refresh"
+  "flatpak|Flatpak Apps & Runtimes|${C_CYAN}|flatpak update -y && uninstall --unused"
+  "uv|uv Python Tools|${C_GOLD}|uv self update & uv tool upgrade --all"
+  "npm|npm Global Packages|${C_RED}|npm update -g"
+  "rustup|Rustup Toolchains|${C_PINK}|rustup update"
+  "cargo|Cargo Binaries|${C_PURPLE}|cargo install-update -a"
+  "pipx|pipx Python Apps|${C_GREEN}|pipx upgrade-all"
+  "fwupdmgr|Firmware (fwupd)|${C_CYAN}|fwupdmgr refresh & update"
+)
+
+declare -A DETECTED=()
+declare -A LABELS=()
+declare -A COLORS=()
+declare -A STATUSES=()
+declare -A DURATIONS=()
+
+has_cmd() {
+  command -v "$1" >/dev/null 2>&1
+}
+
+detect_ecosystems() {
+  local entry id label color desc
+  for entry in "${ECOSYSTEMS[@]}"; do
+    IFS='|' read -r id label color desc <<<"$entry"
+    LABELS["$id"]="$label"
+    COLORS["$id"]="$color"
+    case "$id" in
+      dnf)      has_cmd dnf && DETECTED["$id"]=1 || DETECTED["$id"]=0 ;;
+      flatpak)  has_cmd flatpak && DETECTED["$id"]=1 || DETECTED["$id"]=0 ;;
+      uv)       has_cmd uv && DETECTED["$id"]=1 || DETECTED["$id"]=0 ;;
+      npm)      has_cmd npm && DETECTED["$id"]=1 || DETECTED["$id"]=0 ;;
+      rustup)   has_cmd rustup && DETECTED["$id"]=1 || DETECTED["$id"]=0 ;;
+      cargo)
+        if has_cmd cargo && cargo install-update --version >/dev/null 2>&1; then
+          DETECTED["$id"]=1
+        else
+          DETECTED["$id"]=0
+        fi
+        ;;
+      pipx)     has_cmd pipx && DETECTED["$id"]=1 || DETECTED["$id"]=0 ;;
+      fwupdmgr) has_cmd fwupdmgr && DETECTED["$id"]=1 || DETECTED["$id"]=0 ;;
+    esac
+  done
+}
+
+render_banner() {
+  clear
+  local host_name now_str
+  host_name="$(hostname -s 2>/dev/null || echo 'workstation')"
+  now_str="$(date '+%Y-%m-%d %H:%M:%S')"
+
+  local title_block subtitle_block
+  title_block="$(gum style \
+    --foreground "$C_PINK" \
+    --bold \
+    "✦  SYSTEM & LANGUAGE PACKAGE UPDATER  ✦")"
+  subtitle_block="$(gum style \
+    --foreground "$C_CYAN" \
+    "Host: ${host_name}  •  ${now_str}")"
+
+  gum style \
+    --border double \
+    --border-foreground "$C_PURPLE" \
+    --padding "1 4" \
+    --margin "0 0 1 0" \
+    --align center \
+    "$(printf '%s\n%s' "$title_block" "$subtitle_block")"
+}
+
+render_inventory() {
+  local cards=()
+  local entry id label color desc badge card
+  for entry in "${ECOSYSTEMS[@]}"; do
+    IFS='|' read -r id label color desc <<<"$entry"
+    if [[ "${DETECTED[$id]}" == "1" ]]; then
+      badge="$(gum style --foreground "$C_GREEN" --bold "● READY")"
+      card="$(gum style \
+        --border rounded \
+        --border-foreground "$color" \
+        --padding "0 2" \
+        --width 36 \
+        "$(printf '%s  %s\n%s' \
+          "$(gum style --foreground "$color" --bold "$label")" \
+          "$badge" \
+          "$(gum style --foreground "$C_MUTED" "$desc")")")"
+    else
+      badge="$(gum style --foreground "$C_DIM" "○ N/A")"
+      card="$(gum style \
+        --border rounded \
+        --border-foreground "$C_DIM" \
+        --padding "0 2" \
+        --width 36 \
+        "$(printf '%s  %s\n%s' \
+          "$(gum style --foreground "$C_MUTED" "$label")" \
+          "$badge" \
+          "$(gum style --foreground "$C_DIM" "not installed")")")"
+    fi
+    cards+=("$card")
+  done
+
+  # Render 2-column grid using gum join
+  local i left right row
+  for ((i = 0; i < ${#cards[@]}; i += 2)); do
+    left="${cards[$i]}"
+    if ((i + 1 < ${#cards[@]})); then
+      right="${cards[$i + 1]}"
+      row="$(gum join --horizontal --align top "$left" "  " "$right")"
+    else
+      row="$left"
+    fi
+    printf '%s\n' "$row"
+  done
+  printf '\n'
+}
+
+select_targets() {
+  local available_labels=()
+  local entry id label color desc
+  for entry in "${ECOSYSTEMS[@]}"; do
+    IFS='|' read -r id label color desc <<<"$entry"
+    if [[ "${DETECTED[$id]}" == "1" ]]; then
+      available_labels+=("$label")
+    fi
+  done
+
+  if [[ ${#available_labels[@]} -eq 0 ]]; then
+    gum style --foreground "$C_RED" --bold "No supported package managers found on PATH."
+    return 1
+  fi
+
+  if [[ "$AUTO_YES" == "true" ]]; then
+    printf '%s\n' "${available_labels[@]}"
+    return 0
+  fi
+
+  local preselected
+  preselected="$(IFS=,; echo "${available_labels[*]}")"
+
+  gum style --foreground "$C_GOLD" --bold "Select package ecosystems to update (Space to toggle, Enter to run):" >&2
+  gum choose \
+    --no-limit \
+    --selected="$preselected" \
+    --cursor="❯ " \
+    --cursor.foreground="$C_PINK" \
+    --selected.foreground="$C_GREEN" \
+    --header="" \
+    "${available_labels[@]}"
+}
+
+label_to_id() {
+  local target_label="$1"
+  local entry id label color desc
+  for entry in "${ECOSYSTEMS[@]}"; do
+    IFS='|' read -r id label color desc <<<"$entry"
+    if [[ "$label" == "$target_label" ]]; then
+      printf '%s' "$id"
+      return 0
+    fi
+  done
+  return 1
+}
+
+run_step() {
+  local id="$1"
+  shift
+  local label="${LABELS[$id]}"
+  local color="${COLORS[$id]}"
+  local start_ts end_ts elapsed rc=0
+
+  printf '\n'
+  gum style \
+    --border thick \
+    --border-foreground "$color" \
+    --foreground "$color" \
+    --bold \
+    --padding "0 2" \
+    "▶  Updating ${label}"
+
+  {
+    printf '\n========================================\n'
+    printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$label"
+    printf '========================================\n'
+  } >>"$LOG_FILE"
+
+  start_ts="$(date +%s)"
+  set +e
+  "$@" 2>&1 | tee -a "$LOG_FILE"
+  rc="${PIPESTATUS[0]}"
+  set -e
+  end_ts="$(date +%s)"
+  elapsed="$((end_ts - start_ts))"
+  DURATIONS["$id"]="${elapsed}s"
+
+  if [[ "$rc" -eq 0 ]]; then
+    STATUSES["$id"]="OK"
+    gum style --foreground "$C_GREEN" --bold "✓ ${label} finished (${elapsed}s)"
+  else
+    STATUSES["$id"]="FAIL(${rc})"
+    gum style --foreground "$C_RED" --bold "✗ ${label} exited with code ${rc} (${elapsed}s)"
+  fi
+}
+
+execute_ecosystem() {
+  local id="$1"
+  case "$id" in
+    dnf)
+      run_step "$id" sudo dnf upgrade --refresh -y
+      ;;
+    flatpak)
+      run_step "$id" bash -c 'flatpak update -y && flatpak uninstall --unused -y'
+      ;;
+    uv)
+      run_step "$id" bash -c '
+        if uv self version >/dev/null 2>&1; then
+          uv self update || true
+        fi
+        uv tool upgrade --all
+      '
+      ;;
+    npm)
+      run_step "$id" npm update -g
+      ;;
+    rustup)
+      run_step "$id" rustup update
+      ;;
+    cargo)
+      run_step "$id" cargo install-update -a
+      ;;
+    pipx)
+      run_step "$id" pipx upgrade-all
+      ;;
+    fwupdmgr)
+      run_step "$id" bash -c 'fwupdmgr refresh --force || true; fwupdmgr update -y'
+      ;;
+  esac
+}
+
+render_summary() {
+  local selected_ids=("$@")
+  local rows=()
+  local id status dur badge line
+
+  printf '\n'
+  for id in "${selected_ids[@]}"; do
+    status="${STATUSES[$id]:-SKIP}"
+    dur="${DURATIONS[$id]:-0s}"
+    if [[ "$status" == "OK" ]]; then
+      badge="$(gum style --foreground "$C_GREEN" --bold "✓ UPDATED")"
+    elif [[ "$status" == FAIL* ]]; then
+      badge="$(gum style --foreground "$C_RED" --bold "✗ ${status}")"
+    else
+      badge="$(gum style --foreground "$C_MUTED" "○ ${status}")"
+    fi
+    line="$(printf '%-26s  %s  %s' \
+      "${LABELS[$id]}" \
+      "$badge" \
+      "$(gum style --foreground "$C_MUTED" "(${dur})")")"
+    rows+=("$line")
+  done
+
+  local summary_body
+  summary_body="$(printf '%s\n' "${rows[@]}")"
+  gum style \
+    --border double \
+    --border-foreground "$C_GREEN" \
+    --padding "1 3" \
+    --margin "1 0" \
+    "$(printf '%s\n\n%s' \
+      "$(gum style --foreground "$C_GOLD" --bold "★  UPDATE SUMMARY  ★")" \
+      "$summary_body")"
+}
+
+main() {
+  detect_ecosystems
+  render_banner
+  render_inventory
+
+  local chosen_raw
+  if ! chosen_raw="$(select_targets)"; then
+    read -r -p "Press Enter to close..." _
+    exit 1
+  fi
+
+  local selected_ids=()
+  local line id needs_sudo=false
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    id="$(label_to_id "$line")"
+    selected_ids+=("$id")
+    if [[ "$id" == "dnf" || "$id" == "fwupdmgr" ]]; then
+      needs_sudo=true
+    fi
+  done <<<"$chosen_raw"
+
+  if [[ ${#selected_ids[@]} -eq 0 ]]; then
+    gum style --foreground "$C_GOLD" "No ecosystems selected. Exiting."
+    sleep 1
+    exit 0
+  fi
+
+  if [[ "$AUTO_YES" != "true" ]]; then
+    if ! gum confirm \
+      --prompt.foreground="$C_CYAN" \
+      --selected.background="$C_PINK" \
+      --selected.foreground="$C_TEXT" \
+      "Proceed with updating ${#selected_ids[@]} ecosystem(s)?"; then
+      gum style --foreground "$C_MUTED" "Cancelled by user."
+      exit 0
+    fi
+  fi
+
+  if [[ "$needs_sudo" == "true" ]]; then
+    gum style --foreground "$C_GOLD" --bold "Authenticating sudo for system updates..."
+    sudo -v
+  fi
+
+  for id in "${selected_ids[@]}"; do
+    execute_ecosystem "$id"
+  done
+
+  render_summary "${selected_ids[@]}"
+
+  # Refresh Eww updates widget status if available
+  if has_cmd eww; then
+    eww update "updates_info={\"status\":\"idle\",\"dnf\":\"Updated\",\"flatpak\":\"Updated\",\"details\":\"System update run finished. Press Check now to re-scan.\"}" >/dev/null 2>&1 || true
+  fi
+
+  if [[ "$AUTO_YES" != "true" ]]; then
+    if gum confirm --default=false --prompt.foreground="$C_PURPLE" "Inspect full update log in pager?"; then
+      gum pager <"$LOG_FILE"
+    fi
+    gum style --foreground "$C_MUTED" "Done. Press Enter to close terminal..."
+    read -r _
+  fi
+}
+
+main "$@"

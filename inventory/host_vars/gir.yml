@@ -1,4 +1,6 @@
 ---
+form_factor: laptop
+
 desktop_environments:
   - gnome
   - sway
@@ -71,6 +73,7 @@ sway_environment_vars:
   XDG_SESSION_DESKTOP: "sway"
   MOZ_ENABLE_WAYLAND: "1"
   QT_QPA_PLATFORM: "wayland;xcb"
+  QT_QPA_PLATFORMTHEME: "qt6ct"
   SDL_VIDEODRIVER: "wayland"
   _JAVA_AWT_WM_NONREPARENTING: "1"
   ELECTRON_OZONE_PLATFORM_HINT: "auto"

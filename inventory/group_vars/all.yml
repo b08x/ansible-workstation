@@ -21,3 +21,42 @@ user:
   email: rwpannick@gmail.com
 desktop_environment: none
 workstation_prompt_reboot: false
+
+
+_dev_tools_common_packages:
+  - gcc
+  - gcc-c++
+  - make
+  - cmake
+  - golang
+  - ruby-devel
+_dev_tools_fedora_extra_packages:
+  - nodejs22
+  - nodejs22-npm
+  - nodejs22-npm-bin
+
+
+_cli_tools_common_packages:
+  - aria2
+  - bat
+  - curl
+  - eza
+  - fastfetch
+  - fd-find
+  - fzf
+  - git
+  - gum
+  - htop
+  - jq
+  - lnav
+  - micro
+  - most
+  - pinentry-tty
+  - ranger
+  - rsync
+  - tar
+  - unzip
+  - uv
+  - yq
+  - zoxide
+  - zsh

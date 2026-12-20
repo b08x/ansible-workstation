@@ -15,24 +15,24 @@
     - name: Resolve hardware auto-detection facts
       ansible.builtin.set_fact:
         is_virtual_guest: "{{ (ansible_facts['virtualization_role'] | default('')) == 'guest' }}"
-        detected_chassis_type: "{{ ansible_facts['chassis_type'] | default('desktop') | lower }}"
+        detected_chassis_type: >-
+          {{ form_factor | default(ansible_facts['form_factor'] | default(ansible_facts['chassis_type'] | default('desktop')))
+             | trim | lower }}
 
     - name: Calculate recommended tuned profile
+      vars:
+        laptop_chassis: ["laptop", "notebook", "portable", "sub notebook", "subnotebook", "convertible"]
       ansible.builtin.set_fact:
         recommended_tuned_profile: >-
-          {{
-            'virtual-guest'
-            if is_virtual_guest | bool
-            else (
-              'balanced'
-              if (detected_chassis_type in ['laptop', 'notebook', 'portable', 'subnotebook', 'convertible'])
-              else (
-                'accelerator-performance'
-                if ((detected_gpu_vendor == 'nvidia') or (has_cuda | bool))
-                else 'throughput-performance'
-              )
-            )
-          }}
+          {%- if is_virtual_guest | bool -%}
+          virtual-guest
+          {%- elif detected_chassis_type in laptop_chassis -%}
+          balanced
+          {%- elif detected_gpu_vendor == 'nvidia' or has_cuda | bool -%}
+          accelerator-performance
+          {%- else -%}
+          throughput-performance
+          {%- endif -%}
 
     - name: Display detected hardware capabilities
       ansible.builtin.debug:

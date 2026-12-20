@@ -3,7 +3,7 @@
   :namespace "eww-updates"
   :stacking "overlay"
   :exclusive false
-  :focusable "ondemand"
+  :focusable true
   :geometry (geometry :x "16px" :y "52px" :width "420px" :height "1px" :anchor "top right")
   (updates-popup-widget))
 
@@ -28,4 +28,10 @@
       (label :class "tile-title" :text "Flatpak")
       (label :class "tile-detail" :hexpand true :halign "end" :text {updates_info.flatpak}))
     (scroll :visible {updates_info.details != ''} :vscroll true :hscroll false :height 180
-      (label :class "updates-details" :wrap true :selectable true :halign "start" :text {updates_info.details}))))
+      (label :class "updates-details" :wrap true :selectable true :halign "start" :text {updates_info.details}))
+    (button :class "updates-launch-btn"
+            :tooltip "Launch colorful Gum updater in Kitty (DNF, Flatpak, uv, npm, cargo, ...)"
+            :onclick "~/.config/eww/scripts/manage hide updates-popup && kitty --class eww-system-update --title 'System & Package Updates' ~/.config/eww/scripts/system-update &"
+      (box :space-evenly false :halign "center" :spacing 8
+        (label :text "󰆍")
+        (label :text "Update System & Language Packages")))))

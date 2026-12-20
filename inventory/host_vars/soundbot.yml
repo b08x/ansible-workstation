@@ -1,4 +1,6 @@
 ---
+form_factor: laptop
+
 user:
   name: b08x
   group: b08x

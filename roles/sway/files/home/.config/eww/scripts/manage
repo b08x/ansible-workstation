@@ -56,17 +56,97 @@ primary_sway_output() {
     printf '%s' "$saved_primary"
 }
 
+eww_screen_for_output() {
+    local output_name="$1"
+    local outputs_json=""
+    local gdk_idx=""
+
+    [ -n "$output_name" ] || return 0
+    if [[ "$output_name" =~ ^[0-9]+$ ]]; then
+        printf '%s' "$output_name"
+        return 0
+    fi
+
+    if command -v swaymsg >/dev/null 2>&1 && [ -n "${SWAYSOCK:-}" ]; then
+        outputs_json="$(swaymsg -r -t get_outputs 2>/dev/null || true)"
+    fi
+    [ -n "$outputs_json" ] || return 0
+
+    if [ -x /usr/bin/python3 ]; then
+        gdk_idx="$(SWAY_OUTPUTS_JSON="$outputs_json" /usr/bin/python3 - "$output_name" 2>/dev/null <<'PYEOF' || true
+import json
+import os
+import sys
+
+target = sys.argv[1]
+outputs = json.loads(os.environ.get("SWAY_OUTPUTS_JSON", "[]"))
+active = [o for o in outputs if o.get("active")]
+match = next((o for o in active if o.get("name") == target), None)
+if not match:
+    sys.exit(0)
+
+rect = match.get("rect") or {}
+target_geo = (rect.get("x"), rect.get("y"), rect.get("width"), rect.get("height"))
+
+try:
+    import gi
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk
+
+    display = Gdk.Display.get_default()
+    if display is not None:
+        n = display.get_n_monitors()
+        for i in range(n):
+            mon = display.get_monitor(i)
+            if mon is None:
+                continue
+            if mon.get_model() == target:
+                print(i)
+                sys.exit(0)
+        for i in range(n):
+            mon = display.get_monitor(i)
+            if mon is None:
+                continue
+            g = mon.get_geometry()
+            if (g.x, g.y, g.width, g.height) == target_geo:
+                print(i)
+                sys.exit(0)
+except Exception:
+    pass
+
+for idx, out in enumerate(active):
+    if out.get("name") == target:
+        print(idx)
+        break
+PYEOF
+)"
+    fi
+
+    if [ -z "$gdk_idx" ] && command -v jq >/dev/null 2>&1; then
+        gdk_idx="$(printf '%s' "$outputs_json" | jq -r --arg name "$output_name" '
+            [.[] | select(.active == true)]
+            | to_entries[]
+            | select(.value.name == $name)
+            | .key
+        ' 2>/dev/null | head -n 1 || true)"
+    fi
+
+    printf '%s' "$gdk_idx"
+}
+
 open_window() {
     local target="$1"
     local screen_out=""
+    local screen_id=""
     if ! is_window_open "$target"; then
         if [ "$target" = "bottom-bar" ]; then
             screen_out="$(primary_sway_output)"
         else
             screen_out="$(focused_sway_output)"
         fi
-        if [ -n "$screen_out" ]; then
-            eww open "$target" --screen "$screen_out" || eww open "$target"
+        screen_id="$(eww_screen_for_output "$screen_out")"
+        if [ -n "$screen_id" ]; then
+            eww open "$target" --screen "$screen_id" || eww open "$target"
         else
             eww open "$target"
         fi

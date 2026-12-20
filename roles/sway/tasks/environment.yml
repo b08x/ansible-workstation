@@ -15,6 +15,9 @@
     - path: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway"
       owner: "{{ user.name }}"
       group: "{{ user.name }}"
+    - path: "{{ user.home | default('/home/' ~ user.name) }}/.config/environment.d"
+      owner: "{{ user.name }}"
+      group: "{{ user.name }}"
   tags: ["sway", "environment"]
 
 - name: Deploy Sway session environment files
@@ -30,6 +33,9 @@
       owner: root
       group: root
     - dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/sway/environment"
+      owner: "{{ user.name }}"
+      group: "{{ user.name }}"
+    - dest: "{{ user.home | default('/home/' ~ user.name) }}/.config/environment.d/10-sway.conf"
       owner: "{{ user.name }}"
       group: "{{ user.name }}"
   tags: ["sway", "environment"]

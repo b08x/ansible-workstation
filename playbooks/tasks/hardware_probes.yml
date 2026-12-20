@@ -7,28 +7,6 @@
 # which requires vulkaninfo to be installed).
 # ==============================================================================
 
-# inxi is shipped by the Syncopated COPR, which must be enabled before the probe
-# (this runs in pre-flight, ahead of the repository tasks).
-- name: Ensure COPR tooling is installed
-  ansible.builtin.dnf:
-    name: dnf-plugins-core
-    state: present
-  when: enable_syncopated_copr | default(true) | bool
-  tags: ["base", "hardware", "gpu", "always"]
-
-- name: Enable Syncopated COPR repository (required for inxi)
-  community.general.copr:
-    name: "{{ syncopated_copr | default('b08x/syncopated') }}"
-    state: enabled
-  when: enable_syncopated_copr | default(true) | bool
-  tags: ["base", "hardware", "gpu", "always"]
-
-- name: Ensure inxi is installed
-  ansible.builtin.dnf:
-    name: inxi
-    state: present
-  tags: ["base", "hardware", "gpu", "always"]
-
 - name: Probe graphics hardware with inxi
   ansible.builtin.command: inxi -Gxx -c0 --no-host
   register: _hw_inxi_gpu

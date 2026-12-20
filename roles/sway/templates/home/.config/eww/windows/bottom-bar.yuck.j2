@@ -78,19 +78,22 @@
           (status-pill-content
             :icon "${audio_info.source.muted ? '󰍭' : '󰍬'}"
             :text "${audio_info.source.volume}")))
+      (box :class "status-pill battery-pill ${battery_info.capacity <= 15 && battery_info.status != 'Charging' ? 'crit' : battery_info.capacity <= 30 && battery_info.status != 'Charging' ? 'warn' : ''}"
+           :visible {battery_info.present}
+           :tooltip {battery_info.tooltip}
+        (status-pill-content
+          :icon "${battery_info.status == 'Charging' ? '󰂄' : battery_info.capacity >= 90 ? '󰁹' : battery_info.capacity >= 70 ? '󰂀' : battery_info.capacity >= 50 ? '󰁾' : battery_info.capacity >= 30 ? '󰁼' : battery_info.capacity >= 15 ? '󰁺' : '󰂃'}"
+          :text "${battery_info.capacity}%"))
       (button :class "toggle-btn idle-btn ${idle_info.active ? 'idle-active' : 'idle-inhibited'}"
               :onclick "~/.config/eww/scripts/idle-toggle &"
               :tooltip "${idle_info.active ? 'Idle lock active (click to inhibit)' : 'Idle lock inhibited (click to enable)'}"
               "${idle_info.active ? '󰌾' : '󰅶'}")
-      (button :class "toggle-btn system-status-btn"
-              :onclick "~/.config/eww/scripts/manage toggle system-status-sidebar &"
-              :tooltip "System status"
-              "󰋼")
-      (button :class "toggle-btn dictation-sidebar-btn"
-              :visible {dictation_info.paste.available || dictation_info.postprocess.available}
-              :onclick "~/.config/eww/scripts/manage toggle dictation-sidebar &"
-              :tooltip "Dictation controls"
-              "󰍬")
       (button :class "toggle-btn sidebar-btn"
               :onclick "~/.config/eww/scripts/manage toggle sidebar &"
-              "󰒓"))))
+              :tooltip "System settings"
+              "󰒓")
+      (button :class "toggle-btn powermenu-btn"
+              :visible {!capture_info.recording}
+              :onclick "~/.config/eww/scripts/manage toggle powermenu &"
+              :tooltip "Power menu"
+              "󰐥"))))

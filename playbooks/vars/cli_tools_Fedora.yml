@@ -1,8 +1,0 @@
----
-_cli_tools_fedora_extra_packages:
-  - eza
-  - fastfetch
-  - gum
-  - micro
-  - most
-  - yq

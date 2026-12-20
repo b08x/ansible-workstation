@@ -274,8 +274,8 @@
           changed_when: false
           failed_when: false
 
-        - name: Detect GPU vendor, CUDA and Vulkan support (single inxi -Gxx call)
-          ansible.builtin.include_tasks: playbooks/tasks/hardware_probes.yml
+        - name: Detect hardware capabilities and recommend a tuned profile
+          ansible.builtin.include_tasks: playbooks/tasks/hardware.yml
 
         - name: Assert valid Tier 1 desktop_environments list
           ansible.builtin.assert:

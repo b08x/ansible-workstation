@@ -1,6 +1,0 @@
----
-_dev_tools_fedora_extra_packages:
-  - uv
-  - nodejs22
-  - nodejs22-npm
-  - nodejs22-npm-bin

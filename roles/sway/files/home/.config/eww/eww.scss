@@ -163,8 +163,20 @@ menu {
       margin-right: 0;
     }
 
-    .battery-pill .status-icon {
-      color: $x2;
+    .battery-pill {
+      .status-icon {
+        color: $x2;
+      }
+
+      &.warn .status-icon,
+      &.warn .status-text {
+        color: $x3;
+      }
+
+      &.crit .status-icon,
+      &.crit .status-text {
+        color: $urgent;
+      }
     }
 
 
@@ -222,13 +234,22 @@ menu {
       }
     }
 
+    .sidebar-btn,
+    .powermenu-btn {
+      font-size: 20px;
+    }
+
+    .powermenu-btn:hover {
+      color: $urgent;
+    }
+
     .idle-btn {
       &.idle-active {
         color: $x2;
       }
       &.idle-inhibited {
-        color: $urgent;
-        background-color: rgba($urgent, 0.15);
+        color: $x7;
+        opacity: 0.45;
       }
     }
   }
@@ -296,6 +317,15 @@ menu {
     padding: 8px 10px;
   }
   .updates-details { font-size: 11px; color: $x7; }
+  .updates-launch-btn {
+    background-color: mix($accent, $xbg, 26%);
+    border: 1px solid mix($accent, $x8, 55%);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-weight: bold;
+    color: $xfg;
+    &:hover, &:focus { background-color: mix($accent, $xbg, 42%); }
+  }
 }
 
 // Powermenu Styles
