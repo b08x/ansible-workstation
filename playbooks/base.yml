@@ -55,6 +55,7 @@
         - name: Enable the Syncopated COPR repository
           community.general.copr:
             name: "b08x/syncopated"
+            chroot: "epel-{{ ansible_facts['distribution_major_version'] }}-{{ ansible_facts['architecture'] }}"
             state: enabled
 
         - name: Ensure inxi is installed
