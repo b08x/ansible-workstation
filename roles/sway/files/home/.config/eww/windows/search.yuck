@@ -1,0 +1,212 @@
+(defwindow search
+  :monitor 0
+  :geometry (geometry :x "0%"
+                      :y "0%"
+                      :width "880px"
+                      :height "540px"
+                      :anchor "center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable "exclusive"
+  :namespace "eww-search"
+  (revealer :transition "crossfade"
+            :reveal search_visible
+            :duration "150ms"
+    (search-widget)))
+
+(defwidget search-prefix-chip [prefix desc]
+  (button :class "search-prefix-chip"
+          :onclick "~/.config/eww/scripts/search-control set-prefix '${prefix}' &"
+    (box :orientation "horizontal"
+         :space-evenly false
+         :spacing 6
+      (label :class "search-chip-prefix" :text prefix)
+      (label :class "search-chip-desc" :text desc))))
+
+(defwidget search-scope-btn [id label_text]
+  (button :class "search-scope-btn ${search_scope == id ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/search-control set-scope '${id}' &"
+    label_text))
+
+(defwidget search-widget []
+  (box :class "search-popup"
+       :orientation "vertical"
+       :space-evenly false
+       :spacing 0
+    ;; Top search bar
+    (box :class "search-header"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 10
+      (label :class "search-header-icon" :text "󰍉")
+      (input :class "search-input"
+             :hexpand true
+             :value search_query
+             :onchange "~/.config/eww/scripts/search-control query '{}' &"
+             :onaccept "~/.config/eww/scripts/search-control accept '{}' &")
+      (button :class "search-clear-btn"
+              :visible {search_query != ""}
+              :tooltip "Clear query"
+              :onclick "~/.config/eww/scripts/search-control reset &"
+              "󰅖")
+      (label :class "search-status-label"
+             :text {search_data.status})
+      (button :class "search-close-btn"
+              :tooltip "Close (Esc)"
+              :onclick "~/.config/eww/scripts/manage hide search &"
+              "Esc"))
+
+    ;; Main body: empty state vs results
+    (box :class "search-body"
+         :orientation "vertical"
+         :space-evenly false
+         :vexpand true
+      ;; Empty state (matches reference layout)
+      (box :class "search-empty-state"
+           :visible {search_query == "" || search_data.term == ""}
+           :orientation "vertical"
+           :space-evenly false
+           :valign "center"
+           :halign "center"
+           :vexpand true
+           :spacing 12
+        (label :class "search-empty-icon" :text "󰍉")
+        (label :class "search-empty-title"
+               :text "Search local files, contents, or Google AI via Chrome.")
+        (label :class "search-empty-subtitle"
+               :text "Type a query. Start with a prefix to filter scope, or press Enter for Google AI.")
+        (box :class "search-prefix-row"
+             :orientation "horizontal"
+             :space-evenly false
+             :halign "center"
+             :spacing 8
+          (search-prefix-chip :prefix "file:" :desc "fd files")
+          (search-prefix-chip :prefix "rga:" :desc "PDFs & all text")
+          (search-prefix-chip :prefix "img:" :desc "images")
+          (search-prefix-chip :prefix "sem:" :desc "semantic AI")
+          (search-prefix-chip :prefix "ai:" :desc "Google AI")
+          (search-prefix-chip :prefix "web:" :desc "Google Search")))
+
+      ;; Active results state
+      (scroll :class "search-scroll"
+              :visible {search_query != "" && search_data.term != ""}
+              :vscroll true
+              :hscroll false
+              :vexpand true
+        (box :class "search-results"
+             :orientation "vertical"
+             :space-evenly false
+             :spacing 6
+          ;; Web / Google AI actions
+          (box :class "search-section"
+               :visible {search_data.show_ai || search_data.show_web}
+               :orientation "vertical"
+               :space-evenly false
+               :spacing 6
+            (label :class "search-section-title"
+                   :halign "start"
+                   :text "WEB & GOOGLE AI (CHROME)")
+            (button :class "search-web-card primary"
+                    :visible {search_data.show_ai}
+                    :onclick "~/.config/eww/scripts/search-control accept &"
+              (box :orientation "horizontal"
+                   :space-evenly false
+                   :spacing 10
+                (label :class "search-kind-badge ai" :text "AI")
+                (label :class "search-web-title"
+                       :halign "start"
+                       :hexpand true
+                       :limit-width 68
+                       :text "Ask Google AI in Chrome: \"${search_data.term}\"")
+                (label :class "search-kbd-hint" :text "Enter")))
+            (button :class "search-web-card"
+                    :visible {search_data.show_web}
+                    :onclick "~/.config/eww/scripts/search-control open-web &"
+              (box :orientation "horizontal"
+                   :space-evenly false
+                   :spacing 10
+                (label :class "search-kind-badge web" :text "WEB")
+                (label :class "search-web-title"
+                       :halign "start"
+                       :hexpand true
+                       :limit-width 68
+                       :text "Search Google in Chrome: \"${search_data.term}\"")
+                (label :class "search-action-hint" :text "Open"))))
+
+          ;; Local file results
+          (box :class "search-section"
+               :visible {search_data.mode != "ai" && search_data.mode != "web"}
+               :orientation "vertical"
+               :space-evenly false
+               :spacing 4
+            (label :class "search-section-title"
+                   :halign "start"
+                   :text "LOCAL FILES (${arraylength(search_data.files)})")
+            (label :class "search-no-matches"
+                   :visible {arraylength(search_data.files) == 0}
+                   :halign "start"
+                   :text "No local files matched '${search_data.term}'. Press Enter to ask Google AI in Chrome.")
+            (for item in {search_data.files}
+              (button :class "search-result-row"
+                      :onclick "~/.config/eww/scripts/search-control open-file '${item.path}' &"
+                (box :orientation "horizontal"
+                     :space-evenly false
+                     :spacing 10
+                  (label :class "search-kind-badge ${item.kind}"
+                         :valign "center"
+                         :text {item.kind})
+                  (box :orientation "vertical"
+                       :space-evenly false
+                       :hexpand true
+                       :spacing 2
+                    (box :orientation "horizontal"
+                         :space-evenly false
+                         :spacing 8
+                      (label :class "search-result-name"
+                             :halign "start"
+                             :limit-width 36
+                             :text {item.name})
+                      (label :class "search-result-path"
+                             :halign "start"
+                             :hexpand true
+                             :limit-width 48
+                             :text {item.relpath}))
+                    (label :class "search-result-snippet"
+                           :visible {item.snippet != ""}
+                           :halign "start"
+                           :limit-width 84
+                           :text {item.snippet}))
+                  (label :class "search-result-line"
+                         :visible {item.line_label != ""}
+                         :valign "center"
+                         :text {item.line_label}))))))))
+
+    ;; Bottom status & keybind footer
+    (box :class "search-footer"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 10
+      (label :class "search-footer-summary"
+             :halign "start"
+             :hexpand true
+             :limit-width 52
+             :text {search_data.summary})
+      (box :class "search-scope-group"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 4
+        (search-scope-btn :id "both" :label_text "All")
+        (search-scope-btn :id "file" :label_text "Files")
+        (search-scope-btn :id "rga" :label_text "rga")
+        (search-scope-btn :id "sem" :label_text "Semantic")
+        (search-scope-btn :id "ai" :label_text "Google AI"))
+      (box :class "search-footer-hints"
+           :orientation "horizontal"
+           :space-evenly false
+           :spacing 8
+        (box :orientation "horizontal" :space-evenly false :spacing 4
+          (label :class "search-kbd-hint" :text "Enter")
+          (label :class "search-hint-text" :text "Google AI"))
+        (box :orientation "horizontal" :space-evenly false :spacing 4
+          (label :class "search-kbd-hint" :text "Esc")
+          (label :class "search-hint-text" :text "close"))))))

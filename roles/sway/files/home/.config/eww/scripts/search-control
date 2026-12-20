@@ -1,0 +1,713 @@
+#!/usr/bin/env python3
+"""Local file (fd, rga/rg), multimodal semantic (embeddinggemma-2), and Google AI (Chrome) search backend."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+MAX_FILE_RESULTS = 24
+MAX_GREP_RESULTS = 24
+MAX_SEMANTIC_RESULTS = 16
+
+DOC_EXTENSIONS = (
+    "md",
+    "txt",
+    "org",
+    "rst",
+    "pdf",
+    "adoc",
+    "tex",
+    "docx",
+    "odt",
+    "csv",
+    "json",
+    "yaml",
+    "yml",
+)
+
+IMAGE_EXTENSIONS = ("png", "jpg", "jpeg", "webp", "gif", "svg", "heic", "avif", "bmp")
+PDF_EXTENSIONS = ("pdf",)
+VIDEO_EXTENSIONS = ("mp4", "mkv", "webm", "mov", "avi")
+AUDIO_EXTENSIONS = ("mp3", "wav", "flac", "ogg", "opus", "m4a", "aac")
+
+MODALITY_EXTENSIONS: dict[str, tuple[str, ...]] = {
+    "doc": DOC_EXTENSIONS,
+    "img": IMAGE_EXTENSIONS,
+    "pdf": PDF_EXTENSIONS,
+    "vid": VIDEO_EXTENSIONS,
+    "aud": AUDIO_EXTENSIONS,
+}
+
+MODALITY_MAP: dict[str, str] = {
+    "img": "image",
+    "pdf": "pdf",
+    "doc": "document",
+    "vid": "video",
+    "aud": "audio",
+    "sem": "all",
+}
+
+PREFIX_MAP = {
+    "file": "file",
+    "f": "file",
+    "fd": "file",
+    "grep": "grep",
+    "g": "grep",
+    "rg": "grep",
+    "rga": "rga",
+    "all": "rga",
+    "doc": "doc",
+    "d": "doc",
+    "img": "img",
+    "pdf": "pdf",
+    "vid": "vid",
+    "aud": "aud",
+    "sem": "sem",
+    "ai": "ai",
+    "web": "web",
+    "w": "web",
+    "both": "both",
+}
+
+SCOPE_LABELS = {
+    "both": "files + web",
+    "file": "fd files",
+    "grep": "rg grep",
+    "rga": "rga deep",
+    "doc": "docs & notes",
+    "img": "images",
+    "pdf": "pdf pages",
+    "vid": "video",
+    "aud": "audio",
+    "sem": "semantic ai",
+    "ai": "google ai",
+    "web": "google search",
+}
+
+
+def default_roots() -> list[Path]:
+    """Return existing search root directories."""
+    env_roots = os.environ.get("EWW_SEARCH_ROOTS", "").strip()
+    if env_roots:
+        candidates = [Path(p).expanduser() for p in env_roots.split(":") if p.strip()]
+    else:
+        home = Path.home()
+        candidates = [
+            home / "WorkspaceV3",
+            home / "Documents",
+            home / "Notes",
+            home / "Downloads",
+            home / "Pictures",
+            home / "Videos",
+        ]
+    roots = [p for p in candidates if p.is_dir()]
+    if not roots:
+        roots = [Path.home()]
+    return roots
+
+
+def parse_query(raw_query: str, default_scope: str = "both") -> tuple[str, str]:
+    """Split an optional mode prefix (e.g. 'rga:foo', 'img:cat') from the search term."""
+    stripped = raw_query.lstrip()
+    if ":" in stripped:
+        prefix, rest = stripped.split(":", 1)
+        key = prefix.strip().lower()
+        if key in PREFIX_MAP:
+            return PREFIX_MAP[key], rest.strip()
+    scope = default_scope if default_scope in SCOPE_LABELS else "both"
+    return scope, stripped.strip()
+
+
+def short_path(path: Path) -> str:
+    """Format a path relative to $HOME when possible."""
+    try:
+        return f"~/{path.relative_to(Path.home())}"
+    except ValueError:
+        return str(path)
+
+
+def search_files_fd(
+    term: str,
+    roots: list[Path],
+    extensions: tuple[str, ...] | None = None,
+    kind_override: str | None = None,
+    limit: int = MAX_FILE_RESULTS,
+) -> list[dict[str, Any]]:
+    """Search filenames using fd, falling back to os.walk if fd is unavailable."""
+    if not term:
+        return []
+
+    fd_bin = shutil.which("fd") or shutil.which("fdfind")
+    results: list[dict[str, Any]] = []
+
+    if fd_bin:
+        cmd = [
+            fd_bin,
+            "--max-results",
+            str(limit),
+            "--max-depth",
+            "6",
+            "--ignore-case",
+            "--color",
+            "never",
+            "--exclude",
+            ".git",
+            "--exclude",
+            "node_modules",
+            "--exclude",
+            ".venv",
+            "--exclude",
+            "__pycache__",
+        ]
+        if extensions:
+            for ext in extensions:
+                cmd.extend(["--extension", ext])
+        cmd.append(term)
+        cmd.extend(str(r) for r in roots)
+
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=2.5,
+                check=False,
+            )
+            for line in proc.stdout.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                p = Path(line)
+                if kind_override:
+                    kind = kind_override
+                elif p.is_dir():
+                    kind = "dir"
+                elif p.suffix.lstrip(".").lower() in DOC_EXTENSIONS:
+                    kind = "doc"
+                else:
+                    kind = "file"
+                results.append(
+                    {
+                        "kind": kind,
+                        "name": p.name or str(p),
+                        "path": str(p),
+                        "relpath": short_path(p),
+                        "line": 0,
+                        "line_label": "",
+                        "snippet": "",
+                    }
+                )
+                if len(results) >= limit:
+                    break
+            return results
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    needle = term.lower()
+    ext_set = {f".{e.lower()}" for e in extensions} if extensions else None
+    for root in roots:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [
+                d for d in dirnames if d not in {".git", "node_modules", ".venv", "__pycache__"}
+            ]
+            for fname in filenames:
+                if ext_set and Path(fname).suffix.lower() not in ext_set:
+                    continue
+                if needle in fname.lower():
+                    p = Path(dirpath) / fname
+                    kind = kind_override or (
+                        "doc" if p.suffix.lstrip(".").lower() in DOC_EXTENSIONS else "file"
+                    )
+                    results.append(
+                        {
+                            "kind": kind,
+                            "name": fname,
+                            "path": str(p),
+                            "relpath": short_path(p),
+                            "line": 0,
+                            "line_label": "",
+                            "snippet": "",
+                        }
+                    )
+                    if len(results) >= limit:
+                        return results
+    return results
+
+
+def _parse_rg_json_lines(
+    stdout: str, kind: str, limit: int
+) -> list[dict[str, Any]]:
+    """Parse ripgrep / ripgrep-all --json output into result rows."""
+    results: list[dict[str, Any]] = []
+    for raw in stdout.splitlines():
+        if not raw.strip():
+            continue
+        try:
+            event = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") != "match":
+            continue
+        data = event.get("data", {})
+        path_text = data.get("path", {}).get("text", "")
+        if not path_text:
+            continue
+        p = Path(path_text)
+        line_num = int(data.get("line_number", 0) or 0)
+        snippet = data.get("lines", {}).get("text", "").strip()
+        if len(snippet) > 120:
+            snippet = snippet[:117] + "..."
+        results.append(
+            {
+                "kind": kind,
+                "name": p.name,
+                "path": str(p),
+                "relpath": short_path(p),
+                "line": line_num,
+                "line_label": f"L{line_num}" if line_num else "",
+                "snippet": snippet,
+            }
+        )
+        if len(results) >= limit:
+            break
+    return results
+
+
+def search_contents_rg(
+    term: str,
+    roots: list[Path],
+    limit: int = MAX_GREP_RESULTS,
+) -> list[dict[str, Any]]:
+    """Search plain-text file contents using ripgrep."""
+    if not term:
+        return []
+    rg_bin = shutil.which("rg")
+    if not rg_bin:
+        return []
+
+    cmd = [
+        rg_bin,
+        "--json",
+        "--smart-case",
+        "--max-count",
+        "2",
+        "--max-filesize",
+        "2M",
+        "--glob",
+        "!.git",
+        "--glob",
+        "!node_modules",
+        "--glob",
+        "!.venv",
+        "--",
+        term,
+    ] + [str(r) for r in roots]
+
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=3.0, check=False)
+        return _parse_rg_json_lines(proc.stdout, kind="grep", limit=limit)
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def search_contents_rga(
+    term: str,
+    roots: list[Path],
+    limit: int = MAX_GREP_RESULTS,
+) -> tuple[list[dict[str, Any]], str]:
+    """Search inside PDFs, Office docs, archives, and text using ripgrep-all (rga)."""
+    if not term:
+        return [], "rga"
+    rga_bin = shutil.which("rga")
+    if not rga_bin:
+        return search_contents_rg(term, roots, limit=limit), "rg-fallback"
+
+    cmd = [
+        rga_bin,
+        "--json",
+        "--smart-case",
+        "--max-count",
+        "2",
+        "--max-filesize",
+        "20M",
+        "--glob",
+        "!.git",
+        "--glob",
+        "!node_modules",
+        "--glob",
+        "!.venv",
+        "--",
+        term,
+    ] + [str(r) for r in roots]
+
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5.0, check=False)
+        return _parse_rg_json_lines(proc.stdout, kind="rga", limit=limit), "rga"
+    except (OSError, subprocess.SubprocessError):
+        return [], "rga-timeout"
+
+
+def search_semantic_multimodal(
+    term: str,
+    modality: str = "all",
+    limit: int = MAX_SEMANTIC_RESULTS,
+) -> tuple[list[dict[str, Any]], bool]:
+    """Query an optional embeddinggemma-2 multimodal index HTTP endpoint.
+
+    Expected endpoint contract (configurable via EWW_SEMANTIC_ENDPOINT):
+      POST /search  {"query": str, "modality": str, "limit": int}
+      -> {"results": [{"path": str, "score": float, "modality": str, "snippet": str, "location": str}]}
+    Returns (results, backend_available).
+    """
+    endpoint = os.environ.get("EWW_SEMANTIC_ENDPOINT", "").strip()
+    if not endpoint or not term:
+        return [], False
+
+    url = endpoint.rstrip("/") + "/search"
+    body = json.dumps({"query": term, "modality": modality, "limit": limit}).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except (OSError, urllib.error.URLError, json.JSONDecodeError, TimeoutError):
+        return [], False
+
+    rows: list[dict[str, Any]] = []
+    for item in payload.get("results", [])[:limit]:
+        path_text = str(item.get("path", "")).strip()
+        if not path_text:
+            continue
+        p = Path(path_text)
+        score = item.get("score")
+        location = str(item.get("location", "")).strip()
+        score_label = f"{float(score):.2f}" if isinstance(score, (int, float)) else ""
+        line_label = " · ".join(part for part in (location, score_label) if part)
+        rows.append(
+            {
+                "kind": "sem",
+                "name": p.name or path_text,
+                "path": path_text,
+                "relpath": short_path(p),
+                "line": 0,
+                "line_label": line_label,
+                "snippet": str(item.get("snippet", "")).strip()[:120],
+            }
+        )
+    return rows, True
+
+
+def backend_capabilities() -> dict[str, bool]:
+    """Report which search engines are currently available."""
+    return {
+        "fd": bool(shutil.which("fd") or shutil.which("fdfind")),
+        "rg": bool(shutil.which("rg")),
+        "rga": bool(shutil.which("rga")),
+        "semantic": bool(os.environ.get("EWW_SEMANTIC_ENDPOINT", "").strip()),
+    }
+
+
+def build_payload(
+    raw_query: str,
+    scope: str = "both",
+    roots: list[Path] | None = None,
+) -> dict[str, Any]:
+    """Build the Eww-ready JSON payload for the search overlay."""
+    active_roots = roots if roots is not None else default_roots()
+    mode, term = parse_query(raw_query, scope)
+    caps = backend_capabilities()
+    roots_label = ", ".join(short_path(r) for r in active_roots[:3])
+    if len(active_roots) > 3:
+        roots_label += f" +{len(active_roots) - 3}"
+
+    engines = [name for name in ("fd", "rga", "rg") if caps[name]]
+    if caps["semantic"]:
+        engines.append("embeddinggemma-2")
+    engines_label = " + ".join(engines) if engines else "builtin"
+
+    if not term:
+        return {
+            "mode": mode,
+            "term": "",
+            "status": "ready" if mode == "both" else SCOPE_LABELS.get(mode, mode),
+            "summary": f"{len(active_roots)} folders ({roots_label}) • {engines_label}",
+            "show_ai": False,
+            "show_web": False,
+            "files": [],
+        }
+
+    files: list[dict[str, Any]] = []
+    engine_note = ""
+
+    if mode == "grep":
+        files = search_contents_rg(term, active_roots)
+        engine_note = "rg"
+    elif mode == "rga":
+        files, engine_note = search_contents_rga(term, active_roots)
+    elif mode in ("sem", "img", "pdf", "vid", "aud"):
+        sem_results, sem_ok = search_semantic_multimodal(
+            term, modality=MODALITY_MAP.get(mode, "all")
+        )
+        if sem_ok:
+            files = sem_results
+            engine_note = "embeddinggemma-2"
+        else:
+            exts = MODALITY_EXTENSIONS.get(mode)
+            files = search_files_fd(
+                term,
+                active_roots,
+                extensions=exts,
+                kind_override=mode if mode != "sem" else None,
+            )
+            engine_note = "fd fallback (semantic offline)"
+    elif mode == "doc":
+        files = search_files_fd(term, active_roots, extensions=DOC_EXTENSIONS)
+        engine_note = "fd docs"
+    elif mode in ("file", "both"):
+        files = search_files_fd(term, active_roots)
+        engine_note = "fd"
+
+    show_ai = mode in ("both", "ai")
+    show_web = mode in ("both", "web", "ai")
+
+    if mode in ("ai", "web"):
+        status = SCOPE_LABELS[mode]
+        summary = f"Chrome • {SCOPE_LABELS[mode]}"
+    else:
+        count = len(files)
+        status = f"{count} match" if count == 1 else f"{count} matches"
+        summary = f"{status} ({engine_note}) • {roots_label}"
+
+    return {
+        "mode": mode,
+        "term": term,
+        "status": status,
+        "summary": summary,
+        "show_ai": show_ai,
+        "show_web": show_web,
+        "files": files,
+    }
+
+
+def google_ai_url(term: str) -> str:
+    """Build Google Search AI Mode URL."""
+    return f"https://www.google.com/search?udm=50&q={urllib.parse.quote_plus(term)}"
+
+
+def google_web_url(term: str) -> str:
+    """Build standard Google Search URL."""
+    return f"https://www.google.com/search?q={urllib.parse.quote_plus(term)}"
+
+
+def launch_chrome(url: str) -> None:
+    """Open a URL in Google Chrome (native, flatpak, or xdg-open fallback)."""
+    for binary in ("google-chrome-stable", "google-chrome", "chromium"):
+        exe = shutil.which(binary)
+        if exe:
+            subprocess.Popen(
+                [exe, url],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            return
+
+    flatpak = shutil.which("flatpak")
+    if flatpak:
+        check = subprocess.run(
+            [flatpak, "info", "com.google.Chrome"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if check.returncode == 0:
+            subprocess.Popen(
+                [flatpak, "run", "com.google.Chrome", url],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            return
+
+    xdg_open = shutil.which("xdg-open")
+    if xdg_open:
+        subprocess.Popen(
+            [xdg_open, url],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+
+def open_local_file(path_str: str) -> None:
+    """Open a local file or directory using xdg-open."""
+    if not path_str:
+        return
+    xdg_open = shutil.which("xdg-open")
+    if xdg_open:
+        subprocess.Popen(
+            [xdg_open, path_str],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+
+def eww_get(var_name: str, default: str = "") -> str:
+    """Read an Eww state variable safely."""
+    try:
+        res = subprocess.run(
+            ["eww", "get", var_name],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode == 0:
+            return res.stdout.strip()
+    except OSError:
+        pass
+    return default
+
+
+def eww_update(updates: dict[str, str]) -> None:
+    """Push variable updates to the running Eww daemon."""
+    args = ["eww", "update"] + [f"{k}={v}" for k, v in updates.items()]
+    subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
+def hide_search_overlay() -> None:
+    """Close the search overlay via the Eww manage script."""
+    manage = Path.home() / ".config" / "eww" / "scripts" / "manage"
+    if manage.is_file():
+        subprocess.Popen(
+            [str(manage), "hide", "search"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    else:
+        subprocess.run(
+            ["eww", "close", "search"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else "reset"
+
+    if cmd == "query":
+        raw_query = argv[2] if len(argv) > 2 else ""
+        scope = eww_get("search_scope", "both") or "both"
+        payload = build_payload(raw_query, scope=scope)
+        eww_update(
+            {
+                "search_query": raw_query,
+                "search_data": json.dumps(payload, separators=(",", ":")),
+            }
+        )
+        return 0
+
+    if cmd == "set-scope":
+        scope = argv[2] if len(argv) > 2 else "both"
+        if scope not in SCOPE_LABELS:
+            scope = "both"
+        raw_query = eww_get("search_query", "")
+        payload = build_payload(raw_query, scope=scope)
+        eww_update(
+            {
+                "search_scope": scope,
+                "search_data": json.dumps(payload, separators=(",", ":")),
+            }
+        )
+        return 0
+
+    if cmd == "set-prefix":
+        prefix = argv[2] if len(argv) > 2 else ""
+        scope = eww_get("search_scope", "both") or "both"
+        payload = build_payload(prefix, scope=scope)
+        eww_update(
+            {
+                "search_query": prefix,
+                "search_data": json.dumps(payload, separators=(",", ":")),
+            }
+        )
+        return 0
+
+    if cmd == "accept":
+        raw_query = argv[2] if len(argv) > 2 else eww_get("search_query", "")
+        scope = eww_get("search_scope", "both") or "both"
+        payload = build_payload(raw_query, scope=scope)
+        term = payload["term"]
+        if not term:
+            return 0
+        mode = payload["mode"]
+        if mode == "web":
+            launch_chrome(google_web_url(term))
+        elif mode in ("ai", "both"):
+            launch_chrome(google_ai_url(term))
+        elif payload["files"]:
+            open_local_file(payload["files"][0]["path"])
+        else:
+            launch_chrome(google_ai_url(term))
+        hide_search_overlay()
+        return 0
+
+    if cmd == "open-ai":
+        term = argv[2] if len(argv) > 2 else parse_query(eww_get("search_query", ""))[1]
+        if term:
+            launch_chrome(google_ai_url(term))
+            hide_search_overlay()
+        return 0
+
+    if cmd == "open-web":
+        term = argv[2] if len(argv) > 2 else parse_query(eww_get("search_query", ""))[1]
+        if term:
+            launch_chrome(google_web_url(term))
+            hide_search_overlay()
+        return 0
+
+    if cmd == "open-file":
+        path_str = argv[2] if len(argv) > 2 else ""
+        if path_str:
+            open_local_file(path_str)
+            hide_search_overlay()
+        return 0
+
+    if cmd == "reset":
+        scope = eww_get("search_scope", "both") or "both"
+        payload = build_payload("", scope=scope)
+        eww_update(
+            {
+                "search_query": "",
+                "search_data": json.dumps(payload, separators=(",", ":")),
+            }
+        )
+        return 0
+
+    if cmd == "dry-run":
+        raw_query = argv[2] if len(argv) > 2 else ""
+        scope = argv[3] if len(argv) > 3 else "both"
+        print(json.dumps(build_payload(raw_query, scope=scope), indent=2))
+        return 0
+
+    print(f"Unknown command: {cmd}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

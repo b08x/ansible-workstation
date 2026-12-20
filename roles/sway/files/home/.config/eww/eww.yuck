@@ -59,6 +59,10 @@
 (defvar system_status_sidebar_visible false)
 (defvar updates_info "{\"status\":\"idle\",\"dnf\":\"Not checked\",\"flatpak\":\"Not checked\",\"details\":\"Press Check now to look for updates.\"}")
 (defvar hotkeys_visible false)
+(defvar search_visible false)
+(defvar search_query "")
+(defvar search_scope "both")
+(defvar search_data "{\"mode\":\"both\",\"term\":\"\",\"status\":\"ready\",\"summary\":\"Ready\",\"show_ai\":false,\"show_web\":false,\"files\":[]}")
 (defvar theme_chooser_visible false)
 (defvar theme_selected "aphelion")
 (defpoll theme_state
@@ -88,4 +92,5 @@
 (include "windows/system-status-sidebar.yuck")
 (include "windows/updates.yuck")
 (include "windows/hotkeys.yuck")
+(include "windows/search.yuck")
 (include "windows/theme-chooser.yuck")

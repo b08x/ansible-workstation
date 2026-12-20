@@ -1310,3 +1310,282 @@ menu {
     border: 2px solid $xfg;
   }
 }
+
+// Search Overlay (Local Files + Google AI via Chrome)
+.search-popup {
+  @include popup-surface;
+  border-color: rgba($accent, 0.55);
+  min-width: 880px;
+  min-height: 540px;
+
+  .search-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid $x8;
+
+    .search-header-icon {
+      font-size: 16px;
+      color: $accent;
+      padding: 0 2px;
+    }
+
+    .search-input {
+      background-color: transparent;
+      color: $xfg;
+      font-size: 15px;
+      padding: 4px 6px;
+    }
+
+    .search-clear-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: $x7;
+      font-size: 12px;
+
+      &:hover {
+        background-color: $x8;
+        color: $xfg;
+      }
+    }
+
+    .search-status-label {
+      color: $x7;
+      font-size: 11px;
+      padding: 0 4px;
+    }
+
+    .search-close-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid $x8;
+      color: $x7;
+      font-size: 11px;
+
+      &:hover,
+      &:focus {
+        background-color: $x8;
+        color: $xfg;
+      }
+    }
+  }
+
+  .search-body {
+    padding: 0 16px;
+  }
+
+  .search-empty-state {
+    padding: 36px 24px;
+
+    .search-empty-icon {
+      font-size: 28px;
+      color: $x7;
+      margin-bottom: 4px;
+    }
+
+    .search-empty-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .search-empty-subtitle {
+      font-size: 11px;
+      color: $x7;
+      margin-bottom: 6px;
+    }
+
+    .search-prefix-chip {
+      background-color: rgba($x8, 0.55);
+      border: 1px solid $x8;
+      border-radius: 6px;
+      padding: 5px 10px;
+      transition: 120ms ease;
+
+      &:hover,
+      &:focus {
+        background-color: rgba($accent, 0.16);
+        border-color: $accent;
+      }
+
+      .search-chip-prefix {
+        font-size: 11px;
+        font-weight: bold;
+        color: $accent;
+      }
+
+      .search-chip-desc {
+        font-size: 11px;
+        color: $x7;
+      }
+    }
+  }
+
+  .search-results {
+    padding: 12px 0;
+  }
+
+  .search-section-title {
+    margin: 6px 0 2px;
+    font-size: 10px;
+    font-weight: bold;
+    color: $x7;
+  }
+
+  .search-web-card {
+    background-color: rgba($x8, 0.45);
+    border: 1px solid $x8;
+    border-radius: 8px;
+    padding: 10px 12px;
+    transition: 120ms ease;
+
+    &.primary {
+      background-color: rgba($accent, 0.14);
+      border-color: rgba($accent, 0.45);
+    }
+
+    &:hover,
+    &:focus {
+      background-color: rgba($accent, 0.24);
+      border-color: $accent;
+    }
+
+    .search-web-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .search-action-hint {
+      font-size: 11px;
+      color: $x7;
+    }
+  }
+
+  .search-result-row {
+    background-color: rgba($x0, 0.45);
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 8px 12px;
+    transition: 100ms ease;
+
+    &:hover,
+    &:focus {
+      background-color: rgba($accent, 0.16);
+      border-color: rgba($accent, 0.5);
+    }
+
+    .search-result-name {
+      font-size: 12px;
+      font-weight: bold;
+      color: $xfg;
+    }
+
+    .search-result-path {
+      font-size: 11px;
+      color: $x7;
+    }
+
+    .search-result-snippet {
+      font-size: 11px;
+      color: $x12;
+    }
+
+    .search-result-line {
+      font-size: 11px;
+      color: $accent;
+      font-weight: bold;
+    }
+  }
+
+  .search-kind-badge {
+    min-width: 38px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background-color: rgba($x8, 0.85);
+    color: $x7;
+    font-size: 10px;
+    font-weight: bold;
+
+    &.ai {
+      background-color: rgba($accent, 0.25);
+      color: $accent;
+    }
+
+    &.web {
+      background-color: rgba($x12, 0.2);
+      color: $x12;
+    }
+
+    &.grep,
+    &.rga {
+      background-color: rgba($x10, 0.2);
+      color: $x10;
+    }
+
+    &.doc,
+    &.pdf {
+      background-color: rgba($x11, 0.2);
+      color: $x11;
+    }
+
+    &.sem,
+    &.img,
+    &.vid,
+    &.aud {
+      background-color: rgba($x13, 0.22);
+      color: $x13;
+    }
+  }
+
+  .search-no-matches {
+    padding: 12px 4px;
+    font-size: 12px;
+    color: $x7;
+  }
+
+  .search-footer {
+    padding: 9px 16px;
+    border-top: 1px solid $x8;
+    background-color: rgba($x0, 0.45);
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+
+    .search-footer-summary {
+      font-size: 11px;
+      color: $x7;
+    }
+
+    .search-scope-btn {
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      color: $x7;
+      font-size: 11px;
+
+      &:hover {
+        background-color: $x8;
+        color: $xfg;
+      }
+
+      &.active {
+        background-color: rgba($accent, 0.2);
+        border-color: rgba($accent, 0.5);
+        color: $accent;
+        font-weight: bold;
+      }
+    }
+
+    .search-hint-text {
+      font-size: 11px;
+      color: $x7;
+    }
+  }
+
+  .search-kbd-hint {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgba($x8, 0.75);
+    border: 1px solid mix($xfg, $x8, 12%);
+    color: $xfg;
+    font-size: 10px;
+  }
+}

@@ -6,7 +6,7 @@ command -v eww >/dev/null 2>&1 || exit 0
 action="${1:-toggle}"
 widget="${2:-sidebar}"
 
-OVERLAYS=("sidebar" "powermenu" "calendar-popup" "audio-popup" "outputs-layout" "network-popup" "ai-usage-popup" "dictation-sidebar" "system-status-sidebar" "updates-popup" "hotkeys" "theme-chooser")
+OVERLAYS=("sidebar" "powermenu" "calendar-popup" "audio-popup" "outputs-layout" "network-popup" "ai-usage-popup" "dictation-sidebar" "system-status-sidebar" "updates-popup" "hotkeys" "theme-chooser" "search")
 
 normalize_widget() {
     case "$1" in
@@ -17,6 +17,7 @@ normalize_widget() {
         system-status|status) echo "system-status-sidebar" ;;
         ai|ai-usage|usage) echo "ai-usage-popup" ;;
         keys|cheatsheet|hotkeys) echo "hotkeys" ;;
+        find|spotlight|search) echo "search" ;;
         theme|themes|theme-chooser|font) echo "theme-chooser" ;;
         *) echo "$1" ;;
     esac
@@ -98,6 +99,7 @@ state_var_for() {
         dictation-sidebar) echo "dictation_sidebar_visible" ;;
         system-status-sidebar) echo "system_status_sidebar_visible" ;;
         hotkeys) echo "hotkeys_visible" ;;
+        search) echo "search_visible" ;;
         theme-chooser) echo "theme_chooser_visible" ;;
         *) echo "" ;;
     esac
@@ -111,7 +113,9 @@ close_siblings() {
     for win in "${OVERLAYS[@]}"; do
         if [ "$win" != "$active" ]; then
             var_name="$(state_var_for "$win")"
-            updates+=("${var_name}=false")
+            if [ -n "$var_name" ]; then
+                updates+=("${var_name}=false")
+            fi
             close_window "$win"
         fi
     done
@@ -163,6 +167,10 @@ show_widget() {
 
     if [ "$target" = "hotkeys" ] && [ -x "$HOME/.config/eww/scripts/hotkeys-control" ]; then
         "$HOME/.config/eww/scripts/hotkeys-control" refresh >/dev/null 2>&1 || true
+    fi
+
+    if [ "$target" = "search" ] && [ -x "$HOME/.config/eww/scripts/search-control" ]; then
+        "$HOME/.config/eww/scripts/search-control" reset >/dev/null 2>&1 || true
     fi
 }
 
