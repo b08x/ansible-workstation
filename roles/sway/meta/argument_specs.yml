@@ -128,6 +128,14 @@ argument_specs:
         type: bool
         default: true
         description: Install utility tools (grim, slurp, wl-clipboard, pavucontrol, playerctl, brightnessctl).
+      sway_display_manager:
+        type: str
+        default: "greetd"
+        choices:
+          - greetd
+          - atrium
+          - none
+        description: Display manager to install and configure for Sway sessions.
       sway_install_greetd:
         type: bool
         default: true

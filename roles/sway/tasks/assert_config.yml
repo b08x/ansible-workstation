@@ -56,9 +56,9 @@
       - (not (sway_journald_logging | bool)) or (sway_journald_identifier is string)
       - (not (sway_journald_logging | bool)) or (sway_journald_identifier | trim | length > 0)
       - (not (sway_journald_logging | bool)) or (sway_journald_identifier is match('^[A-Za-z0-9._-]+$'))
-      - sway_greetd_command is defined
-      - sway_greetd_command is string
-      - sway_greetd_command | trim | length > 0
+      - sway_display_manager is defined
+      - sway_display_manager in ['greetd', 'atrium', 'none']
+      - (sway_display_manager != 'greetd') or (sway_greetd_command is defined and sway_greetd_command is string and sway_greetd_command | trim | length > 0)
     fail_msg: >-
       Invalid Sway logging/greetd configuration:
       sway_journald_logging='{{ sway_journald_logging | default('') }}' (must be boolean),

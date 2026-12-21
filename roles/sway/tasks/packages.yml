@@ -20,7 +20,16 @@
           )
         + (
             ((_sway_packages_common.greetd | default([])) + (_sway_distro_package_extras.greetd | default([])))
-            if ((sway_install_greetd | default(true) | bool) and (sway_manage_display_manager | default(true) | bool))
+            if (
+              (sway_display_manager | default('greetd') == 'greetd')
+              and (sway_install_greetd | default(true) | bool)
+              and (sway_manage_display_manager | default(true) | bool)
+            )
+            else []
+          )
+        + (
+            ((_sway_packages_common.atrium | default([])) + (_sway_distro_package_extras.atrium | default([])))
+            if ((sway_display_manager | default('greetd') == 'atrium') and (sway_manage_display_manager | default(true) | bool))
             else []
           )
       }}

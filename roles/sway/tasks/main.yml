@@ -44,8 +44,18 @@
 
 - name: Configure greetd display manager
   ansible.builtin.include_tasks: greetd.yml
-  when: (sway_install_greetd | default(true) | bool) and (sway_manage_display_manager | default(true) | bool)
+  when:
+    - sway_display_manager | default('greetd') == 'greetd'
+    - sway_install_greetd | default(true) | bool
+    - sway_manage_display_manager | default(true) | bool
   tags: ["sway", "greetd"]
+
+- name: Configure atrium display manager
+  ansible.builtin.include_tasks: atrium.yml
+  when:
+    - sway_display_manager | default('greetd') == 'atrium'
+    - sway_manage_display_manager | default(true) | bool
+  tags: ["sway", "atrium"]
 
 - name: Configure session environment
   ansible.builtin.include_tasks: environment.yml

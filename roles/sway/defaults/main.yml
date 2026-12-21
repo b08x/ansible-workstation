@@ -59,8 +59,11 @@ _sway_packages_common:
   greetd:
     - greetd
     - tuigreet
+  atrium:
+    - atrium
 _sway_flatpaks:
   - com.saivert.pwvucontrol
+sway_display_manager: "greetd"
 sway_manage_display_manager: true
 sway_manage_environment: true
 sway_conflicting_display_managers:

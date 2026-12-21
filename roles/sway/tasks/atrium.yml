@@ -1,0 +1,77 @@
+---
+# tasks file for atrium display manager configuration in sway role
+
+- name: Check conflicting display manager units
+  ansible.builtin.stat:
+    path: "/usr/lib/systemd/system/{{ item }}.service"
+  loop: "{{ sway_conflicting_display_managers + ['greetd'] }}"
+  register: _sway_dm_units
+  check_mode: false
+  when: sway_manage_display_manager | default(true) | bool
+  tags: ["sway", "atrium", "systemd"]
+
+- name: Stop and disable conflicting display managers
+  ansible.builtin.service:
+    name: "{{ item.item }}"
+    enabled: false
+    state: stopped
+  loop: "{{ _sway_dm_units.results | default([]) }}"
+  when:
+    - sway_manage_display_manager | default(true) | bool
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+    - item.stat.exists | default(false)
+  tags: ["sway", "atrium", "systemd"]
+
+- name: Check display-manager symlink target
+  ansible.builtin.stat:
+    path: /etc/systemd/system/display-manager.service
+  register: _sway_dm_symlink
+  check_mode: false
+  when: sway_manage_display_manager | default(true) | bool
+  tags: ["sway", "atrium", "systemd"]
+
+- name: Remove stale display-manager symlink
+  ansible.builtin.file:
+    path: /etc/systemd/system/display-manager.service
+    state: absent
+  when:
+    - sway_manage_display_manager | default(true) | bool
+    - _sway_dm_symlink.stat.exists | default(false)
+    - _sway_dm_symlink.stat.islnk | default(false)
+    - not (_sway_dm_symlink.stat.lnk_target | default('')).endswith('atrium.service')
+  tags: ["sway", "atrium", "systemd"]
+
+- name: Check if atrium systemd unit exists
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/system/atrium.service
+  register: _sway_atrium_unit
+  check_mode: false
+  when: sway_manage_display_manager | default(true) | bool
+  tags: ["sway", "atrium", "systemd"]
+
+- name: Enable and start atrium service
+  ansible.builtin.service:
+    name: atrium
+    enabled: true
+    state: started
+  when:
+    - sway_manage_display_manager | default(true) | bool
+    - ansible_facts['service_mgr'] == 'systemd'
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+    - (_sway_atrium_unit.stat.exists | default(false)) or not ansible_check_mode
+  tags: ["sway", "atrium", "systemd"]
+
+- name: Verify current default systemd target
+  ansible.builtin.command: systemctl get-default
+  changed_when: false
+  check_mode: false
+  register: _sway_current_target
+  tags: ["sway", "atrium", "systemd"]
+
+- name: Set default systemd target to graphical.target
+  ansible.builtin.command: systemctl set-default graphical.target
+  when: _sway_current_target.stdout | default('') | trim != 'graphical.target'
+  register: _sway_set_target
+  changed_when: _sway_set_target.rc == 0
+  tags: ["sway", "atrium", "systemd"]

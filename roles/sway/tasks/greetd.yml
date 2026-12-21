@@ -24,7 +24,7 @@
 - name: Check conflicting display manager units
   ansible.builtin.stat:
     path: "/usr/lib/systemd/system/{{ item }}.service"
-  loop: "{{ sway_conflicting_display_managers }}"
+  loop: "{{ sway_conflicting_display_managers + ['atrium'] }}"
   register: _sway_dm_units
   check_mode: false
   when: sway_manage_display_manager | default(true) | bool
