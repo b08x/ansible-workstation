@@ -46,11 +46,6 @@
 # Prompt for reboot when kernel/system changes require a restart
 # workstation_prompt_reboot: false
 
-# Optional local.yml pre-flight overrides (auto-detected when unset)
-# pull_enable_libvirt: false
-# pull_enable_desktop: false
-# pull_enable_containerd: true
-
 # ==============================================================================
 # Tier 2 — Role: cis (24 variables)
 # ==============================================================================

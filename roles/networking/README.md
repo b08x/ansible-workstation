@@ -6,7 +6,7 @@ Foundational workstation network interface, DNS, and connection profile orchestr
 
 ## Overview & Architecture
 
-The `networking` role runs within `playbooks/workstation.yml` and `local.yml` to provide foundational host network orchestration beneath virtualization and network service roles (`libvirt`, `containerd`, `nas`).
+The `networking` role runs within `playbooks/workstation.yml` (via `playbooks/system.yml`) to provide foundational host network orchestration beneath virtualization and network service roles (`libvirt`, `containerd`, `nas`).
 
 ```
 +--------------------------------------------------------------------------+
@@ -48,7 +48,7 @@ The role adheres strictly to the **15 Ansible Design Patterns** established for 
 
 The role currently serves as the verified baseline networking hook in the workstation orchestration pipeline:
 
-- **Active Pipeline Integration**: Executed on every `workstation.yml` and `local.yml` run prior to container and virtualization roles.
+- **Active Pipeline Integration**: Executed on every `workstation.yml` run prior to container and virtualization roles.
 - **Validation**: Enforces argument specifications via `meta/argument_specs.yml`.
 - **Target Subsystems** (for site-specific extension): NetworkManager keyfile management, static DNS configuration via `systemd-resolved`, interface MTU tuning, and custom routing policies.
 
@@ -119,18 +119,7 @@ Included in [`playbooks/system.yml`](../../playbooks/system.yml) (imported by [`
       tags: ["libvirt", "virt"]
 ```
 
-### 2. Autonomous Local Provisioning (`local.yml`)
-
-In `local.yml` (Play 1), the role is invoked via `include_role`:
-
-```yaml
-- name: Execute networking role
-  ansible.builtin.include_role:
-    name: networking
-  tags: ["networking", "system", "assert"]
-```
-
-### 3. Execution Commands
+### 2. Execution Commands
 
 Run only the networking role:
 

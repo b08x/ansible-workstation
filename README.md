@@ -72,7 +72,7 @@ To establish a baseline for generated task code rather than guessing at sprawl, 
 | Desktop | [`theme`](roles/theme/README.md) · [`gnome`](roles/gnome/README.md) · [`cosmic`](roles/cosmic/README.md) · [`sway`](roles/sway/README.md) |
 | Hardware & services | [`gpu`](roles/gpu/README.md) · [`nas`](roles/nas/README.md) · [`rkvm`](roles/rkvm/README.md) |
 
-Twelve roles under [`roles/`](roles/), each with its own `tasks/assert.yml` pre-flight check. Primary entry points are [`local.yml`](local.yml) and [`playbooks/workstation.yml`](playbooks/workstation.yml); playbook notes are in [`docs/archive/architecture-notes.md`](docs/archive/architecture-notes.md).
+Twelve roles under [`roles/`](roles/), each with its own `tasks/assert.yml` pre-flight check. Primary entry point is [`playbooks/workstation.yml`](playbooks/workstation.yml); playbook notes are in [`docs/archive/architecture-notes.md`](docs/archive/architecture-notes.md).
 
 ## ❓ Still open
 

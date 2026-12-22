@@ -9,13 +9,11 @@ are followed.
 
 All Ansible roles are located directly in `roles/`. The project has been consolidated into a single monolithic repository.
 
-All multi-host orchestration playbooks live in `playbooks/`, with `local.yml` at the repository root for pull-based local provisioning:
+All multi-host orchestration playbooks live in `playbooks/`:
 
-- `local.yml` — autonomous local workstation pull and convergence playbook for `ansible-pull` and local bootstrap. Lives at the repository root by `ansible-pull` default discovery convention. Implements the 15 Ansible Design Patterns with pre-flight hardware auto-detection (KVM, graphical display, containers, CUDA/Vulkan GPUs), Tag-as-Select role filtering, and reboot assessment.
 - `playbooks/workstation.yml` — full workstation provisioning. Targets the `workstations` group
-  (tinybot, gir, soundbot) as a chain of imported plays: repositories, base, cli-tools, dev-tools,
-  system, desktop, flatpak, and reboot-check, plus opt-in plays for
-  rkvm and backup cleanup (`cleanup=true`).
+  (tinybot, gir, soundbot) as a chain of imported plays: repositories, base, system, desktop,
+  flatpak, and reboot-check, plus opt-in plays for rkvm and backup cleanup (`cleanup=true`).
 
 Roles live directly in `roles/`. The former `common` role is dissolved; `cis` absorbed its CIS L2 baseline hardening surface (auditd, sshd, crypto policy, limits/umask, security packages). Desktop-environment provisioning is split into `theme` (shared wallpapers, icon/GTK themes), `gnome` (GNOME core stack, GDM, extensions), `cosmic` (COSMIC desktop environment and `cosmic-greeter`), and `sway` (Sway/SwayFX compositor and Waybar/Eww), dispatched via the Tier 1 `desktop_environment` SSOT (`none` | `gnome` | `cosmic` | `sway`). The rkvm play is disabled by default (`rkvm_enabled` defaults to `false`), and the rkvm play additionally gates on `rkvm_mode != 'none'` — `rkvm_mode: "none"` in `inventory/host_vars/gir.yml` and `soundbot.yml` currently disables the server/client legs outright (the configured values are commented in place). System Flatpaks are opt-in via `playbooks/flatpak.yml` (`flatpak_install_enabled` defaults to `false`).
 
@@ -30,7 +28,7 @@ blueprints have been moved into the standalone `osbuild` repository at
 remediation plugin pipeline have been moved into the standalone `llmops` repository
 at `~/WorkspaceV3/Syncopated/llmops`.
 
-Repo-root YAML configuration: `ansible-navigator.yml` and `local.yml` (pull playbook). The
+Repo-root YAML configuration: `ansible-navigator.yml`. The
 `argspec_validation_plays*.yml` pair lives in `playbooks/_argspec/`.
 
 ## Commands

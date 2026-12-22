@@ -50,15 +50,18 @@ ansible-playbook playbooks/workstation.yml --tags "system"
 
 # Desktop stack roles with fine-grained tags
 ansible-playbook playbooks/workstation.yml --tags "theme,gnome,cosmic,sway"
+
+# Specific desktop or repository operations
+ansible-playbook playbooks/workstation.yml -e desktop_environment=sway --tags "login_manager,reconcile"
+ansible-playbook playbooks/workstation.yml --tags "upgrade"
 ```
 
-`playbooks/workstation.yml` composes an import chain of 10 plays:
-repositories, base + CIS hardening, CLI tools, dev toolchains, system
-(`tuning`, `gpu`, `networking`, `containerd`, `libvirt`), desktop
-(`theme`/`gnome`/`cosmic`/`sway` via the `desktop_environment` SSOT), opt-in
-system Flatpaks, opt-in
-`ai-review` and `rkvm` plays, opt-in post-flight backup cleanup (`cleanup=true`),
-and the post-flight reboot check. The full play table is in
+`playbooks/workstation.yml` composes an import chain of 8 plays:
+repositories, base + CIS hardening, system (`tuning`, `gpu`, `networking`,
+`containerd`, `libvirt`), desktop (`theme`/`gnome`/`cosmic`/`sway` via the
+`desktop_environment` SSOT, plus `login_manager` and `reconcile`), opt-in
+system Flatpaks, opt-in `rkvm` play, opt-in post-flight backup cleanup
+(`cleanup=true`), and the post-flight reboot check. The full play table is in
 [`bootstrap.md`](bootstrap.md).
 
 ## Stay Converged
@@ -66,19 +69,19 @@ and the post-flight reboot check. The full play table is in
 On a machine already under management, converge from the repository itself:
 
 ```bash
-# System layer (root)
-ansible-pull -U <repo-url> --tags system local.yml
+# System layer
+ansible-playbook playbooks/workstation.yml -K --tags system
 
-# Or directly
-ansible-playbook local.yml
+# Or full workstation convergence
+ansible-playbook playbooks/workstation.yml -K
 ```
 
 ## Start From Bare Metal
 
 On a fresh machine with an interactive terminal, `yadm bootstrap` runs the privileged
-pull through `bootstrap.d/02-ansible-pull.sh`, which invokes `ansible-pull`
-against `local.yml` and converges the system layer. The full lifecycle is in
-[`bootstrap.md`](bootstrap.md).
+provisioning step through `bootstrap.d/02-ansible-pull.sh`, or you can clone the
+repository and run `ansible-playbook playbooks/workstation.yml -K` directly. The
+full lifecycle is in [`bootstrap.md`](bootstrap.md).
 
 ## Opt-In Subsystems
 

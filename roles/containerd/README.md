@@ -102,8 +102,6 @@ These variables represent machine hardware, system capabilities, or user identit
 | Variable | Default | Description |
 |---|---|---|
 | `user.name` | `ansible_user_id` | Primary workstation user account name (SSOT). |
-| `auto_enable_containerd` | `true` | Capability flag evaluated during `local.yml` pre-flight checks to determine whether to include the container role. |
-| `pull_enable_containerd` | *(undefined)* | Optional manual override in `local.yml` to force-enable or disable container runtime provisioning. |
 
 ### Tier 2: Role Defaults (`defaults/main.yml`)
 
@@ -176,38 +174,12 @@ Included in [`playbooks/system.yml`](../../playbooks/system.yml) (imported by [`
       tags: ["libvirt", "virt"]
 ```
 
-### 2. Autonomous Local Provisioning (`local.yml`)
-
-In `local.yml` (Play 1), the role is invoked via `include_role`, gated on the container pre-flight capability check:
-
-```yaml
-- name: Execute containerd role
-  ansible.builtin.include_role:
-    name: containerd
-  when: auto_enable_containerd | default(true) | bool
-  tags: ["containerd", "virt", "system", "assert"]
-```
-
-`auto_enable_containerd` is set during the `local.yml` pre-flight checks to `{{ pull_enable_containerd | default(true) | bool }}`.
-
-### 3. Execution Commands
+### 2. Execution Commands
 
 Run only the container role during a workstation convergence:
 
 ```bash
 ansible-playbook playbooks/workstation.yml --tags "containerd"
-```
-
-Provision Podman and Distrobox without Docker:
-
-```bash
-ansible-playbook local.yml --tags "podman,distrobox"
-```
-
-Enable Docker CE explicitly via extra variables:
-
-```bash
-ansible-playbook local.yml --tags "containerd" -e "containerd_engine=docker"
 ```
 
 ---

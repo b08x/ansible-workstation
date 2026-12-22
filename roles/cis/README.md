@@ -7,7 +7,6 @@ CIS L2 hardening baseline for RedHat-family workstations: auditd, sshd, system c
 The role runs as part of base provisioning:
 
 - [`playbooks/base.yml`](../../playbooks/base.yml) — `roles: - role: cis` tagged `["base", "cis", "system"]`. Imported by [`playbooks/workstation.yml`](../../playbooks/workstation.yml) as the "Base System Provisioning and CIS Hardening" play.
-- [`local.yml`](../../local.yml) (Play 1) — invoked via `include_role` tagged `["base", "cis", "system", "assert"]`.
 
 Run only the CIS hardening surface:
 

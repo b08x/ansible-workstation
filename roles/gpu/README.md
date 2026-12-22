@@ -59,7 +59,7 @@ The role manages Intel and NVIDIA accelerator stacks and runs in the **System Co
 
 ### Design Patterns Implemented
 
-The role implements ten of the repository's 15 Ansible Design Patterns (canon numbering referenced at `local.yml:8-17`; the list below follows this document's own order — e.g. pre-flight assertions are canon Pattern 5):
+The role implements ten of the repository's 15 Ansible Design Patterns (the list below follows this document's own order — e.g. pre-flight assertions are canon Pattern 5):
 
 1. **Task Dispatcher Pattern**: `tasks/main.yml` dispatches to `assert.yml`, `intel.yml`, and `nvidia.yml`, each gated by explicit boolean flags (`gpu_install_intel_oneapi`, `gpu_install_intel_graphics`, `gpu_install_nvidia`).
 2. **Pre-flight Assertions (Fail-Fast Pattern)**: `tasks/assert.yml` validates facts gathered, RedHat family, supported distribution, `dnf`/`dnf5` package manager, `systemd` init manager, and effective root (`id -u` registered as `_gpu_effective_uid`), plus NVIDIA-specific gates: supported Distro-major assert (fails with `gpu: NVIDIA CUDA is not supported on <distro> <version>`), an osbuild-style NVIDIA driver **provider mutual-exclusion preflight** (classifies computed Negativo 17 URLs plus every
@@ -93,9 +93,9 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
 - Writes `/etc/profile.d/intel-oneapi.sh` to source `/opt/intel/oneapi/setvars.sh` on login.
 - Preserves pre-existing `LD_LIBRARY_PATH` entries (such as CUDA or custom paths) rather than completely overriding them when sourcing `setvars.sh --force`.
 
-### 3. Negativo 17 & NVIDIA Repositories (`tasks/nvidia.yml`, `playbooks/tasks/repositories/negativo17.yml`)
+### 3. Negativo 17 & NVIDIA Repositories (`tasks/nvidia.yml`, `playbooks/tasks/repositories/main.yml`)
 - **Negativo 17 NVIDIA driver + Multimedia repositories**: defined once by the
-  repositories playbook (`playbooks/tasks/repositories/negativo17.yml`) —
+  repositories playbook (`playbooks/tasks/repositories/main.yml`) —
   `negativo17-nvidia` and `negativo17-multimedia` with the
   `RPM-GPG-KEY-slaanesh` GPG key, per-distro endpoints
   (`negativo17.org/repos/nvidia/fedora-<major>` / `epel-<major>` and the
@@ -198,7 +198,7 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
 
 The Negativo 17 repository endpoints and the priority/exclusion override
 drop-in are **not** role variables — they are owned exclusively by the
-repositories playbook (`playbooks/tasks/repositories/negativo17.yml`), per the
+repositories playbook (`playbooks/tasks/repositories/main.yml`), per the
 one-owner rule.
 
 ---

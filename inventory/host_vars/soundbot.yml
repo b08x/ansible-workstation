@@ -33,7 +33,7 @@ workstation_path_dirs:
 workstation_prompt_reboot: true
 
 sway_bar_engine: "eww"
-
+sway_display_manager: "atrium"
 tuning_cpupower_governor: powersave
 tuning_cpupower_min_freq: "400MHz"
 tuning_cpupower_max_freq: "3800MHz"

@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Superseded**: `local.yml` was removed in `eec193f`, and `repositories` and `desktop` were consolidated in `7cef064` and `2976531`. This audit is preserved for historical reference only.
+
 # `local.yml` Redundancy, Overlap, and Scope Audit
 
 - **Repository**: `/home/b08x/WorkspaceV3/Syncopated/ansibles/workstation`

@@ -104,7 +104,6 @@ These variables represent machine hardware, system capabilities, or user identit
 | Variable | Default | Description |
 |---|---|---|
 | `user.name` | `ansible_user_id` | Primary workstation user account name (SSOT). |
-| `auto_enable_libvirt` | `true` | Capability flag evaluated during `local.yml` preflight checks to gate role execution. |
 
 ### Tier 2: Role Defaults (`defaults/main.yml`)
 
@@ -181,39 +180,12 @@ Included within `playbooks/workstation.yml` as part of the virtualization stack:
       tags: ["libvirt", "virt"]
 ```
 
-### 2. Autonomous Local Provisioning (`local.yml`)
-
-In `local.yml`, hardware preflight checks detect CPU virtualization extensions (`/dev/kvm`) and gate execution:
-
-```yaml
-- name: Autonomous Workstation Provisioning
-  hosts: localhost
-  connection: local
-  become: true
-  roles:
-    - role: libvirt
-      when: auto_enable_libvirt | default(true) | bool
-      tags: ["libvirt", "virt"]
-```
-
-### 3. Execution Commands
+### 2. Execution Commands
 
 Run only the libvirt role during a workstation convergence:
 
 ```bash
 ansible-playbook playbooks/workstation.yml --tags "libvirt"
-```
-
-Reconfigure only user permissions and bridge access:
-
-```bash
-ansible-playbook local.yml --tags "users,qemu"
-```
-
-Apply Docker/Libvirt network conflict rules:
-
-```bash
-ansible-playbook local.yml --tags "network,docker"
 ```
 
 ---

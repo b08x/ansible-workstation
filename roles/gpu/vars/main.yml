@@ -4,7 +4,7 @@
 # live in vars/<Distro>-<major>.yml and are loaded by tasks/main.yml via a
 # first_found lookup. The Negativo 17 repository endpoints themselves are
 # owned exclusively by the repositories task file
-# (playbooks/tasks/repositories/negativo17.yml), per the one-owner rule.
+# (playbooks/tasks/repositories/main.yml), per the one-owner rule.
 
 # Distro-major combinations the NVIDIA CUDA stack supports
 _gpu_nvidia_supported:

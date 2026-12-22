@@ -244,35 +244,12 @@ Included in [`playbooks/system.yml`](../../playbooks/system.yml) (imported by [`
       tags: ["libvirt", "virt"]
 ```
 
-### 2. Autonomous Local Provisioning (`local.yml`)
-
-In `local.yml` (Play 1), the role is invoked via `include_role`:
-
-```yaml
-- name: Execute tuning role
-  ansible.builtin.include_role:
-    name: tuning
-  tags: ["tuning", "system", "assert"]
-```
-
-### 3. Execution Commands
+### 2. Execution Commands
 
 Run full system tuning:
 
 ```bash
 ansible-playbook playbooks/workstation.yml --tags "tuning"
-```
-
-Apply only CachyOS sysctl parameters:
-
-```bash
-ansible-playbook local.yml --tags "sysctl"
-```
-
-Update only ZRAM and udev optimizations:
-
-```bash
-ansible-playbook local.yml --tags "zram,udev"
 ```
 
 ---
