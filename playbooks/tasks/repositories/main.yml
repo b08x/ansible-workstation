@@ -1,0 +1,141 @@
+---
+# ==============================================================================
+# Repository Configuration Tasks (Fedora & Enterprise Linux)
+# ==============================================================================
+
+- name: Configure DNF, distribution repositories, and Negativo 17
+  become: true
+  block:
+    - name: Configure DNF performance settings
+      community.general.ini_file:
+        path: "{{ dnf_dnf5_conf_path if ansible_facts['pkg_mgr'] == 'dnf5' else dnf_conf_path }}"
+        section: main
+        option: "{{ item.option }}"
+        value: "{{ item.value }}"
+        no_extra_spaces: true
+        mode: "0644"
+        backup: true
+      loop:
+        - option: max_parallel_downloads
+          value: "{{ dnf_max_parallel_downloads | default(10) | string }}"
+        - option: fastestmirror
+          value: "False"
+        - option: minrate
+          value: "{{ dnf_minrate | default('100k') | string }}"
+        - option: timeout
+          value: "{{ dnf_timeout | default(10) | string }}"
+      when: item.option != 'fastestmirror' or ansible_facts['pkg_mgr'] != 'dnf5'
+      register: _repositories_dnf_conf
+      tags: ["dnf", "mirrors"]
+
+    - name: Install repository management prerequisites
+      ansible.builtin.dnf:
+        name: >-
+          {{
+            ['python3-libdnf5', 'python3-dnf', 'fedora-workstation-repositories', 'dnf-plugins-core']
+            if ansible_facts['distribution'] == 'Fedora'
+            else ['epel-release', 'distribution-gpg-keys', 'dnf-plugins-core', 'gnupg2']
+          }}
+        state: present
+      when: enable_third_party_repos | default(true) | bool
+      register: _repositories_prereqs
+      tags: ["packages"]
+
+    - name: Configure Enterprise Linux repositories
+      when:
+        - enable_third_party_repos | default(true) | bool
+        - ansible_facts['os_family'] == 'RedHat'
+        - ansible_facts['distribution'] != 'Fedora'
+      tags: ["el"]
+      block:
+        - name: Replace stock EPEL repo with managed configuration
+          ansible.builtin.copy:
+            src: files/epel.repo
+            dest: /etc/yum.repos.d/epel.repo
+            owner: root
+            group: root
+            mode: "0644"
+            backup: true
+          register: _repositories_epel_cfg
+          tags: ["epel"]
+
+        - name: Enable CRB, HighAvailability, and RT repositories
+          community.general.dnf_config_manager:
+            name:
+              - crb
+              - highavailability
+              - rt
+            state: enabled
+          register: _repositories_el_enabled
+          tags: ["crb", "highavailability", "rt"]
+
+    - name: Enable COPR repositories
+      community.general.copr:
+        name: "{{ item }}"
+        chroot: >-
+          {{ 'fedora' if ansible_facts['distribution'] == 'Fedora' else 'epel' }}-{{
+          ansible_facts['distribution_major_version'] }}-{{ ansible_facts['architecture'] }}
+        state: enabled
+      loop: "{{ (copr_repos | default([])) + ([syncopated_copr | default('b08x/syncopated')] if (enable_syncopated_copr | default(true) | bool) else []) }}"
+      when:
+        - enable_third_party_repos | default(true) | bool
+        - ansible_facts['distribution'] == 'Fedora' or (ansible_facts['distribution_major_version'] | int) >= 10
+      register: _repositories_copr
+      tags: ["copr"]
+
+    - name: Configure Negativo 17 NVIDIA and Multimedia repositories
+      when:
+        - enable_negativo17 | default(true) | bool
+        - ansible_facts['distribution'] == 'Fedora'
+      tags: ["negativo17"]
+      block:
+        - name: Import Negativo 17 GPG key
+          ansible.builtin.rpm_key:
+            state: present
+            key: "{{ negativo17_gpgkey | default('https://negativo17.org/repos/RPM-GPG-KEY-slaanesh') }}"
+          register: _repositories_negativo17_key
+
+        - name: Add Negativo 17 repositories
+          ansible.builtin.yum_repository:
+            name: "negativo17-{{ item.id }}"
+            description: "negativo17 - {{ item.label }} (fedora-{{ ansible_facts['distribution_major_version'] }})"
+            baseurl: "https://negativo17.org/repos/{{ item.id }}/fedora-{{ ansible_facts['distribution_major_version'] }}/x86_64/"
+            enabled: true
+            gpgcheck: true
+            gpgkey: "{{ negativo17_gpgkey | default('https://negativo17.org/repos/RPM-GPG-KEY-slaanesh') }}"
+            file: negativo17
+            state: present
+          loop:
+            - { id: nvidia, label: Nvidia }
+            - { id: multimedia, label: Multimedia }
+          register: _repositories_negativo17_repos
+
+        - name: Create DNF repository override drop-in directory
+          ansible.builtin.file:
+            path: /etc/dnf/repos.override.d
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: Install Negativo 17 priority and exclusion overrides
+          ansible.builtin.copy:
+            src: files/90-negativo17-overrides.repo
+            dest: /etc/dnf/repos.override.d/90-negativo17-overrides.repo
+            owner: root
+            group: root
+            mode: "0644"
+          register: _repositories_negativo17_overrides
+
+    - name: Refresh DNF metadata cache after repository changes
+      ansible.builtin.dnf:
+        update_cache: true
+      when: >-
+        (_repositories_dnf_conf is changed) or
+        (_repositories_prereqs is changed) or
+        (_repositories_epel_cfg is changed) or
+        (_repositories_el_enabled is changed) or
+        (_repositories_copr is changed) or
+        (_repositories_negativo17_key is changed) or
+        (_repositories_negativo17_repos is changed) or
+        (_repositories_negativo17_overrides is changed)
