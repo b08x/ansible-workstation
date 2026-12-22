@@ -2,26 +2,26 @@
 # Reconcile removed desktop environments and persist desktop state
 
 - name: Ensure syncopated state directory exists
+  become: true
   ansible.builtin.file:
     path: /var/lib/syncopated
     state: directory
     mode: "0755"
-  tags: ["desktop", "system", "reconcile"]
 
 - name: Check for existing desktop state file
+  become: true
   ansible.builtin.stat:
     path: /var/lib/syncopated/desktop-state.json
   register: _desktop_state_stat
   check_mode: false
-  tags: ["desktop", "system", "reconcile"]
 
 - name: Read existing desktop state file
+  become: true
   ansible.builtin.slurp:
     src: /var/lib/syncopated/desktop-state.json
   register: _desktop_state_raw
   check_mode: false
   when: _desktop_state_stat.stat.exists | default(false)
-  tags: ["desktop", "system", "reconcile"]
 
 - name: Parse existing desktop state
   ansible.builtin.set_fact:
@@ -31,7 +31,6 @@
         if (_desktop_state_stat.stat.exists | default(false))
         else {'managed_desktops': [], 'login_manager': none, 'in_progress': none}
       }}
-  tags: ["desktop", "system", "reconcile"]
 
 - name: Compute desktops pending removal
   ansible.builtin.set_fact:
@@ -42,17 +41,154 @@
           if (_desktop_state_existing.get('in_progress') is mapping) else []))
         | unique | difference(_desktop_selected)
       }}
-  tags: ["desktop", "system", "reconcile"]
 
-- name: Execute safe removal for de-selected desktops
-  ansible.builtin.include_tasks:
-    file: remove_desktops.yml
+- name: Build in-progress desktop state payload
+  ansible.builtin.set_fact:
+    _desktop_in_progress_state:
+      managed_desktops: "{{ _desktop_state_existing.get('managed_desktops') | default([], true) }}"
+      login_manager: "{{ _desktop_state_existing.get('login_manager') | default(_desktop_login_manager, true) }}"
+      in_progress:
+        target_desktops: "{{ _desktop_selected }}"
+        removing: "{{ _desktop_to_remove }}"
+        started_at: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
   when:
     - _desktop_state_stat.stat.exists | default(false)
     - _desktop_to_remove | length > 0
-  tags: ["desktop", "system", "reconcile"]
 
-- name: Commit final desktop state
-  ansible.builtin.include_tasks:
-    file: state_commit.yml
-  tags: ["desktop", "system", "reconcile"]
+- name: Safely remove de-selected desktop session RPMs
+  become: true
+  when:
+    - _desktop_state_stat.stat.exists | default(false)
+    - _desktop_to_remove | length > 0
+  block:
+    - name: Record in-progress removal state atomically
+      ansible.builtin.copy:
+        content: "{{ _desktop_in_progress_state | to_nice_json(indent=2) ~ '\n' }}"
+        dest: /var/lib/syncopated/desktop-state.json
+        mode: "0644"
+
+    - name: Compute session patterns and unneeded DM packages
+      ansible.builtin.set_fact:
+        _desktop_remove_patterns: "{{ _desktop_to_remove | map('extract', _desktop_pmap) | flatten | unique }}"
+        _desktop_retained_patterns: "{{ _desktop_selected | map('extract', _desktop_pmap) | flatten | unique }}"
+        _desktop_retained_dms: "{{ _desktop_selected | map('extract', _desktop_dm_map) | unique | list }}"
+        _desktop_unneeded_dms: >-
+          {{
+            (_desktop_to_remove | map('extract', _desktop_dm_map) | list)
+            | difference((_desktop_selected | map('extract', _desktop_dm_map) | list) + [_desktop_login_manager])
+            | unique | list
+          }}
+      vars:
+        _desktop_pmap:
+          gnome: ["gnome*.desktop"]
+          cosmic: ["cosmic*.desktop"]
+          sway: ["sway*.desktop", "swayfx*.desktop"]
+        _desktop_dm_map:
+          gnome: gdm
+          cosmic: cosmic-greeter
+          sway: greetd
+
+    - name: Find Wayland session files for removed and retained desktops
+      ansible.builtin.find:
+        paths: /usr/share/wayland-sessions
+        patterns: "{{ item.patterns }}"
+        file_type: file
+      loop:
+        - { key: remove, patterns: "{{ _desktop_remove_patterns }}" }
+        - { key: retained, patterns: "{{ _desktop_retained_patterns }}" }
+      when: item.patterns | length > 0
+      register: _desktop_session_files
+      check_mode: false
+
+    - name: Query supplying RPMs for session files and unneeded DM packages
+      ansible.builtin.command:
+        argv: "{{ item.argv }}"
+      loop:
+        - argv: >-
+            {{ ['rpm', '-qf', '--queryformat', '%{NAME}\n']
+               + (_desktop_session_files.results[0].files | default([]) | map(attribute='path') | list) }}
+          enabled: "{{ (_desktop_session_files.results[0].files | default([]) | length) > 0 }}"
+        - argv: >-
+            {{ ['rpm', '-qf', '--queryformat', '%{NAME}\n']
+               + (_desktop_session_files.results[1].files | default([]) | map(attribute='path') | list) }}
+          enabled: "{{ (_desktop_session_files.results[1].files | default([]) | length) > 0 }}"
+        - argv: "{{ ['rpm', '-q', '--queryformat', '%{NAME}\n'] + _desktop_unneeded_dms }}"
+          enabled: "{{ _desktop_unneeded_dms | length > 0 }}"
+      when: item.enabled | bool
+      register: _desktop_rpm_queries
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Build protected and removable RPM lists
+      ansible.builtin.set_fact:
+        _desktop_protected_rpms: >-
+          {{ ((_desktop_rpm_queries.results[1].stdout_lines | default([])
+               | reject('search', 'is not owned by any package') | reject('equalto', ''))
+              + (_desktop_retained_dms | default([]))
+              + ([_desktop_login_manager] if _desktop_login_manager != 'none' else []))
+             | unique | list }}
+        _desktop_remove_rpms: >-
+          {{ ((_desktop_rpm_queries.results[0].stdout_lines | default([])
+               | reject('search', 'is not owned by any package') | reject('equalto', ''))
+              + (_desktop_rpm_queries.results[2].stdout_lines | default([])
+                 | reject('search', 'is not installed') | reject('equalto', '')))
+             | unique | difference(
+               ((_desktop_rpm_queries.results[1].stdout_lines | default([])
+                 | reject('search', 'is not owned by any package') | reject('equalto', ''))
+                + (_desktop_retained_dms | default([]))
+                + ([_desktop_login_manager] if _desktop_login_manager != 'none' else []))
+               | unique | list
+             ) | list }}
+
+    - name: Dry-run DNF removal transaction for de-selected desktops
+      ansible.builtin.command:
+        argv: "{{ ['dnf', 'remove', '--assumeno'] + _desktop_remove_rpms }}"
+      register: _desktop_dnf_dryrun
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: _desktop_remove_rpms | length > 0
+
+    - name: Abort removal on DNF depsolve error or protected RPM conflict
+      ansible.builtin.fail:
+        msg: >-
+          Refusing desktop removal: {{
+            'depsolve error: ' ~ (_desktop_dnf_dryrun.stderr | default(''))
+            if (_desktop_dnf_dryrun.stderr | default('')) is search('Problem:|Depsolve Error')
+            else 'protected RPMs would be erased: ' ~ (_conflicts | join(', '))
+          }}
+      vars:
+        _erase_candidates: >-
+          {{
+            _desktop_dnf_dryrun.stdout_lines | default([])
+            | select('match', '^\s+\S+\s+(x86_64|noarch|aarch64|i686)\s+')
+            | map('trim') | map('split') | map('first') | unique | list
+          }}
+        _conflicts: "{{ _desktop_protected_rpms | intersect(_erase_candidates) }}"
+      when:
+        - _desktop_remove_rpms | length > 0
+        - ((_desktop_dnf_dryrun.stderr | default('')) is search('Problem:|Depsolve Error')) or (_conflicts | length > 0)
+
+    - name: Remove non-conflicting desktop session RPMs
+      ansible.builtin.dnf:
+        name: "{{ _desktop_remove_rpms }}"
+        state: absent
+      when: _desktop_remove_rpms | length > 0
+
+- name: Build desired desktop state payload
+  ansible.builtin.set_fact:
+    _desktop_desired_state:
+      managed_desktops: "{{ _desktop_selected }}"
+      login_manager: "{{ _desktop_login_manager }}"
+      in_progress: null
+
+- name: Write reconciled desktop state atomically
+  become: true
+  ansible.builtin.copy:
+    content: "{{ _desktop_desired_state | to_nice_json(indent=2) ~ '\n' }}"
+    dest: /var/lib/syncopated/desktop-state.json
+    mode: "0644"
+  when: >-
+    (not (_desktop_state_stat.stat.exists | default(false)) and not ansible_check_mode) or
+    ((_desktop_state_stat.stat.exists | default(false)) and (_desktop_state_existing != _desktop_desired_state))

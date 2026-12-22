@@ -1,19 +1,112 @@
 ---
-# Consolidated login manager configuration and activation
+# Stop competing display managers and configure/activate the selected login manager
 
-- name: Stop and disable competing or unwanted login managers
-  ansible.builtin.include_tasks:
-    file: dm_disable_competing.yml
-  tags: ["desktop", "system", "login_manager"]
+- name: Manage login manager configuration and systemd activation
+  become: true
+  block:
+    - name: Gather systemd service facts
+      ansible.builtin.service_facts:
+      when: ansible_facts['service_mgr'] | default('') == 'systemd'
 
-- name: Install and configure selected login manager
-  ansible.builtin.include_tasks:
-    file: dm_configure.yml
-  when: _desktop_login_manager != 'none'
-  tags: ["desktop", "system", "login_manager"]
+    - name: Stop and disable competing display managers
+      ansible.builtin.systemd_service:
+        name: "{{ item }}.service"
+        enabled: false
+        state: stopped
+      loop: "{{ ['gdm', 'cosmic-greeter', 'greetd'] | difference([_desktop_login_manager]) }}"
+      when:
+        - ansible_facts['service_mgr'] | default('') == 'systemd'
+        - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+        - (item ~ '.service') in (ansible_facts['services'] | default({}))
+        - (ansible_facts['services'][item ~ '.service'].status | default('') == 'enabled') or
+          (ansible_facts['services'][item ~ '.service'].state | default('') == 'running')
 
-- name: Activate selected login manager and graphical target
-  ansible.builtin.include_tasks:
-    file: dm_activate.yml
-  when: _desktop_login_manager != 'none'
-  tags: ["desktop", "system", "login_manager"]
+    - name: Install, configure, and activate selected login manager
+      when: _desktop_login_manager != 'none'
+      block:
+        - name: Ensure selected login manager packages are installed
+          ansible.builtin.dnf:
+            name: "{{ _desktop_dm_pkg_map[_desktop_login_manager] }}"
+            state: present
+          vars:
+            _desktop_dm_pkg_map:
+              gdm: ["gdm"]
+              cosmic-greeter: ["cosmic-greeter"]
+              greetd: ["greetd", "tuigreet"]
+
+        - name: Ensure GDM configuration directory exists
+          ansible.builtin.file:
+            path: /etc/gdm
+            state: directory
+            mode: "0755"
+          when: _desktop_login_manager == 'gdm'
+
+        - name: Configure GDM to use Wayland in /etc/gdm/custom.conf
+          community.general.ini_file:
+            path: /etc/gdm/custom.conf
+            section: daemon
+            option: WaylandEnable
+            value: "true"
+            mode: "0644"
+            backup: true
+          when: _desktop_login_manager == 'gdm'
+
+        - name: Ensure greetd configuration directory exists
+          ansible.builtin.file:
+            path: /etc/greetd
+            state: directory
+            mode: "0755"
+          when: _desktop_login_manager == 'greetd'
+
+        - name: Deploy greetd configuration
+          ansible.builtin.copy:
+            content: |
+              # greetd configuration managed by Ansible (playbooks/desktop.yml)
+              # Changes will be overwritten.
+
+              [terminal]
+              vt = {{ sway_greetd_vt | default(1) }}
+
+              [default_session]
+              command = "{{ _desktop_greetd_cmd | replace('\\', '\\\\') | replace('"', '\\"') }}"
+              user = "{{ sway_greetd_user | default('greetd') }}"
+            dest: /etc/greetd/config.toml
+            mode: "0644"
+            backup: true
+          vars:
+            _desktop_greetd_sway_cmd: >-
+              {{ "'systemd-cat --identifier=" ~ (sway_journald_identifier | default('sway'))
+                 ~ " sway" ~ (" --debug" if (sway_debug_logging | default(false) | bool) else "") ~ "'"
+                 if (sway_journald_logging | default(true) | bool)
+                 else ("'sway --debug'" if (sway_debug_logging | default(false) | bool) else "sway") }}
+            _desktop_greetd_cmd: >-
+              {{ sway_greetd_command if sway_greetd_command is defined
+                 else ('tuigreet --time --remember --remember-user-session --cmd ' ~ _desktop_greetd_sway_cmd) }}
+          when: _desktop_login_manager == 'greetd'
+
+        - name: Enable and start selected login manager
+          ansible.builtin.systemd_service:
+            name: "{{ _desktop_login_manager }}.service"
+            enabled: true
+            force: true
+            state: started
+          when:
+            - ansible_facts['service_mgr'] | default('') == 'systemd'
+            - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+
+        - name: Get current default systemd target
+          ansible.builtin.command:
+            argv: ["systemctl", "get-default"]
+          register: _desktop_default_target
+          changed_when: false
+          check_mode: false
+          when: ansible_facts['service_mgr'] | default('') == 'systemd'
+
+        - name: Set default systemd target to graphical.target
+          ansible.builtin.command:
+            argv: ["systemctl", "set-default", "graphical.target"]
+          register: _desktop_set_target_result
+          changed_when: _desktop_set_target_result.rc == 0
+          when:
+            - ansible_facts['service_mgr'] | default('') == 'systemd'
+            - (_desktop_default_target.stdout | default('') | trim) != 'graphical.target'

@@ -26,8 +26,6 @@ except ImportError:  # pragma: no cover - ansible-core < 2.19
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DESKTOP_TASKS_DIR = REPO_ROOT / "playbooks" / "tasks" / "desktop"
 RECONCILE_REMOVALS_PATH = DESKTOP_TASKS_DIR / "reconcile_removals.yml"
-REMOVE_DESKTOPS_PATH = DESKTOP_TASKS_DIR / "remove_desktops.yml"
-STATE_COMMIT_PATH = DESKTOP_TASKS_DIR / "state_commit.yml"
 
 ISO8601_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
@@ -125,10 +123,14 @@ def desktop_expressions() -> dict[str, Any]:
     parse_task = _load_task_by_name(RECONCILE_REMOVALS_PATH, "Parse existing desktop state")
     compute_task = _load_task_by_name(RECONCILE_REMOVALS_PATH, "Compute desktops pending removal")
     in_progress_task = _load_task_by_name(
-        REMOVE_DESKTOPS_PATH, "Build in-progress desktop state payload"
+        RECONCILE_REMOVALS_PATH, "Build in-progress desktop state payload"
     )
-    desired_task = _load_task_by_name(STATE_COMMIT_PATH, "Build desired desktop state payload")
-    commit_task = _load_task_by_name(STATE_COMMIT_PATH, "Write reconciled desktop state atomically")
+    desired_task = _load_task_by_name(
+        RECONCILE_REMOVALS_PATH, "Build desired desktop state payload"
+    )
+    commit_task = _load_task_by_name(
+        RECONCILE_REMOVALS_PATH, "Write reconciled desktop state atomically"
+    )
 
     return {
         "parse_existing": parse_task["ansible.builtin.set_fact"]["_desktop_state_existing"],
