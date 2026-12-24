@@ -98,6 +98,18 @@ Configures PAM limits in `/etc/security/limits.d/41-realtime.conf` for the `audi
 ### 5. Systemd Manager Settings (`tasks/systemd.yml`)
 - Deploys drop-ins in `/etc/systemd/system.conf.d/00-timeout.conf` and `/etc/systemd/user.conf.d/00-timeout.conf` reducing `DefaultTimeoutStartSec` to `15s` and `DefaultTimeoutStopSec` to `10s` to eliminate hung shutdown waits.
 - Configures user file descriptor limits in `/etc/systemd/user.conf.d/10-limits.conf` (`DefaultLimitNOFILE=1024:1048576`).
+- **Systemd Slice & Resource Control Tuning** (`tuning_systemd_resource_tuning_enabled: true`):
+  - Computes non-Core-0 logical CPUs dynamically from `/sys/devices/system/cpu/online` minus `/sys/devices/system/cpu/cpu0/topology/thread_siblings_list` (overridable via `systemd_user_allowed_cpus`), isolating Core 0 and its SMT siblings for system/IRQ/realtime workloads while allowing `user.slice` and `machine.slice` on the remaining CPUs.
+  - Detects whether `[bfq]` is active on the root block device (`/sys/block/*/queue/scheduler`); `IOWeight` is included only on BFQ hosts and omitted on `kyber` hosts.
+  - Deploys `/etc/systemd/system/system.slice.d/10-resource-tuning.conf` (`CPUWeight=500`, `MemoryLow=1G`, optional `IOWeight=500`, no `AllowedCPUs`), `/etc/systemd/system/user.slice.d/10-resource-tuning.conf` (`AllowedCPUs`, `CPUWeight=100`, `MemoryLow=4G`, optional `IOWeight=100`), `/etc/systemd/system/machine.slice.d/10-resource-tuning.conf` (`AllowedCPUs`, `CPUWeight=50`, no `MemoryHigh`), `/etc/systemd/system/user-.slice.d/10-resource-tuning.conf` (`MemoryLow=4G`), and `/etc/systemd/system/user@.service.d/10-resource-tuning.conf` (`MemoryLow=4G`).
+  - Deploys global user-manager slice drop-ins under `/etc/systemd/user/` (`session.slice.d`, `app.slice.d`, `background.slice.d`).
+- **Low-Priority Scope Wrapper (`/usr/local/bin/lowprio`)** (`tuning_lowprio_enabled: true`):
+  - Runs heavy background jobs in a throttled user scope (`CPUWeight=20`, `MemoryHigh=50%`, plus `IOWeight=20` on BFQ hosts).
+  - On `kyber` NVMe hosts where `IOWeight` is omitted, cap disk-hammering jobs explicitly with `IOWriteBandwidthMax`:
+
+    ```bash
+    systemd-run --user --scope -p IOWriteBandwidthMax="/dev/nvme0n1 100M" -- <command>
+    ```
 
 ### 6. Tuned Profile & CPU Governor ([tuned.yml](tasks/tuned.yml), [cpupower.yml](tasks/cpupower.yml))
 - **Tuned Custom Profile (`workstation-tuning`)**: By default (`tuning_tuned_custom_profile_enabled: true`), [tuned.yml](tasks/tuned.yml) deploys `/etc/tuned/profiles/{{ tuning_tuned_custom_profile_name }}/tuned.conf` from [tuned.conf.j2](templates/etc/tuned/profiles/tuned.conf.j2) and activates it via `tuned-adm profile`.
@@ -184,6 +196,11 @@ These variables are namespaced with `tuning_*` and control role-specific behavio
 | `tuning_systemd_timeout_start_sec` | `"15s"` | Systemd unit start timeout limit. |
 | `tuning_systemd_timeout_stop_sec` | `"10s"` | Systemd unit stop timeout limit. |
 | `tuning_systemd_user_limit_nofile` | `"1024:1048576"` | Systemd user NOFILE file descriptor limits. |
+| `tuning_systemd_resource_tuning_enabled` | `true` | Enable systemd slice and user-manager resource control drop-ins. |
+| `systemd_user_allowed_cpus` | `""` (computed non-Core-0) | Override for `user.slice` and `machine.slice` `AllowedCPUs` (defaults to online CPUs minus Core 0 and its SMT siblings). |
+| `systemd_user_memory_low` | `"4G"` | `MemoryLow` protection for `user.slice`, `user-.slice`, and `user@.service`. |
+| `tuning_lowprio_enabled` | `true` | Deploy `/usr/local/bin/lowprio` `systemd-run --user --scope` wrapper script. |
+| `tuning_lowprio_path` | `/usr/local/bin/lowprio` | Target path for the `lowprio` wrapper script. |
 | `tuning_tuned_profile` | `{{ recommended_tuned_profile | default('throughput-performance') }}` | Parent tuned profile when `tuning_tuned_custom_profile_enabled` is `true`, or active profile otherwise. |
 | `tuning_tuned_custom_profile_enabled` | `true` | Deploy and activate a custom tuned profile inheriting `tuning_tuned_profile` with CPU governor and frequency overrides. |
 | `tuning_tuned_custom_profile_name` | `"workstation-tuning"` | Custom tuned profile directory name under `/etc/tuned/profiles/`. |

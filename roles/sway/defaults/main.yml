@@ -4,6 +4,21 @@
 # Pre-flight & enforcement flags
 sway_assert_enabled: true
 
+# Target user and Sway configuration paths
+sway_user: "{{ user.name }}"
+sway_home: "{{ user.home | default('/home/' ~ user.name) }}"
+sway_config_dir: "{{ sway_home }}/.config/sway"
+
+# Systemd app-slice keybindings (60-app-slices.conf)
+sway_enable_app_slices: true
+sway_app_slices_mod: "$mod"
+sway_app_slices_term: kitty
+sway_app_slices_browser: firefox
+sway_app_slices_launcher: rofi
+sway_app_slices_bg_terminal_enabled: false
+sway_app_slices_bg_term_cmd: "foot --title=bg-shell"
+sway_app_slices_extra_binds: []
+
 # User Interface Preferences
 sway_mod: "Mod4"
 sway_terminal: "kitty"
@@ -92,6 +107,7 @@ sway_environment_vars:
   QT_QPA_PLATFORMTHEME: "qt6ct"
   SDL_VIDEODRIVER: "wayland"
   _JAVA_AWT_WM_NONREPARENTING: "1"
+  TERMINAL: "foot"
 
 # Chromium / Electron native Wayland Ozone flags
 sway_ozone_flags:

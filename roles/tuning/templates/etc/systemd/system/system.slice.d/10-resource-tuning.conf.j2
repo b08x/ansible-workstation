@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Slice]
+CPUWeight={{ tuning_systemd_system_cpu_weight }}
+{% if _tuning_bfq_is_active | default(false) | bool %}
+IOWeight={{ tuning_systemd_system_io_weight }}
+{% endif %}
+MemoryLow={{ tuning_systemd_system_memory_low }}

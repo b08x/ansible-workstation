@@ -11,9 +11,26 @@
     quiet: true
   tags: ["tuning", "packages", "always"]
 
+- name: Compute effective tuning package list
+  ansible.builtin.set_fact:
+    _tuning_effective_packages: >-
+      {{
+        tuning_packages
+        + (
+          ['thermald']
+          if (
+            (tuning_thermald_enabled | default(true) | bool)
+            and ((ansible_facts['processor'] | default([]) | join(' ')) is search('Intel'))
+            and ('thermald' not in tuning_packages)
+          )
+          else []
+        )
+      }}
+  tags: ["tuning", "packages", "always"]
+
 - name: Install system tuning distribution packages
   ansible.builtin.package:
-    name: "{{ tuning_packages }}"
+    name: "{{ _tuning_effective_packages }}"
     state: present
-  when: tuning_packages | length > 0
+  when: _tuning_effective_packages | length > 0
   tags: ["tuning", "packages"]

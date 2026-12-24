@@ -75,12 +75,18 @@
       register: _tuning_tuned_custom_conf
       notify: Restart tuned
 
+- name: Flush pending tuned handlers before profile activation
+  ansible.builtin.meta: flush_handlers
+  tags: ["tuning", "tuned"]
+
 - name: Enable and start tuned service
   ansible.builtin.systemd_service:
     name: tuned
     state: started
     enabled: "{{ tuning_tuned_enabled | default(true) | bool }}"
-  when: ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+  when:
+    - tuning_tuned_enabled | default(true) | bool
+    - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
   ignore_errors: "{{ ansible_check_mode }}"
   tags: ["tuning", "tuned"]
 
@@ -108,3 +114,152 @@
       (_tuning_effective_tuned_profile not in (_tuning_tuned_active.stdout | default('')))
       or (_tuning_tuned_custom_conf.changed | default(false))
   tags: ["tuning", "tuned"]
+
+- name: Verify tuned profile activation and thermal baseline
+  when:
+    - tuning_tuned_enabled | default(true) | bool
+    - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+    - not ansible_check_mode
+  tags: ["tuning", "tuned"]
+  block:
+    - name: Check if cpu0 energy_performance_preference sysfs file exists
+      ansible.builtin.stat:
+        path: /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference
+      register: _tuning_cpu0_epp_stat
+
+    - name: Read cpu0 energy_performance_preference
+      ansible.builtin.slurp:
+        src: /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference
+      register: _tuning_cpu0_epp_raw
+      when: _tuning_cpu0_epp_stat.stat.exists | default(false)
+
+    - name: Assert cpu0 energy_performance_preference is balance_performance for powersave governor
+      ansible.builtin.assert:
+        that:
+          - (_tuning_cpu0_epp_raw.content | b64decode | trim) == 'balance_performance'
+        fail_msg: >-
+          Expected /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference to be
+          'balance_performance' when tuning_cpupower_governor is 'powersave', got
+          '{{ _tuning_cpu0_epp_raw.content | b64decode | trim }}'.
+        quiet: true
+      when:
+        - _tuning_cpu0_epp_stat.stat.exists | default(false)
+        - tuning_cpupower_governor == 'powersave'
+
+    - name: Confirm active tuned profile matches target
+      ansible.builtin.command: tuned-adm active
+      register: _tuning_tuned_active_after
+      changed_when: false
+
+    - name: Collect tuned log tail when active profile mismatches target
+      ansible.builtin.shell: |
+        set -o pipefail
+        tail -n 20 /var/log/tuned/tuned.log || true
+      args:
+        executable: /bin/bash
+      register: _tuning_tuned_active_log
+      changed_when: false
+      failed_when: false
+      when: _tuning_effective_tuned_profile not in (_tuning_tuned_active_after.stdout | default(''))
+
+    - name: Assert target tuned profile is active
+      ansible.builtin.assert:
+        that:
+          - _tuning_effective_tuned_profile in (_tuning_tuned_active_after.stdout | default(''))
+        fail_msg: >-
+          Expected active tuned profile '{{ _tuning_effective_tuned_profile }}',
+          got '{{ _tuning_tuned_active_after.stdout | default('') }}'.
+          set_profile={{ _tuning_tuned_set_profile | default({}) }}.
+          tuned.log tail: {{ _tuning_tuned_active_log.stdout | default('') }}
+        quiet: true
+
+    - name: Verify active tuned profile configuration
+      ansible.builtin.command: tuned-adm verify
+      register: _tuning_tuned_verify
+      changed_when: false
+      failed_when: false
+
+    - name: Collect tuned verification mismatch details on failure
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -E 'VERIFY|ERROR' /var/log/tuned/tuned.log | tail -n 20 || true
+      args:
+        executable: /bin/bash
+      register: _tuning_tuned_verify_log
+      changed_when: false
+      failed_when: false
+      when: _tuning_tuned_verify.rc != 0
+
+    - name: Warn when tuned-adm verify reports non-fatal parent profile mismatches
+      ansible.builtin.debug:
+        msg: >-
+          tuned-adm verify returned rc={{ _tuning_tuned_verify.rc }} (non-strict mode;
+          inherited parent profile items such as builtin kernel modules or unsupported sysfs
+          knobs can cause this): {{ _tuning_tuned_verify_log.stdout | default('') }}
+      when:
+        - _tuning_tuned_verify.rc != 0
+        - not (tuning_tuned_verify_strict | default(false) | bool)
+
+    - name: Assert tuned-adm verify succeeded
+      ansible.builtin.assert:
+        that:
+          - _tuning_tuned_verify.rc == 0
+        fail_msg: >-
+          tuned-adm verify failed (rc={{ _tuning_tuned_verify.rc }}):
+          {{ _tuning_tuned_verify.stdout | default('') }} {{ _tuning_tuned_verify.stderr | default('') }}
+          Log details: {{ _tuning_tuned_verify_log.stdout | default('none') }}
+        quiet: true
+      when: tuning_tuned_verify_strict | default(false) | bool
+
+    - name: Check if cpu0 package_throttle_count sysfs file exists
+      ansible.builtin.stat:
+        path: /sys/devices/system/cpu/cpu0/thermal_throttle/package_throttle_count
+      register: _tuning_package_throttle_stat
+
+    - name: Read cpu0 package_throttle_count baseline
+      ansible.builtin.slurp:
+        src: /sys/devices/system/cpu/cpu0/thermal_throttle/package_throttle_count
+      register: _tuning_package_throttle_raw
+      when: _tuning_package_throttle_stat.stat.exists | default(false)
+
+    - name: Record cpu0 thermal throttle baseline
+      ansible.builtin.debug:
+        msg: >-
+          tuned verification passed; cpu0 package_throttle_count baseline:
+          {{
+            (_tuning_package_throttle_raw.content | b64decode | trim)
+            if (_tuning_package_throttle_stat.stat.exists | default(false))
+            else 'unavailable (sysfs node not present)'
+          }}
+
+- name: Manage Intel thermald and conflicting thermal/power daemons
+  when:
+    - tuning_thermald_enabled | default(true) | bool
+    - (ansible_facts['processor'] | default([]) | join(' ')) is search('Intel')
+    - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+    - not ansible_check_mode
+  tags: ["tuning", "tuned", "thermald"]
+  block:
+    - name: Gather service facts for thermald conflict check
+      ansible.builtin.service_facts:
+
+    - name: Stop and disable conflicting thermal/power daemons
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - power-profiles-daemon.service
+        - tlp.service
+      when:
+        - item in (ansible_facts['services'] | default({}))
+        - (ansible_facts['services'][item].status | default('not-found')) != 'not-found'
+        - >-
+          (ansible_facts['services'][item].state | default('')) == 'running'
+          or (ansible_facts['services'][item].status | default('')) in ['enabled', 'indirect']
+
+    - name: Enable and start thermald service on Intel CPUs
+      ansible.builtin.systemd_service:
+        name: thermald
+        state: started
+        enabled: true

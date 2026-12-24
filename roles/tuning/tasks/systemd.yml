@@ -57,3 +57,162 @@
     backup: false
   notify: Restart systemd-journald
   tags: ["tuning", "systemd", "journald"]
+
+- name: Flush pending handlers before inspecting block device scheduler
+  ansible.builtin.meta: flush_handlers
+  tags: ["tuning", "systemd"]
+
+- name: Compute non-Core-0 logical CPU list from sysfs topology
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        def expand(s):
+            out = set()
+            for p in s.strip().split(","):
+                if not p:
+                    continue
+                if "-" in p:
+                    a, b = p.split("-", 1)
+                    out.update(range(int(a), int(b) + 1))
+                else:
+                    out.add(int(p))
+            return out
+        with open("/sys/devices/system/cpu/online") as f:
+            online = expand(f.read())
+        try:
+            with open("/sys/devices/system/cpu/cpu0/topology/thread_siblings_list") as f:
+                core0 = expand(f.read())
+        except OSError:
+            core0 = {0}
+        print(",".join(str(x) for x in sorted(online - core0)))
+  register: _tuning_non_core0_cpus
+  changed_when: false
+  check_mode: false
+  when: tuning_systemd_resource_tuning_enabled | default(true) | bool
+  tags: ["tuning", "systemd"]
+
+- name: Detect whether BFQ I/O scheduler is active on the root block device
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import os, subprocess
+        try:
+            src = subprocess.check_output(["findmnt", "-n", "-o", "SOURCE", "/"], text=True).strip()
+        except Exception:
+            src = ""
+        src = src.split("[", 1)[0]
+        if not src.startswith("/dev/"):
+            print("false")
+            raise SystemExit(0)
+        kname = os.path.basename(os.path.realpath(src))
+        seen = set()
+        queue = [kname]
+        disks = []
+        while queue:
+            dev = queue.pop(0)
+            if dev in seen:
+                continue
+            seen.add(dev)
+            slaves_dir = f"/sys/class/block/{dev}/slaves"
+            slaves = os.listdir(slaves_dir) if os.path.isdir(slaves_dir) else []
+            if slaves:
+                queue.extend(slaves)
+                continue
+            if os.path.exists(f"/sys/class/block/{dev}/partition"):
+                dev = os.path.basename(os.path.dirname(os.path.realpath(f"/sys/class/block/{dev}")))
+            disks.append(dev)
+        active = False
+        for d in disks:
+            sched_path = f"/sys/block/{d}/queue/scheduler"
+            if os.path.exists(sched_path):
+                with open(sched_path) as f:
+                    if "[bfq]" in f.read():
+                        active = True
+                        break
+        print("true" if active else "false")
+  register: _tuning_bfq_active
+  changed_when: false
+  check_mode: false
+  when: >-
+    (tuning_systemd_resource_tuning_enabled | default(true) | bool)
+    or (tuning_lowprio_enabled | default(true) | bool)
+  tags: ["tuning", "systemd"]
+
+- name: Derive effective systemd resource control facts
+  ansible.builtin.set_fact:
+    _tuning_effective_user_allowed_cpus: >-
+      {{
+        (systemd_user_allowed_cpus | default('') | trim)
+        if (systemd_user_allowed_cpus | default('') | trim | length > 0)
+        else (_tuning_non_core0_cpus.stdout | default('') | trim)
+      }}
+    _tuning_bfq_is_active: "{{ (_tuning_bfq_active.stdout | default('false') | trim) == 'true' }}"
+  when: >-
+    (tuning_systemd_resource_tuning_enabled | default(true) | bool)
+    or (tuning_lowprio_enabled | default(true) | bool)
+  tags: ["tuning", "systemd"]
+
+- name: Ensure systemd slice and user-manager resource drop-in directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/systemd/system/system.slice.d
+    - /etc/systemd/system/user.slice.d
+    - /etc/systemd/system/machine.slice.d
+    - /etc/systemd/system/user-.slice.d
+    - /etc/systemd/system/user@.service.d
+    - /etc/systemd/user/session.slice.d
+    - /etc/systemd/user/app.slice.d
+    - /etc/systemd/user/background.slice.d
+  when: tuning_systemd_resource_tuning_enabled | default(true) | bool
+  tags: ["tuning", "systemd"]
+
+- name: Install systemd slice and user-manager resource tuning drop-ins
+  ansible.builtin.template:
+    src: "etc/systemd/{{ item }}.j2"
+    dest: "/etc/systemd/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  loop:
+    - system/system.slice.d/10-resource-tuning.conf
+    - system/user.slice.d/10-resource-tuning.conf
+    - system/machine.slice.d/10-resource-tuning.conf
+    - system/user-.slice.d/10-resource-tuning.conf
+    - system/user@.service.d/10-resource-tuning.conf
+    - user/session.slice.d/10-resource-tuning.conf
+    - user/app.slice.d/10-resource-tuning.conf
+    - user/background.slice.d/10-resource-tuning.conf
+  notify: Reload systemd daemon
+  when: tuning_systemd_resource_tuning_enabled | default(true) | bool
+  tags: ["tuning", "systemd"]
+
+- name: Ensure lowprio parent directory exists
+  ansible.builtin.file:
+    path: "{{ tuning_lowprio_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: tuning_lowprio_enabled | default(true) | bool
+  tags: ["tuning", "systemd"]
+
+- name: Install lowprio user-scope wrapper script
+  ansible.builtin.template:
+    src: usr/local/bin/lowprio.j2
+    dest: "{{ tuning_lowprio_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+    backup: true
+  when: tuning_lowprio_enabled | default(true) | bool
+  tags: ["tuning", "systemd"]

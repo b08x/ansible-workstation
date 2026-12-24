@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Run a command inside a low-priority user systemd scope.
+
+if [[ $# -eq 0 ]]; then
+    echo "Usage: $(basename "$0") <command> [args...]" >&2
+    exit 1
+fi
+
+exec systemd-run --user --scope \
+    -p CPUWeight=20 \
+{% if _tuning_bfq_is_active | default(false) | bool %}
+    -p IOWeight=20 \
+{% endif %}
+    -p MemoryHigh=50% \
+    -- "$@"

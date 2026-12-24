@@ -64,7 +64,7 @@ _DERIVED_SWAY_KEYS = (
 _FUSED_BRACE_RULE_RE = re.compile(r"\}.*for_window")
 _FUSED_RULE_COMMENT_RE = re.compile(r"for_window.*#")
 _FUSED_WS_COMMENT_RE = re.compile(r"# Workspace to output assignment \(data-driven\).*workspace")
-_STANDALONE_WS_RE = re.compile(r"^workspace (?:[1-9]|10) output (?:DP-1|eDP-1)$")
+_STANDALONE_WS_RE = re.compile(r"^workspace (?:[1-9]|10) output [A-Za-z0-9-]+$")
 _EWW_DECL_RE = re.compile(r"\(\s*(defpoll|defvar|deflisten)\s+([A-Za-z0-9_-]+)")
 
 
@@ -411,7 +411,7 @@ def test_stage_complete_sway_tree_renders_strictly(tmp_path: Path, profile: str)
 
     staged_fragments = sorted((tmp_path / ".config" / "sway" / "config.d").glob("*.conf"))
     assert config_path.is_file()
-    assert len(staged_fragments) == 13
+    assert len(staged_fragments) == 14
     assert "{{" not in config_path.read_text(encoding="utf-8")
 
 

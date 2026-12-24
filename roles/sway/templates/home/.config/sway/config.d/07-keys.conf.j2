@@ -6,16 +6,20 @@ bindsym $alt+Tab exec "rofi -no-lazy-grab -show window -modi run,drun,window"
 bindsym Menu exec $menu
 bindsym Print exec $sway/screen-capture photo
 
-bindsym $mod+Home exec "flatpak run com.google.Chrome"
+bindsym $mod+Home exec "/usr/bin/google-chrome-stable --new-window"
 
 bindsym $mod+KP_Enter exec "kitty -1 --title 'ranger' -e ranger"
 bindsym $mod+Shift+KP_Enter exec "nautilus --new-window"
 
 # Basic applications and system controls
+{% if not (sway_enable_app_slices | default(true) | bool) %}
 bindsym $mod+Return exec $term
+{% endif %}
 bindsym F1 kill
 bindsym $mod+q kill
+{% if not (sway_enable_app_slices | default(true) | bool) %}
 bindsym $mod+d exec $menu
+{% endif %}
 bindsym $mod+Shift+c reload
 bindsym $mod+r mode "resize"
 bindsym $mod+m mode "move"

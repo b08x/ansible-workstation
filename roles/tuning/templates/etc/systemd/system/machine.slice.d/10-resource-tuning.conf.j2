@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+[Slice]
+{% if _tuning_effective_user_allowed_cpus | default('') | length > 0 %}
+AllowedCPUs={{ _tuning_effective_user_allowed_cpus }}
+{% endif %}
+CPUWeight={{ tuning_systemd_machine_cpu_weight }}

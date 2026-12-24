@@ -1,0 +1,18 @@
+# 60-app-slices.conf - Systemd user slice bindings for GUI applications
+set $slice_app systemd-run --user --scope --collect --slice=app.slice --
+set $slice_bg systemd-run --user --scope --collect --slice=background.slice --
+
+bindsym {{ sway_app_slices_mod }}+Return exec $slice_app {{ sway_app_slices_term }}
+bindsym {{ sway_app_slices_mod }}+b exec $slice_app {{ sway_app_slices_browser }}
+{% if sway_app_slices_bg_terminal_enabled | bool %}
+bindsym {{ sway_app_slices_mod }}+Shift+Return exec $slice_bg {{ sway_app_slices_bg_term_cmd }}
+{% endif %}
+{% if sway_app_slices_launcher == 'rofi' %}
+bindsym {{ sway_app_slices_mod }}+d exec rofi -show drun -terminal foot -run-command "$slice_app {cmd}"
+{% elif sway_app_slices_launcher == 'fuzzel' %}
+# Configure launch-prefix=systemd-run --user --scope --collect --slice=app.slice -- in fuzzel.ini
+bindsym {{ sway_app_slices_mod }}+d exec fuzzel
+{% endif %}
+{% for item in sway_app_slices_extra_binds %}
+bindsym {{ item.key }} exec {{ '$slice_bg' if (item.slice | default('app')) in ['bg', 'background', 'background.slice'] else '$slice_app' }} {{ item.cmd }}
+{% endfor %}

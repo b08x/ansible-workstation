@@ -2,6 +2,7 @@
 # handlers file for tuning
 
 - name: Reload systemd
+  listen: "Reload systemd daemon"
   ansible.builtin.systemd:
     daemon_reload: true
 
@@ -21,6 +22,16 @@
   ansible.builtin.systemd:
     name: tuned
     state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Restart thermald
+  ansible.builtin.systemd_service:
+    name: thermald
+    state: restarted
+  when:
+    - tuning_thermald_enabled | default(true) | bool
+    - (ansible_facts['processor'] | default([]) | join(' ')) is search('Intel')
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
   ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Restart cpupower

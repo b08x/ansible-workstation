@@ -107,3 +107,23 @@
     - 90-bar.conf
   notify: Reload sway
   tags: ["sway", "config"]
+
+- name: Deploy Sway app-slice keybindings configuration
+  ansible.builtin.template:
+    src: home/.config/sway/config.d/60-app-slices.conf.j2
+    dest: "{{ sway_config_dir }}/config.d/60-app-slices.conf"
+    owner: "{{ sway_user }}"
+    group: "{{ sway_user }}"
+    mode: "0644"
+    backup: true
+  when: sway_enable_app_slices | bool
+  notify: Validate and reload Sway config
+  tags: ["sway", "config"]
+
+- name: Remove Sway app-slice keybindings configuration when disabled
+  ansible.builtin.file:
+    path: "{{ sway_config_dir }}/config.d/60-app-slices.conf"
+    state: absent
+  when: not (sway_enable_app_slices | bool)
+  notify: Validate and reload Sway config
+  tags: ["sway", "config"]

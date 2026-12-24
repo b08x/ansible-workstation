@@ -71,6 +71,14 @@ argument_specs:
         type: bool
         description: Enable tuned daemon and profile enforcement.
         default: true
+      tuning_tuned_verify_strict:
+        type: bool
+        description: Fail the play when tuned-adm verify reports non-zero (e.g. inherited parent profile hardware mismatches).
+        default: false
+      tuning_thermald_enabled:
+        type: bool
+        description: Enable thermald daemon on Intel CPUs to manage thermal throttling and power envelopes.
+        default: true
       tuning_tuned_profile:
         type: str
         description: Parent tuned profile (defaults to recommended_tuned_profile or throughput-performance).
@@ -200,6 +208,74 @@ argument_specs:
         type: str
         description: Sync interval for systemd-journald disk flushes.
         default: 15s
+      tuning_systemd_resource_tuning_enabled:
+        type: bool
+        description: Enable systemd slice and resource control drop-ins (CPUWeight, IOWeight, MemoryLow, AllowedCPUs).
+        default: true
+      tuning_systemd_system_cpu_weight:
+        type: int
+        description: CPUWeight for system.slice.
+        default: 500
+      tuning_systemd_system_io_weight:
+        type: int
+        description: IOWeight for system.slice when BFQ is active on the main block device.
+        default: 500
+      tuning_systemd_system_memory_low:
+        type: str
+        description: MemoryLow protection for system.slice.
+        default: "1G"
+      tuning_systemd_user_cpu_weight:
+        type: int
+        description: CPUWeight for user.slice.
+        default: 100
+      tuning_systemd_user_io_weight:
+        type: int
+        description: IOWeight for user.slice when BFQ is active on the main block device.
+        default: 100
+      systemd_user_allowed_cpus:
+        type: str
+        description: Comma-separated CPU list for user.slice and machine.slice AllowedCPUs (defaults to all online CPUs minus Core 0 and its SMT siblings).
+        default: ""
+      systemd_user_memory_low:
+        type: str
+        description: MemoryLow protection for user.slice, user-.slice, and user@.service.
+        default: "4G"
+      tuning_systemd_machine_cpu_weight:
+        type: int
+        description: CPUWeight for machine.slice.
+        default: 50
+      tuning_systemd_user_session_cpu_weight:
+        type: int
+        description: CPUWeight for user-manager session.slice.
+        default: 500
+      tuning_systemd_user_session_memory_low:
+        type: str
+        description: MemoryLow protection for user-manager session.slice.
+        default: "2G"
+      tuning_systemd_user_app_cpu_weight:
+        type: int
+        description: CPUWeight for user-manager app.slice.
+        default: 100
+      tuning_systemd_user_app_memory_low:
+        type: str
+        description: MemoryLow protection for user-manager app.slice.
+        default: "2G"
+      tuning_systemd_user_background_cpu_weight:
+        type: int
+        description: CPUWeight for user-manager background.slice.
+        default: 20
+      tuning_systemd_user_background_memory_low:
+        type: str
+        description: MemoryLow protection for user-manager background.slice.
+        default: "0"
+      tuning_lowprio_enabled:
+        type: bool
+        description: Deploy the /usr/local/bin/lowprio systemd-run user-scope wrapper script.
+        default: true
+      tuning_lowprio_path:
+        type: str
+        description: Target installation path for the lowprio wrapper script.
+        default: /usr/local/bin/lowprio
       tuning_cpupower_config_file:
         type: str
         description: Configuration file path for cpupower service (/etc/cpupower-service.conf on Fedora, /etc/default/cpupower on EL).

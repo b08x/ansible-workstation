@@ -66,6 +66,40 @@
     - not ansible_check_mode
   listen: "Reload sway"
 
+- name: Validate Sway config (app-slices)
+  ansible.builtin.command: "sway -C -c {{ sway_config_dir }}/config"
+  become: true
+  become_user: "{{ sway_user }}"
+  environment:
+    HOME: "{{ sway_home }}"
+    WLR_BACKENDS: headless
+  register: _sway_validate
+  changed_when: false
+  failed_when: _sway_validate.rc != 0
+  when:
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+    - not ansible_check_mode
+  listen: "Validate and reload Sway config"
+
+- name: Reload Sway config (stale-socket guarded)
+  ansible.builtin.shell: |
+    set -o pipefail
+    if swaymsg -t get_version >/dev/null 2>&1; then
+      swaymsg reload
+    fi
+  args:
+    executable: /bin/bash
+  become: true
+  become_user: "{{ sway_user }}"
+  environment:
+    HOME: "{{ sway_home }}"
+  register: _sway_reload
+  changed_when: false
+  when:
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+    - not ansible_check_mode
+  listen: "Validate and reload Sway config"
+
 - name: Reload mako
   ansible.builtin.command: makoctl reload
   become: true

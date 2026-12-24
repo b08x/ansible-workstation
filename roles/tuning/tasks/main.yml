@@ -41,8 +41,8 @@
 
 - name: Configure tuned daemon and profile
   ansible.builtin.include_tasks: tuned.yml
-  when: tuning_tuned_enabled | default(true) | bool
-  tags: ["tuning", "tuned"]
+  when: (tuning_tuned_enabled | default(true) | bool) or (tuning_thermald_enabled | default(true) | bool)
+  tags: ["tuning", "tuned", "thermald"]
 
 - name: Flush tuning handlers immediately
   ansible.builtin.meta: flush_handlers

@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Slice]
+{% if _tuning_effective_user_allowed_cpus | default('') | length > 0 %}
+AllowedCPUs={{ _tuning_effective_user_allowed_cpus }}
+{% endif %}
+CPUWeight={{ tuning_systemd_user_cpu_weight }}
+{% if _tuning_bfq_is_active | default(false) | bool %}
+IOWeight={{ tuning_systemd_user_io_weight }}
+{% endif %}
+MemoryLow={{ systemd_user_memory_low }}

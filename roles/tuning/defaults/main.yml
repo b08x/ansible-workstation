@@ -24,6 +24,8 @@ tuning_rtkit_enabled: true
 tuning_cpupower_enabled: false
 tuning_irqbalance_enabled: false
 tuning_tuned_enabled: true
+tuning_tuned_verify_strict: false
+tuning_thermald_enabled: true
 tuning_tuned_profile: "{{ recommended_tuned_profile | default('throughput-performance') }}"
 tuning_tuned_custom_profile_enabled: true
 tuning_tuned_custom_profile_name: "workstation-tuning"
@@ -125,6 +127,29 @@ tuning_systemd_timeout_stop_sec: 10s
 tuning_systemd_user_limit_nofile: "1024:1048576"
 tuning_journald_storage: persistent
 tuning_journald_sync_interval: 15s
+
+# ----------------------------------------------------------------------------
+# Systemd Slice & Resource Control Tuning (/etc/systemd/system/*.d/, user/*.d/)
+# ----------------------------------------------------------------------------
+tuning_systemd_resource_tuning_enabled: true
+tuning_systemd_system_cpu_weight: 500
+tuning_systemd_system_io_weight: 500
+tuning_systemd_system_memory_low: "1G"
+tuning_systemd_user_cpu_weight: 100
+tuning_systemd_user_io_weight: 100
+systemd_user_allowed_cpus: ""
+systemd_user_memory_low: "4G"
+tuning_systemd_machine_cpu_weight: 50
+tuning_systemd_user_session_cpu_weight: 500
+tuning_systemd_user_session_memory_low: "2G"
+tuning_systemd_user_app_cpu_weight: 100
+tuning_systemd_user_app_memory_low: "2G"
+tuning_systemd_user_background_cpu_weight: 20
+tuning_systemd_user_background_memory_low: "0"
+
+# Low-priority execution wrapper (/usr/local/bin/lowprio)
+tuning_lowprio_enabled: true
+tuning_lowprio_path: /usr/local/bin/lowprio
 
 # ----------------------------------------------------------------------------
 # CPU Power Configuration (/etc/cpupower-service.conf on Fedora, /etc/default/cpupower on EL)
