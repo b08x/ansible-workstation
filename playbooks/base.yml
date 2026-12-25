@@ -44,7 +44,9 @@
 
     # Enable the shared package repository early because hardware detection needs inxi.
     - name: Enable the Syncopated COPR and install inxi
-      when: enable_syncopated_copr | default(true) | bool
+      when:
+        - enable_syncopated_copr | default(true) | bool
+        - ansible_facts['distribution'] == 'Fedora' or (ansible_facts['distribution_major_version'] | int) >= 10
       tags: ["base", "hardware", "always"]
       block:
         - name: Ensure COPR tooling is installed

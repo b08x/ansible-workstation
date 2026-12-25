@@ -1,10 +1,10 @@
-# Managed repository priority and exclusion overrides
+# Managed DNF5 repository priority and exclusion overrides
 #
 #   - priority=0 on Fedora base and updates
 #   - priority=1 on Docker CE stable
-#   - priority=80 on Negativo 17 repositories (ahead of default 99)
 #   - excludepkgs on Fedora base and updates so codec and multimedia packages
-#     resolve from Negativo 17 only
+#     resolve from Negativo 17 only (negativo17 repos carry priority=80 in
+#     /etc/yum.repos.d/negativo17.repo)
 #   - excludepkgs on Syncopated COPR for handy
 [fedora]
 priority=0
@@ -16,12 +16,6 @@ excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* v
 
 [docker-ce-stable]
 priority=1
-
-[negativo17-nvidia]
-priority=80
-
-[negativo17-multimedia]
-priority=80
 
 [copr:copr.fedorainfracloud.org:b08x:syncopated]
 excludepkgs=handy

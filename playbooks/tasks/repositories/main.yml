@@ -83,11 +83,43 @@
       register: _repositories_copr
       tags: ["copr"]
 
+    - name: Remove RPM Fusion release packages and repository files
+      tags: ["rpmfusion", "negativo17"]
+      block:
+        - name: Remove RPM Fusion release packages
+          ansible.builtin.dnf:
+            name:
+              - rpmfusion-free-release
+              - rpmfusion-nonfree-release
+              - rpmfusion-free-release-tainted
+              - rpmfusion-nonfree-release-tainted
+            state: absent
+          register: _repositories_rpmfusion_pkgs
+
+        - name: Find remaining RPM Fusion repository files
+          ansible.builtin.find:
+            paths: /etc/yum.repos.d
+            patterns: "rpmfusion*.repo"
+            file_type: any
+          register: _repositories_rpmfusion_found
+
+        - name: Remove remaining RPM Fusion repository files
+          ansible.builtin.file:
+            path: "{{ item.path }}"
+            state: absent
+          loop: "{{ _repositories_rpmfusion_found.files | default([]) }}"
+          register: _repositories_rpmfusion_files
+
     - name: Configure Negativo 17 NVIDIA and Multimedia repositories
       when:
         - enable_negativo17 | default(true) | bool
-        - ansible_facts['distribution'] == 'Fedora'
+        - ansible_facts['os_family'] == 'RedHat'
+        - ansible_facts['distribution'] == 'Fedora' or (ansible_facts['distribution_major_version'] | int) in [9, 10]
       tags: ["negativo17"]
+      vars:
+        _repositories_negativo17_branch: >-
+          {{ 'fedora' if ansible_facts['distribution'] == 'Fedora' else 'epel' }}-{{
+          ansible_facts['distribution_major_version'] }}
       block:
         - name: Import Negativo 17 GPG key
           ansible.builtin.rpm_key:
@@ -98,9 +130,10 @@
         - name: Add Negativo 17 repositories
           ansible.builtin.yum_repository:
             name: "negativo17-{{ item.id }}"
-            description: "negativo17 - {{ item.label }} (fedora-{{ ansible_facts['distribution_major_version'] }})"
-            baseurl: "https://negativo17.org/repos/{{ item.id }}/fedora-{{ ansible_facts['distribution_major_version'] }}/x86_64/"
+            description: "negativo17 - {{ item.label }} ({{ _repositories_negativo17_branch }})"
+            baseurl: "https://negativo17.org/repos/{{ item.id }}/{{ _repositories_negativo17_branch }}/x86_64/"
             enabled: true
+            priority: 80
             gpgcheck: true
             gpgkey: "{{ negativo17_gpgkey | default('https://negativo17.org/repos/RPM-GPG-KEY-slaanesh') }}"
             file: negativo17
@@ -110,22 +143,26 @@
             - { id: multimedia, label: Multimedia }
           register: _repositories_negativo17_repos
 
-        - name: Create DNF repository override drop-in directory
-          ansible.builtin.file:
-            path: /etc/dnf/repos.override.d
-            state: directory
-            owner: root
-            group: root
-            mode: "0755"
+        - name: Deploy DNF5 repository override drop-in
+          when: ansible_facts['pkg_mgr'] == 'dnf5'
+          block:
+            - name: Create DNF repository override drop-in directory
+              ansible.builtin.file:
+                path: /etc/dnf/repos.override.d
+                state: directory
+                owner: root
+                group: root
+                mode: "0755"
 
-        - name: Install Negativo 17 priority and exclusion overrides
-          ansible.builtin.copy:
-            src: files/90-negativo17-overrides.repo
-            dest: /etc/dnf/repos.override.d/90-negativo17-overrides.repo
-            owner: root
-            group: root
-            mode: "0644"
-          register: _repositories_negativo17_overrides
+            - name: Install Negativo 17 priority and exclusion overrides
+              ansible.builtin.copy:
+                src: files/90-negativo17-overrides.repo
+                dest: /etc/dnf/repos.override.d/90-negativo17-overrides.repo
+                owner: root
+                group: root
+                mode: "0644"
+                backup: true
+              register: _repositories_negativo17_overrides
 
     - name: Refresh DNF metadata cache after repository changes
       ansible.builtin.dnf:
@@ -136,6 +173,8 @@
         (_repositories_epel_cfg is changed) or
         (_repositories_el_enabled is changed) or
         (_repositories_copr is changed) or
+        (_repositories_rpmfusion_pkgs is changed) or
+        (_repositories_rpmfusion_files is changed) or
         (_repositories_negativo17_key is changed) or
         (_repositories_negativo17_repos is changed) or
-        (_repositories_negativo17_overrides is changed)
+        (_repositories_negativo17_overrides is defined and _repositories_negativo17_overrides is changed)

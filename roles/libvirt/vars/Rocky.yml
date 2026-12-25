@@ -1,6 +1,6 @@
 ---
 # Verified inside rockylinux:9 (9.8) and rockylinux:10 (10.2) containers
-# with BaseOS, AppStream, CRB, EPEL and RPM Fusion enabled (2026-10-01):
+# with BaseOS, AppStream, CRB, and EPEL enabled (re-verify without RPM Fusion):
 # all packages resolve and the virtualization-host-environment comps
 # environment exists on both majors.
 _libvirt_distro_bridge_conf_path: /etc/qemu-kvm/bridge.conf

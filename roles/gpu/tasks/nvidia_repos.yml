@@ -1,5 +1,5 @@
 ---
-# NVIDIA repository configuration (NVIDIA Container Toolkit; drivers/CUDA come from Negativo 17 on Fedora and base repos on AlmaLinux)
+# NVIDIA repository configuration (NVIDIA Container Toolkit; drivers/CUDA come from Negativo 17 via playbooks/tasks/repositories/main.yml on Fedora and EL 9/10)
 
 - name: Configure NVIDIA container toolkit repository
   when: gpu_nvidia_container_toolkit | default(true) | bool

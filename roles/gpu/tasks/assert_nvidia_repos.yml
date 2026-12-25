@@ -49,12 +49,26 @@
       {%-     set provider = 'negativo17-lts' -%}
       {%-   elif url is search('negativo17\.org/.*(nvidia|multimedia)(?!-lts)') -%}
       {%-     set provider = 'negativo17' -%}
+      {%-   elif url is search('rpmfusion\.org/') -%}
+      {%-     set provider = 'rpmfusion' -%}
       {%-   endif -%}
       {%-   if provider -%}
       {%-     set ns.found = ns.found | combine({provider: ns.found.get(provider, []) + [url]}) -%}
       {%-   endif -%}
       {%- endfor -%}
       {{ ns.found }}
+  tags: ["gpu", "assert", "always"]
+
+- name: Assert RPM Fusion repositories are not enabled
+  ansible.builtin.assert:
+    that:
+      - "'rpmfusion' not in _gpu_nvidia_providers"
+    fail_msg: >-
+      RPM Fusion repositories are enabled on {{ inventory_hostname }}:
+      {{ _gpu_nvidia_providers.get('rpmfusion', []) | join(', ') }}.
+      RPM Fusion is not supported; remove RPM Fusion release packages and
+      /etc/yum.repos.d/rpmfusion*.repo files (or run playbooks/repositories.yml).
+    quiet: false
   tags: ["gpu", "assert", "always"]
 
 - name: Assert at most one NVIDIA driver provider is configured

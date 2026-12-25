@@ -99,11 +99,14 @@ Seven task units deliver the two stacks — two Intel units in `tasks/intel.yml`
   `negativo17-nvidia` and `negativo17-multimedia` with the
   `RPM-GPG-KEY-slaanesh` GPG key, per-distro endpoints
   (`negativo17.org/repos/nvidia/fedora-<major>` / `epel-<major>` and the
-  matching multimedia branches), and a managed priority/exclusion override
+  matching multimedia branches) with `priority=80` set directly on the
+  `yum_repository` entries (DNF4 & DNF5 safe), plus a DNF5-only override
   drop-in `/etc/dnf/repos.override.d/90-negativo17-overrides.repo`
-  (priority=80 on Negativo 17, plus `excludepkgs` for the codec and
-  multimedia package set on the Fedora `fedora` and `updates` repositories) so
-  dnf resolves driver and codec packages from Negativo 17.
+  (`excludepkgs` for the codec and multimedia package set on the Fedora
+  `fedora` and `updates` repositories, `priority=0` on Fedora base/updates,
+  `priority=1` on `docker-ce-stable`, and `excludepkgs=handy` on the
+  Syncopated COPR). `assert_nvidia_repos.yml` fails fast if any
+  `rpmfusion.org` repository URL is enabled.
 - **Posted per host**: the Negativo 17 NVIDIA packages start no NVIDIA
   service on hosts without a PCI display controller reporting vendor
   `0x10de` — the packages' own udev rules gate service start (upstream
