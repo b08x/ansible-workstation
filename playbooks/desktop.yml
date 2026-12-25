@@ -8,7 +8,9 @@
     - name: Resolve and validate Tier 1 desktop selection
       ansible.builtin.include_tasks:
         file: tasks/desktop/resolve_selection.yml
-      tags: ["always", "desktop", "assert", "theme", "gnome", "cosmic", "sway"]
+        apply:
+          tags: ["always"]
+      tags: ["always"]
 
     - name: Provision shared theme
       ansible.builtin.include_role:
@@ -51,10 +53,14 @@
     - name: Configure and activate selected login manager
       ansible.builtin.include_tasks:
         file: tasks/desktop/login_manager.yml
+        apply:
+          tags: ["desktop", "system", "login_manager"]
       tags: ["desktop", "system", "login_manager"]
 
     - name: Reconcile removed desktop environments
       ansible.builtin.include_tasks:
         file: tasks/desktop/reconcile_removals.yml
+        apply:
+          tags: ["desktop", "system", "reconcile"]
       when: _desktop_reconcile_removals | bool
       tags: ["desktop", "system", "reconcile"]
