@@ -30,5 +30,20 @@
         state: latest # noqa: package-latest
         update_cache: true
         nobest: true
+      register: _repositories_upgrade
       when: repositories_upgrade_packages | default(true) | bool
+      tags: ["upgrade"]
+
+    - name: Wait for background akmods kernel module builds to finish
+      become: true
+      ansible.builtin.command: pgrep -u akmods
+      register: _repositories_akmods_wait
+      changed_when: false
+      failed_when: false
+      until: _repositories_akmods_wait.rc != 0
+      retries: 60
+      delay: 10
+      when:
+        - _repositories_upgrade is changed
+        - not ansible_check_mode
       tags: ["upgrade"]
