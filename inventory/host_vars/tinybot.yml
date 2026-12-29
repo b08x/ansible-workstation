@@ -3,7 +3,7 @@ desktop_environment: gnome
 
 gpu_install_intel_oneapi: true
 
-tuning_cpupower_governor: powersave
-tuning_cpupower_min_freq: 400MHz # or "600MHz"
-tuning_cpupower_max_freq: 3100MHz # or "3800MHz"
+tuning_cpu_governor: powersave
+tuning_cpu_min_freq: 400MHz # or "600MHz"
+tuning_cpu_max_freq: 3100MHz # or "3800MHz"
 tuning_irqbalance_enabled: false

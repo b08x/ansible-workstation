@@ -34,9 +34,9 @@ workstation_prompt_reboot: true
 
 sway_bar_engine: "eww"
 sway_display_manager: "atrium"
-tuning_cpupower_governor: powersave
-tuning_cpupower_min_freq: "400MHz"
-tuning_cpupower_max_freq: "3800MHz"
+tuning_cpu_governor: powersave
+tuning_cpu_min_freq: "400MHz"
+tuning_cpu_max_freq: "3800MHz"
 tuning_irqbalance_enabled: false
 
 nas_nfs_exports:

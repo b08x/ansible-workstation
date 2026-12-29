@@ -114,8 +114,8 @@ Configures PAM limits in `/etc/security/limits.d/41-realtime.conf` for the `audi
 ### 6. Tuned Profile & CPU Governor ([tuned.yml](tasks/tuned.yml), [cpupower.yml](tasks/cpupower.yml))
 - **Tuned Custom Profile (`workstation-tuning`)**: By default (`tuning_tuned_custom_profile_enabled: true`), [tuned.yml](tasks/tuned.yml) deploys `/etc/tuned/profiles/{{ tuning_tuned_custom_profile_name }}/tuned.conf` from [tuned.conf.j2](templates/etc/tuned/profiles/tuned.conf.j2) and activates it via `tuned-adm profile`.
   - **Parent Inheritance**: Inherits all non-CPU tuning (`[vm]`, `[disk]`, `[sysctl]`, `[acpi]`, `[video]`) from `_tuning_effective_tuned_parent_profile` (`tuning_tuned_profile`, defaulting to `recommended_tuned_profile` or `throughput-performance`) via `include=`.
-  - **`[cpu]` Override (`replace=1`)**: Replaces the parent `[cpu]` section (preventing `throughput-performance` from forcing `min_perf_pct=100` and `governor=performance`) and applies `tuning_cpupower_governor`, `tuning_tuned_cpu_epb`, `tuning_tuned_cpu_epp`, optional `min_perf_pct` / `max_perf_pct`, and `boost=1`.
-  - **`[sysfs]` Frequency Bounds**: When `tuning_cpupower_min_freq` or `tuning_cpupower_max_freq` are set, converts `Hz`/`kHz`/`MHz`/`GHz` values to kHz and enforces `/sys/devices/system/cpu/cpu*/cpufreq/scaling_min_freq` and `scaling_max_freq` so `tuned` and `tuned-adm verify` remain the single source of truth.
+  - **`[cpu]` Override (`replace=1`)**: Replaces the parent `[cpu]` section (preventing `throughput-performance` from forcing `min_perf_pct=100` and `governor=performance`) and applies `tuning_cpu_governor`, `tuning_tuned_cpu_epb`, `tuning_tuned_cpu_epp`, optional `min_perf_pct` / `max_perf_pct`, and `boost=1`.
+  - **`[sysfs]` Frequency Bounds**: When `tuning_cpu_min_freq` or `tuning_cpu_max_freq` are set, converts `Hz`/`kHz`/`MHz`/`GHz` values to kHz and enforces `/sys/devices/system/cpu/cpu*/cpufreq/scaling_min_freq` and `scaling_max_freq` so `tuned` and `tuned-adm verify` remain the single source of truth.
 - **CPU Power Service (`cpupower.yml`, opt-in fallback)**: Disabled by default (`tuning_cpupower_enabled: false`) so `cpupower.service` does not race with `tuned.service` at boot. When `false`, [cpupower.yml](tasks/cpupower.yml) stops and disables `cpupower.service` (and removes EL unit/config files). When explicitly enabled (`tuning_cpupower_enabled: true`):
   - **Standardized Uppercase Variables**: Deploys configuration to `/etc/default/cpupower` (or `/etc/cpupower-service.conf` on Fedora via `defaults/main.yml`) exporting uppercase variables (`GOVERNOR`, `MIN_FREQ`, `MAX_FREQ`) matching `/usr/libexec/cpupower`.
   - **Fedora RPM Unit Preservation**: Preserves `/usr/lib/systemd/system/cpupower.service` on Fedora (`when: ansible_facts['distribution'] != 'Fedora'`), while templating [cpupower.service.j2](templates/usr/lib/systemd/system/cpupower.service.j2) on Enterprise Linux (AlmaLinux, Rocky Linux).
@@ -205,14 +205,14 @@ These variables are namespaced with `tuning_*` and control role-specific behavio
 | `tuning_tuned_custom_profile_enabled` | `true` | Deploy and activate a custom tuned profile inheriting `tuning_tuned_profile` with CPU governor and frequency overrides. |
 | `tuning_tuned_custom_profile_name` | `"workstation-tuning"` | Custom tuned profile directory name under `/etc/tuned/profiles/`. |
 | `tuning_tuned_additional_profiles` | `[{'name': 'workstation-throughput', 'parent': 'throughput-performance'}]` | Additional custom tuned profiles (`name`/`parent` dicts) deployed alongside the active custom profile. |
-| `tuning_tuned_cpu_epp` | `{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance_performance' }}` | Energy Performance Preference (EPP) for the custom profile `[cpu]` section. |
-| `tuning_tuned_cpu_epb` | `{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance-performance' }}` | Energy Performance Bias (EPB) for the custom profile `[cpu]` section. |
+| `tuning_tuned_cpu_epp` | `{{ 'performance' if tuning_cpu_governor == 'performance' else 'balance_performance' }}` | Energy Performance Preference (EPP) for the custom profile `[cpu]` section. |
+| `tuning_tuned_cpu_epb` | `{{ 'performance' if tuning_cpu_governor == 'performance' else 'balance-performance' }}` | Energy Performance Bias (EPB) for the custom profile `[cpu]` section. |
 | `tuning_tuned_cpu_min_perf_pct` | `""` | Optional `intel_pstate` `min_perf_pct` percentage (`0`–`100`) for `[cpu]`. |
 | `tuning_tuned_cpu_max_perf_pct` | `""` | Optional `intel_pstate` `max_perf_pct` percentage (`0`–`100`) for `[cpu]`. |
 | `tuning_cpupower_config_file` | `/etc/cpupower-service.conf` (Fedora) / `/etc/default/cpupower` (EL) | Path to cpupower configuration file derived in `defaults/main.yml` from `ansible_facts['distribution']` (used when `tuning_cpupower_enabled: true`). |
-| `tuning_cpupower_governor` | `"powersave"` | Active CPU scaling governor (`powersave`, `performance`, `ondemand`, `conservative`, `userspace`, `schedutil`), consumed by the custom `tuned` profile (and `cpupower` if enabled). |
-| `tuning_cpupower_min_freq` | `""` | Optional minimum CPU frequency boundary limit (e.g., `"800MHz"`, `"1.2GHz"`), applied via `tuned` `[sysfs]` in kHz (and `cpupower` if enabled). |
-| `tuning_cpupower_max_freq` | `""` | Optional maximum CPU frequency boundary limit (e.g., `"3.8GHz"`), applied via `tuned` `[sysfs]` in kHz (and `cpupower` if enabled). |
+| `tuning_cpu_governor` | `"powersave"` | Active CPU scaling governor (`powersave`, `performance`, `ondemand`, `conservative`, `userspace`, `schedutil`), consumed by the custom `tuned` profile (and `cpupower` if enabled). |
+| `tuning_cpu_min_freq` | `""` | Optional minimum CPU frequency boundary limit (e.g., `"800MHz"`, `"1.2GHz"`), applied via `tuned` `[sysfs]` in kHz (and `cpupower` if enabled). |
+| `tuning_cpu_max_freq` | `""` | Optional maximum CPU frequency boundary limit (e.g., `"3.8GHz"`), applied via `tuned` `[sysfs]` in kHz (and `cpupower` if enabled). |
 
 ---
 

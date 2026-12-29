@@ -52,9 +52,12 @@ sway_whisp_spawn_command: "flatpak run io.github.tanaybhomia.Whisp"
 sway_eww_dictation_paste_command: "handy --toggle-transcription"
 sway_eww_dictation_postprocess_command: "handy --toggle-post-process"
 
-tuning_cpupower_governor: powersave
-tuning_cpupower_min_freq: "800MHz"
-tuning_cpupower_max_freq: "3800MHz"
+# Keep tuning_cpupower_enabled: false (role default) — tuned manages CPU governor
+# and min/max frequencies via the custom tuned profile, not cpupower.service.
+# Note: gir uses intel_pstate; only 'powersave' and 'performance' are available.
+tuning_cpu_governor: powersave
+tuning_cpu_min_freq: "800MHz"
+tuning_cpu_max_freq: "3800MHz"
 tuning_irqbalance_enabled: false
 
 theme_name: yaru

@@ -24,6 +24,17 @@
     state: restarted
   ignore_errors: "{{ ansible_check_mode }}"
 
+- name: Restart tuned-ppd
+  ansible.builtin.systemd_service:
+    name: tuned-ppd
+    state: restarted
+  when:
+    - tuning_tuned_enabled | default(true) | bool
+    - ansible_facts['virtualization_type'] | default('') not in ['container', 'docker', 'podman']
+    - _tuning_ppd_unit is defined
+    - _tuning_ppd_unit.stat.exists | default(false)
+  ignore_errors: "{{ ansible_check_mode }}"
+
 - name: Restart thermald
   ansible.builtin.systemd_service:
     name: thermald

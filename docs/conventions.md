@@ -15,7 +15,7 @@ the parenthesized *(Failure point N)* citations refer to its numbered entries.
   prefixes onto them.
 - **Tier 2 (Role Scope)**: Variables in role `defaults/`, `vars/`, and public
   role interfaces must be role-prefixed (`<role>_*`) — live examples:
-  `tuning_cpupower_governor`, `cis_auditd_max_log_file`, `gpu_install_nvidia`,
+  `tuning_cpu_governor`, `cis_auditd_max_log_file`, `gpu_install_nvidia`,
   `gpu_install_nvidia`. *(Failure point 12, 18)*
 - **Task Registrations & Internal State**: Variables from `register:` and private
   internal facts must be role-prefixed with a leading underscore (`_<role>_*`) —
@@ -39,8 +39,8 @@ repository:
 
 | Step | Source | Setting |
 | :--- | :--- | :--- |
-| 1 (floor) | `roles/tuning/defaults/main.yml` | `tuning_cpupower_governor: powersave` |
-| 3 | `inventory/host_vars/ninjabot.yml` | `tuning_cpupower_governor: performance` — host vars outrank role defaults, so ninjabot runs `performance` |
+| 1 (floor) | `roles/tuning/defaults/main.yml` | `tuning_cpu_governor: powersave` |
+| 3 | `inventory/host_vars/ninjabot.yml` | `tuning_cpu_governor: performance` — host vars outrank role defaults, so ninjabot runs `performance` |
 | 4 | CLI extra vars | `ansible-playbook playbooks/workstation.yml -e desktop_environment=cosmic` overrides the `none` (headless) default in `inventory/group_vars/all.yml` for exactly one run |
 
 Tier 2 role flags (`gpu_install_intel_oneapi`, `gpu_install_nvidia`) default to

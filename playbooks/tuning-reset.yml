@@ -1,0 +1,250 @@
+---
+# ==============================================================================
+# Reset Workstation Tuning to Distribution Defaults (Opt-in / Reversible)
+#
+# Removes ONLY the drop-in files, helper scripts, and custom tuned activation
+# managed by roles/tuning so the host falls back to stock Fedora/EL defaults
+# without uninstalling packages, removing user groups, or swapping off live zram.
+#
+# Safety guard: requires -e tuning_reset_confirm=true to run.
+# Recommended workflow for before/after benchmarking:
+#   ./scripts/tuning_baseline.py snapshot tuned.json --bench
+#   ansible-playbook playbooks/tuning-reset.yml --limit gir -e tuning_reset_confirm=true
+#   # reboot for zram, udev, and limits defaults to fully take effect
+#   ./scripts/tuning_baseline.py snapshot stock.json --bench
+#   ./scripts/tuning_baseline.py compare tuned.json stock.json
+# ==============================================================================
+
+- name: Reset workstation tuning to stock distribution defaults
+  hosts: "{{ tuning_reset_hosts | default('workstations') }}"
+  become: true
+  gather_facts: true
+  vars:
+    tuning_reset_confirm: false
+    tuning_reset_tuned_profile: "balanced"
+    tuning_reset_dropin_files:
+      # Kernel / sysctl / realtime limits
+      - /etc/sysctl.d/70-cachyos-settings.conf
+      - /etc/security/limits.d/41-realtime.conf
+      # ZRAM override (falls back to /usr/lib/systemd/zram-generator.conf on next boot)
+      - /etc/systemd/zram-generator.conf
+      # Udev rules
+      - /etc/udev/rules.d/20-audio-pm.rules
+      - /etc/udev/rules.d/30-zram.rules
+      - /etc/udev/rules.d/40-timer-permissions.rules
+      - /etc/udev/rules.d/50-sata.rules
+      - /etc/udev/rules.d/60-ioschedulers.rules
+      # Systemd manager / journald / oomd drop-ins
+      - /etc/systemd/system.conf.d/00-timeout.conf
+      - /etc/systemd/user.conf.d/00-timeout.conf
+      - /etc/systemd/user.conf.d/10-limits.conf
+      - /etc/systemd/journald.conf.d/90-sync.conf
+      - /etc/systemd/oomd.conf.d/10-tuning.conf
+      - /etc/systemd/system/greetd.service.d/10-oomd-protect.conf
+      # Systemd slice & user-manager resource tuning drop-ins
+      - /etc/systemd/system/system.slice.d/10-resource-tuning.conf
+      - /etc/systemd/system/user.slice.d/10-resource-tuning.conf
+      - /etc/systemd/system/machine.slice.d/10-resource-tuning.conf
+      - /etc/systemd/system/user-.slice.d/10-resource-tuning.conf
+      - /etc/systemd/system/user@.service.d/10-resource-tuning.conf
+      - /etc/systemd/user/session.slice.d/10-resource-tuning.conf
+      - /etc/systemd/user/app.slice.d/10-resource-tuning.conf
+      - /etc/systemd/user/background.slice.d/10-resource-tuning.conf
+      # Helper scripts
+      - /usr/local/bin/audio-pm-ctl
+      - /usr/local/bin/lowprio
+    tuning_reset_dropin_dirs:
+      - /etc/systemd/system/system.slice.d
+      - /etc/systemd/system/user.slice.d
+      - /etc/systemd/system/machine.slice.d
+      - /etc/systemd/system/user-.slice.d
+      - /etc/systemd/system/user@.service.d
+      - /etc/systemd/user/session.slice.d
+      - /etc/systemd/user/app.slice.d
+      - /etc/systemd/user/background.slice.d
+      - /etc/systemd/system/greetd.service.d
+      - /etc/systemd/oomd.conf.d
+      - /etc/systemd/journald.conf.d
+      - /etc/systemd/user.conf.d
+      - /etc/systemd/system.conf.d
+
+  pre_tasks:
+    - name: Require explicit confirmation before resetting tuning
+      ansible.builtin.assert:
+        that:
+          - tuning_reset_confirm | bool
+        fail_msg: >-
+          Refusing to reset tuning without confirmation. Re-run with
+          '-e tuning_reset_confirm=true' (and optionally '--limit <host>').
+        quiet: true
+      tags: ["always", "assert"]
+
+  tasks:
+    - name: Remove role-managed tuning drop-in files and helper scripts
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ tuning_reset_dropin_files }}"
+      register: tuning_reset_removed_files
+      tags: ["tuning-reset", "files"]
+
+    - name: Remove empty systemd drop-in directories created by roles/tuning
+      ansible.builtin.command:
+        argv:
+          - rmdir
+          - --ignore-fail-on-non-empty
+          - "{{ item }}"
+      loop: "{{ tuning_reset_dropin_dirs }}"
+      register: tuning_reset_rmdir
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+      tags: ["tuning-reset", "files"]
+
+    - name: Check tuned-adm availability
+      ansible.builtin.command:
+        argv: ["which", "tuned-adm"]
+      register: tuning_reset_tuned_adm
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      tags: ["tuning-reset", "tuned"]
+
+    - name: Resolve recommended stock tuned profile
+      ansible.builtin.command:
+        argv: ["tuned-adm", "recommend"]
+      register: tuning_reset_tuned_recommend
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when:
+        - tuning_reset_tuned_adm.rc == 0
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+      tags: ["tuning-reset", "tuned"]
+
+    - name: Switch tuned back to stock profile
+      ansible.builtin.command:
+        argv:
+          - tuned-adm
+          - profile
+          - "{{ tuning_reset_effective_profile }}"
+      vars:
+        tuning_reset_effective_profile: >-
+          {{
+            tuning_reset_tuned_recommend.stdout | trim
+            if (tuning_reset_tuned_recommend.rc | default(1) == 0
+                and (tuning_reset_tuned_recommend.stdout | default('') | trim | length > 0))
+            else tuning_reset_tuned_profile
+          }}
+      register: tuning_reset_tuned_apply
+      changed_when: true
+      when:
+        - tuning_reset_tuned_adm.rc == 0
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+        - not ansible_check_mode
+      tags: ["tuning-reset", "tuned"]
+
+    - name: Ensure cpupower service remains disabled (tuned manages CPU scaling)
+      ansible.builtin.service:
+        name: cpupower
+        state: stopped
+        enabled: false
+      failed_when: false
+      when: ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+      tags: ["tuning-reset", "cpupower"]
+
+    - name: Reapply system sysctl defaults via sysctl --system
+      ansible.builtin.command:
+        argv: ["sysctl", "--system"]
+      changed_when: false
+      failed_when: false
+      when:
+        - not ansible_check_mode
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+      tags: ["tuning-reset", "sysctl"]
+
+    - name: Reload systemd manager configuration
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      when:
+        - ansible_facts['service_mgr'] == 'systemd'
+        - not ansible_check_mode
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+      tags: ["tuning-reset", "systemd"]
+
+    - name: Look up active user UID for user-manager reload
+      ansible.builtin.command:
+        argv: ["id", "-u", "{{ user.name }}"]
+      register: tuning_reset_user_uid
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when:
+        - user.name is defined
+        - ansible_facts['service_mgr'] == 'systemd'
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+      tags: ["tuning-reset", "systemd"]
+
+    - name: Check if active user runtime directory exists
+      ansible.builtin.stat:
+        path: "/run/user/{{ tuning_reset_user_uid.stdout | trim }}"
+      register: tuning_reset_user_runtime
+      when:
+        - user.name is defined
+        - tuning_reset_user_uid.rc | default(1) == 0
+      tags: ["tuning-reset", "systemd"]
+
+    - name: Reload systemd user manager configuration for active session
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+        scope: user
+      become: true
+      become_user: "{{ user.name }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ tuning_reset_user_uid.stdout | trim }}"
+      when:
+        - user.name is defined
+        - ansible_facts['service_mgr'] == 'systemd'
+        - not ansible_check_mode
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+        - tuning_reset_user_uid.rc | default(1) == 0
+        - tuning_reset_user_runtime.stat.exists | default(false)
+      tags: ["tuning-reset", "systemd"]
+
+    - name: Reload udev rules
+      ansible.builtin.command:
+        argv: ["udevadm", "control", "--reload-rules"]
+      changed_when: false
+      failed_when: false
+      when:
+        - not ansible_check_mode
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+      tags: ["tuning-reset", "udev"]
+
+    - name: Check if systemd-oomd unit exists
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/systemd-oomd.service
+      register: tuning_reset_oomd_unit
+      tags: ["tuning-reset", "systemd"]
+
+    - name: Restart systemd-journald and systemd-oomd to pick up defaults
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: restarted
+      loop:
+        - systemd-journald
+        - systemd-oomd
+      when:
+        - ansible_facts['service_mgr'] == 'systemd'
+        - not ansible_check_mode
+        - ansible_facts['virtualization_type'] | default('') not in ['docker', 'podman', 'container']
+        - item != 'systemd-oomd' or (tuning_reset_oomd_unit.stat.exists | default(false))
+      tags: ["tuning-reset", "systemd"]
+
+    - name: Report next steps for full stock baseline
+      ansible.builtin.debug:
+        msg: >-
+          Removed roles/tuning drop-ins and switched tuned to its stock profile.
+          Live zram, udev I/O schedulers, realtime limits, and kernel sysctl defaults
+          that are not overridden in /usr/lib/sysctl.d/ take full effect after a reboot.
+      tags: ["tuning-reset", "always"]

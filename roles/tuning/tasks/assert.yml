@@ -78,12 +78,12 @@
   when: tuning_groups_enabled | default(true) | bool
   tags: ["tuning", "assert", "always", "groups"]
 
-- name: Assert tuning_cpupower_governor is valid
+- name: Assert tuning_cpu_governor is valid
   ansible.builtin.assert:
     that:
-      - tuning_cpupower_governor in ['powersave', 'performance', 'ondemand', 'conservative', 'userspace', 'schedutil']
+      - tuning_cpu_governor in ['powersave', 'performance', 'ondemand', 'conservative', 'userspace', 'schedutil']
     fail_msg: >-
-      Invalid CPU governor '{{ tuning_cpupower_governor | default('undefined') }}'.
+      Invalid CPU governor '{{ tuning_cpu_governor | default('undefined') }}'.
       Allowed values: powersave, performance, ondemand, conservative, userspace, schedutil.
     quiet: true
   tags: ["tuning", "assert", "always"]

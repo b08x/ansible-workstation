@@ -21,6 +21,8 @@ tuning_zram_enabled: true
 tuning_systemd_enabled: true
 tuning_rtirq_enabled: true
 tuning_rtkit_enabled: true
+# Keep false by default: tuned manages CPU governor and min/max frequencies
+# via the custom tuned profile; enabling cpupower.service duplicates control.
 tuning_cpupower_enabled: false
 tuning_irqbalance_enabled: false
 tuning_tuned_enabled: true
@@ -32,8 +34,8 @@ tuning_tuned_custom_profile_name: "workstation-tuning"
 tuning_tuned_additional_profiles:
   - name: workstation-throughput
     parent: throughput-performance
-tuning_tuned_cpu_epp: "{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance_performance' }}"
-tuning_tuned_cpu_epb: "{{ 'performance' if tuning_cpupower_governor == 'performance' else 'balance-performance' }}"
+tuning_tuned_cpu_epp: "{{ 'performance' if tuning_cpu_governor == 'performance' else 'balance_performance' }}"
+tuning_tuned_cpu_epb: "{{ 'performance' if tuning_cpu_governor == 'performance' else 'balance-performance' }}"
 tuning_tuned_cpu_min_perf_pct: ""
 tuning_tuned_cpu_max_perf_pct: ""
 
@@ -155,9 +157,9 @@ tuning_lowprio_path: /usr/local/bin/lowprio
 # CPU Power Configuration (/etc/cpupower-service.conf on Fedora, /etc/default/cpupower on EL)
 # ----------------------------------------------------------------------------
 tuning_cpupower_config_file: "{{ '/etc/cpupower-service.conf' if ansible_facts['distribution'] == 'Fedora' else '/etc/default/cpupower' }}"
-tuning_cpupower_governor: powersave
-tuning_cpupower_min_freq: ""
-tuning_cpupower_max_freq: ""
+tuning_cpu_governor: powersave
+tuning_cpu_min_freq: ""
+tuning_cpu_max_freq: ""
 
 # ----------------------------------------------------------------------------
 # systemd-oomd Policy (/etc/systemd/oomd.conf.d/)

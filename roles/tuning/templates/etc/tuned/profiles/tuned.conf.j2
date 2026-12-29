@@ -20,7 +20,7 @@ include={{ _tuned_parent }}
 
 [cpu]
 replace=1
-governor={{ tuning_cpupower_governor }}
+governor={{ tuning_cpu_governor }}
 energy_perf_bias={{ tuning_tuned_cpu_epb }}
 energy_performance_preference={{ tuning_tuned_cpu_epp }}
 {% if tuning_tuned_cpu_min_perf_pct | default('') | string | length > 0 -%}
@@ -34,13 +34,13 @@ max_perf_pct={{ tuning_tuned_cpu_max_perf_pct }}
 [sysctl]
 vm.swappiness={{ tuning_zram_swappiness | default(150) }}
 {% endif -%}
-{% if (tuning_cpupower_min_freq | default('') | string | length > 0) or (tuning_cpupower_max_freq | default('') | string | length > 0) %}
+{% if (tuning_cpu_min_freq | default('') | string | length > 0) or (tuning_cpu_max_freq | default('') | string | length > 0) %}
 
 [sysfs]
-{% if tuning_cpupower_min_freq | default('') | string | length > 0 -%}
-/sys/devices/system/cpu/cpu*/cpufreq/scaling_min_freq={{ to_khz(tuning_cpupower_min_freq) | trim }}
+{% if tuning_cpu_min_freq | default('') | string | length > 0 -%}
+/sys/devices/system/cpu/cpu*/cpufreq/scaling_min_freq={{ to_khz(tuning_cpu_min_freq) | trim }}
 {% endif -%}
-{% if tuning_cpupower_max_freq | default('') | string | length > 0 -%}
-/sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq={{ to_khz(tuning_cpupower_max_freq) | trim }}
+{% if tuning_cpu_max_freq | default('') | string | length > 0 -%}
+/sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq={{ to_khz(tuning_cpu_max_freq) | trim }}
 {% endif -%}
 {% endif -%}

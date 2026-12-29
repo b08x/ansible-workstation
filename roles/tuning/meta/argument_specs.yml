@@ -279,7 +279,7 @@ argument_specs:
       tuning_cpupower_config_file:
         type: str
         description: Configuration file path for cpupower service (/etc/cpupower-service.conf on Fedora, /etc/default/cpupower on EL).
-      tuning_cpupower_governor:
+      tuning_cpu_governor:
         type: str
         description: CPU frequency scaling governor.
         default: powersave
@@ -290,10 +290,10 @@ argument_specs:
           - conservative
           - userspace
           - schedutil
-      tuning_cpupower_min_freq:
+      tuning_cpu_min_freq:
         type: str
         description: Minimum CPU scaling frequency.
-      tuning_cpupower_max_freq:
+      tuning_cpu_max_freq:
         type: str
         description: Maximum CPU scaling frequency.
       tuning_oomd_enabled:

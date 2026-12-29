@@ -1,0 +1,16 @@
+{{ ansible_managed | comment }}
+[main]
+# The default PPD profile
+default=balanced
+battery_detection=true
+sysfs_acpi_monitor=true
+
+[profiles]
+# PPD = TuneD
+power-saver=powersave
+balanced={{ _tuning_effective_tuned_profile }}
+performance=throughput-performance
+
+[battery]
+# PPD = TuneD
+balanced={{ _tuning_effective_tuned_profile }}

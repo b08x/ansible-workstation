@@ -1,0 +1,99 @@
+{
+  "benchmarks": {
+    "sysbench_cpu_events_per_sec": 21634.05,
+    "sysbench_cpu_p95_ms": 1.34,
+    "sysbench_mem_mib_per_sec": 17201.76
+  },
+  "captured_at": "2026-12-26T07:49:28.454949+00:00",
+  "cpufreq": {
+    "energy_performance_preference": "balance_performance",
+    "epb": "4",
+    "package_throttle_count": "572",
+    "scaling_available_governors": "performance powersave",
+    "scaling_driver": "intel_pstate",
+    "scaling_governor": "powersave",
+    "scaling_max_freq": "3800000",
+    "scaling_min_freq": "800000"
+  },
+  "hostname": "gir",
+  "io_schedulers": {
+    "nvme0n1": "kyber"
+  },
+  "kernel": "7.3.11-200.fc44.x86_64",
+  "services": {
+    "cpupower": {
+      "active": "inactive",
+      "enabled": "disabled"
+    },
+    "irqbalance": {
+      "active": "inactive",
+      "enabled": "disabled"
+    },
+    "thermald": {
+      "active": "active",
+      "enabled": "enabled"
+    },
+    "tuned": {
+      "active": "active",
+      "enabled": "enabled"
+    }
+  },
+  "slices": {
+    "machine.slice": {
+      "CPUWeight": "50",
+      "IOWeight": "[not set]",
+      "MemoryLow": "0"
+    },
+    "system.slice": {
+      "CPUWeight": "500",
+      "IOWeight": "[not set]",
+      "MemoryLow": "1073741824"
+    },
+    "user.slice": {
+      "CPUWeight": "100",
+      "IOWeight": "[not set]",
+      "MemoryLow": "4294967296"
+    }
+  },
+  "sysctl": {
+    "fs.file-max": "2097152",
+    "fs.inotify.max_user_watches": "524288",
+    "kernel.hardlockup_panic": "1",
+    "kernel.nmi_watchdog": "1",
+    "kernel.panic": "10",
+    "kernel.softlockup_panic": "1",
+    "kernel.sysrq": "1",
+    "net.core.netdev_max_backlog": "4096",
+    "vm.dirty_background_bytes": "67108864",
+    "vm.dirty_bytes": "268435456",
+    "vm.dirty_writeback_centisecs": "1500",
+    "vm.page-cluster": "0",
+    "vm.swappiness": "150",
+    "vm.vfs_cache_pressure": "50"
+  },
+  "tuned": {
+    "active": "Current active profile: workstation-tuning",
+    "active_profile_file": "workstation-tuning"
+  },
+  "user_slices": {
+    "app.slice": {
+      "CPUWeight": "100",
+      "IOWeight": "[not set]",
+      "MemoryLow": "2147483648"
+    },
+    "background.slice": {
+      "CPUWeight": "20",
+      "IOWeight": "[not set]",
+      "MemoryLow": "0"
+    },
+    "session.slice": {
+      "CPUWeight": "500",
+      "IOWeight": "[not set]",
+      "MemoryLow": "2147483648"
+    }
+  },
+  "zram": {
+    "comp_algorithm": "lzo-rle lzo lz4 lz4hc [zstd] deflate 842",
+    "disksize": "8589934592"
+  }
+}

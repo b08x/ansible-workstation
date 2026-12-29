@@ -79,8 +79,10 @@ Twelve roles under [`roles/`](roles/), each with its own `tasks/assert.yml` pre-
 There is no clean final answer to most of these — the tradeoffs are fractal:
 
 - **Ansible vs. `yadm` vs. Nix-style declarative systems.** Each solves one layer cleanly and creates friction in the next.
-- **Pull vs. local push.** `ansible-pull` buys very little over a boot script that clones the repository and runs locally, and gets awkward when a host isn't already in inventory.
-- **Image-based Fedora (`bootc`).** Worth returning to once pieces like `/home` mapping to `/var/home` are sorted out across user tooling.
+- **Image-based Fedora (`bootc`).** Worth returning to once the tooling and state boundaries stop fighting daily workstation use — `/home` mapping to `/var/home` is only one piece of it:
+  - **`/etc` uses a file-level three-way merge** (or resets on reboot with `etc.transient = true`). Local edits win over incoming `/usr/etc` defaults instead of merging line-by-line, so changes survive upgrades but silently shadow upstream updates unless audited with `ostree admin config-diff`.
+  - **`/var` leaves image control after install.** Containerfile writes to `/var` unpack once and stop applying on `bootc upgrade` (runtime paths belong in `tmpfiles.d` or `StateDirectory=`), while existing state under `/var` persists across both upgrades and rollbacks. Mounting `/var/lib/containers` with `noexec` breaks Podman, and tools that treat `/home` as a physical directory or canonical mount point (e.g., `systemd` mount units targeting `/home`, sandboxing/container bind-mounts, or strict SELinux traversal rules) must target `/var/home` instead.
+  - **`composefs` enforces read-only roots, with gaps.** Native `composefs` (`composefs-rs`) stabilized in `bootc` v1.17.0 — chaining UKI measurements, EROFS SHA-512 metadata, and `fs-verity` (`EIO` on tamper) in sealed builds — but `ostree` stays the default with no in-place migration. `bootc-composefs(7)` still lacks `--stateroot`, `bootc edit`, and `bootc install reset`; read-only `/usr` and `/opt` break agents expecting writable paths (requiring `/opt` → `/var/opt` or `ostree-state-overlay@opt.service`); and stacking `systemd-sysext` on `composefs` can hit `FILESYSTEM_MAX_STACK_DEPTH`.
 - **End state.** Once this project has served its purpose, the practical move is retiring this repository in favor of plain dotfiles on top of an image-based Fedora `bootc` base.
 
 ## 📚 More
