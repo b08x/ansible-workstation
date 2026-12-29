@@ -1,0 +1,71 @@
+---
+form_factor: laptop
+
+user:
+  name: b08x
+  group: b08x
+  uid: 1000
+  gid: 1000
+  home: /home/b08x
+  shell: /usr/bin/zsh
+  secondary_groups: "wheel,input,video,audio,render"
+  realname: Robert Pannick
+  sudoers: true
+  email: rwpannick@gmail.com
+
+# Target desktop environment; choices: none | gnome | cosmic | sway
+desktop_environment: sway
+
+# Enable third-party package repositories (COPR, etc.)
+enable_third_party_repos: true
+
+# Ordered PATH directories for workstation user shell profile
+workstation_path_dirs:
+  - "{{ ansible_facts['user_dir'] }}/.local/bin"
+  - "{{ ansible_facts['user_dir'] }}/.cargo/bin"
+  - "{{ ansible_facts['user_dir'] }}/go/bin"
+  - "{{ ansible_facts['user_dir'] }}/.bun/bin"
+  - "/usr/local/bin"
+  - "/usr/bin"
+  - "/bin"
+
+# Prompt for reboot when kernel/system changes require a restart
+workstation_prompt_reboot: true
+
+sway_bar_engine: "eww"
+sway_display_manager: "atrium"
+tuning_cpu_governor: powersave
+tuning_cpu_min_freq: "400MHz"
+tuning_cpu_max_freq: "3800MHz"
+tuning_irqbalance_enabled: false
+
+nas_nfs_exports:
+  - path: "{{ user.home }}/Archive"
+    create_dir: true
+    is_root: false
+  - path: "{{ user.home }}/Workspace"
+    create_dir: false
+    is_root: false
+
+theme_name: yaru
+
+sway_font: "Hack:monospace 12"
+
+sway_theme: "clinical-dark"
+
+sway_gtk_theme: "Yaru-dark"
+sway_icon_theme: "Yaru-dark"
+sway_gui_font: "Hack 10"
+sway_term_font: "Hack"
+sway_term_font_size: 10
+
+# Software KVM Sharing (rkvm client -> gir) — disabled
+rkvm_mode: "none"
+# rkvm_mode: "client"
+# rkvm_server_host: "192.168.41.10"
+# rkvm_listen_port: 5258
+# rkvm_password: "{{ vault_rkvm_password | default('syncopated') }}"
+# rkvm_output_mode: "uinput"
+# rkvm_tls_enabled: false
+# rkvm_service_enabled: true
+# rkvm_service_state: "started"
