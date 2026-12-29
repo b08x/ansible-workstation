@@ -8,11 +8,11 @@
 #   - excludepkgs on Syncopated COPR for handy
 [fedora]
 priority=0
-excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
+excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin-libav* gstreamer1-plugins-bad* gstreamer1-plugins-ugly* libheif-freeworld* x265* vvenc* x264* libde265*
 
 [updates]
 priority=0
-excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin* libheif-freeworld* x265* vvenc* x264* libde265*
+excludepkgs=mpv* *-free libdvdcss* gstreamer1-plugin-libav* gstreamer1-plugins-bad* gstreamer1-plugins-ugly* libheif-freeworld* x265* vvenc* x264* libde265*
 
 [docker-ce-stable]
 priority=1
